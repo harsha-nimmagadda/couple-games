@@ -82,7 +82,7 @@ function answerSeatAll(s: SecretYesState, seat: 0 | 1, chooser: (itemId: string,
 
 describe('secret-yes content sanity', () => {
   it('has at least 150 items with unique ids across all 11 categories', () => {
-    expect(DESIRES.length).toBeGreaterThanOrEqual(150);
+    expect(DESIRES.length).toBeGreaterThanOrEqual(330);
     const ids = DESIRES.map((d) => d.id);
     expect(new Set(ids).size).toBe(DESIRES.length);
 
@@ -93,12 +93,19 @@ describe('secret-yes content sanity', () => {
     }
   });
 
-  it('covers all 4 heat levels for both together and apart modes', () => {
+  it('has deep pools per heat for the default couple (no props, no limits), together and apart', () => {
+    const count = (apart: boolean, heat: Heat) => {
+      const couple = { ...DEFAULT_COUPLE, heat: 4 as Heat, apart };
+      const { entries } = buildDeck(couple, [...ALL_CATEGORIES], 'all', 1);
+      return entries.filter((e) => e.heat === heat).length;
+    };
     for (const heat of [1, 2, 3, 4] as const) {
-      const together = DESIRES.filter((d) => d.heat === heat && d.where !== 'apart');
-      const apart = DESIRES.filter((d) => d.heat === heat && d.where !== 'together');
-      expect(together.length, `heat ${heat} together`).toBeGreaterThanOrEqual(5);
-      expect(apart.length, `heat ${heat} apart`).toBeGreaterThanOrEqual(2);
+      expect(count(false, heat), `heat ${heat} together`).toBeGreaterThanOrEqual(60);
+      expect(count(true, heat), `heat ${heat} apart`).toBeGreaterThanOrEqual(30);
+    }
+    const { entries } = buildDeck({ ...DEFAULT_COUPLE, heat: 4 }, [...ALL_CATEGORIES], 'all', 1);
+    for (const cat of CATEGORIES) {
+      expect(entries.filter((e) => e.category === cat.id).length, `category ${cat.id} together`).toBeGreaterThanOrEqual(15);
     }
   });
 
@@ -341,8 +348,8 @@ describe('secret-yes asymmetric give/receive pairing & filters', () => {
     expect(s40.entries.length).toBe(40);
     expect(sAll.entries.length).toBeGreaterThan(100);
 
-    // Empty pool (oral at heat 1) ends cleanly
-    const sEmpty = init(players, makeSettings({ categories: ['oral'], count: 20 }, { heat: 1 }), 1, T0);
+    // Empty pool (roleplay with every limit ruled out) ends cleanly
+    const sEmpty = init(players, makeSettings({ categories: ['roleplay'], count: 20 }, { heat: 4, limits: LIMITS.map((l) => l.id) }), 1, T0);
     expect(sEmpty.phase).toBe('over');
     expect(sEmpty.endReason).toBe('empty');
     expect(summary(publicView(sEmpty)).outcome).not.toBeNull();
