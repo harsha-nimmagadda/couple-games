@@ -1,0 +1,531 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_COUPLE,
+  LIMITS,
+  PROPS,
+  TOKENS,
+  eligible,
+  type Body,
+  type CoupleSetup,
+  type Heat,
+  type LimitTag,
+  type Pronoun,
+  type PropTag,
+} from '../src/couple';
+import { makeRng } from '../src/games/rng';
+import type { PlayerInfo } from '../src/games/types';
+import { jsonSize } from '../src/games/util';
+import game from '../src/games/lovers-lane';
+import {
+  CARD_BY_ID,
+  CARDS,
+  DECKS,
+  FINALE_CARDS,
+  KISS_CARDS,
+  STRIP_CARDS,
+  TEASE_CARDS,
+  TRUTH_CARDS,
+  WILD_CARDS,
+  type DeckKind,
+} from '../src/games/lovers-lane/cards';
+import {
+  apply,
+  buildBoard,
+  init,
+  leave,
+  parseAction,
+  parseSettings,
+  parseView,
+  privateView,
+  publicView,
+  squareZoneMaxHeat,
+  summary,
+  type BoardLen,
+  type LoversLaneAction,
+  type LoversLaneSettings,
+  type LoversLaneState,
+} from '../src/games/lovers-lane/engine';
+import { MatchRunner } from '../src/shell/runner';
+
+const T0 = 1_000_000;
+const players: PlayerInfo[] = [
+  { seat: 0, name: 'Alex', kind: 'human' },
+  { seat: 1, name: 'Sam', kind: 'human' },
+];
+
+function must(s: LoversLaneState, seat: number, a: LoversLaneAction, now = T0): LoversLaneState {
+  const next = apply(s, seat, a, now);
+  expect(next, `${JSON.stringify(a)} by ${seat} in ${s.phase}`).not.toBeNull();
+  return next!;
+}
+
+function makeSettings(
+  overrides: Partial<LoversLaneSettings> = {},
+  coupleOverrides: Partial<CoupleSetup> = {},
+): LoversLaneSettings {
+  return {
+    boardLength: 40,
+    strip: true,
+    ...overrides,
+    couple: {
+      ...DEFAULT_COUPLE,
+      ...coupleOverrides,
+    },
+  };
+}
+
+/** Find a seed where the very next roll produces `wantedDie`. */
+function seedForDie(wantedDie: number): number {
+  for (let seed = 1; seed < 5000; seed++) {
+    const d = 1 + makeRng(seed).int(6);
+    if (d === wantedDie) return seed;
+  }
+  throw new Error(`No seed found for die ${wantedDie}`);
+}
+
+function withSeed(s: LoversLaneState, seed: number): LoversLaneState {
+  return { ...s, rng: seed >>> 0 };
+}
+
+describe('lovers-lane content sanity', () => {
+  it('has unique ids and meets minimum card counts per deck and heat level', () => {
+    const ids = CARDS.map((c) => c.id);
+    expect(new Set(ids).size).toBe(CARDS.length);
+
+    const boardDecks: DeckKind[] = ['kiss', 'tease', 'truth', 'strip', 'wild'];
+    for (const deck of boardDecks) {
+      for (const h of [1, 2, 3, 4] as const) {
+        expect(
+          DECKS[deck].filter((c) => c.heat === h).length,
+          `${deck} heat ${h}`,
+        ).toBeGreaterThanOrEqual(25);
+      }
+    }
+
+    for (const h of [1, 2, 3, 4] as const) {
+      expect(FINALE_CARDS.filter((c) => c.heat === h).length, `finale heat ${h}`).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  it('has both together and apart coverage at every heat level in every deck', () => {
+    const allDecks: DeckKind[] = ['kiss', 'tease', 'truth', 'strip', 'wild', 'finale'];
+    for (const deck of allDecks) {
+      for (const h of [1, 2, 3, 4] as const) {
+        const atHeat = DECKS[deck].filter((c) => c.heat === h);
+        const apartReady = atHeat.filter((c) => c.where === 'apart' || c.where === undefined);
+        const togetherReady = atHeat.filter((c) => c.where === 'together' || c.where === undefined);
+        const minApart = deck === 'finale' ? 4 : 8;
+        expect(apartReady.length, `${deck} heat ${h} apart`).toBeGreaterThanOrEqual(minApart);
+        expect(togetherReady.length, `${deck} heat ${h} together`).toBeGreaterThanOrEqual(minApart);
+      }
+    }
+  });
+
+  it('uses only known template tokens, enforces clit body tags, and has safe original writing', () => {
+    const known = new Set<string>(TOKENS);
+    const forbidden = /\b(underage|minor|minors|chok(?:e|ing)|strangl|non-?consent|drunk|intoxicat)\b/i;
+
+    for (const c of CARDS) {
+      const matches = [...c.text.matchAll(/\{([^}]+)\}/g)];
+      for (const m of matches) {
+        const tok = m[1]!;
+        expect(known.has(tok), `Unknown token {${tok}} in ${c.id}`).toBe(true);
+        if (tok === 'a:clit') expect(c.body?.a, `${c.id} uses {a:clit} without body.a === 'vulva'`).toBe('vulva');
+        if (tok === 'b:clit') expect(c.body?.b, `${c.id} uses {b:clit} without body.b === 'vulva'`).toBe('vulva');
+      }
+      expect(c.text.trim().length, `${c.id} too short`).toBeGreaterThan(12);
+      expect(forbidden.test(c.text), `${c.id} contains forbidden content`).toBe(false);
+    }
+  });
+
+  it('still yields eligible cards even under heavy limits and no props', () => {
+    const allLimits = LIMITS.map((l) => l.id);
+    for (const apart of [false, true]) {
+      const heavyCouple: CoupleSetup = {
+        ...DEFAULT_COUPLE,
+        heat: 4,
+        limits: allLimits,
+        props: [],
+        apart,
+      };
+      for (const deck of [KISS_CARDS, TEASE_CARDS, TRUTH_CARDS, WILD_CARDS, FINALE_CARDS]) {
+        expect(eligible(deck, heavyCouple, 0).length).toBeGreaterThan(0);
+      }
+      const noNudityCouple: CoupleSetup = {
+        ...heavyCouple,
+        limits: allLimits.filter((l) => l !== 'nudity'),
+      };
+      expect(eligible(STRIP_CARDS, noNudityCouple, 0).length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('lovers-lane movement and special squares', () => {
+  it('moves tokens by die roll (1-6), alternates turns, and resolves standard card squares', () => {
+    let s = init(players, makeSettings({ boardLength: 40 }, { heat: 4 }), 10, T0);
+    expect(s.pos).toEqual([0, 0]);
+    expect(s.actor).toBe(0);
+
+    // Seat 0 rolls 1 -> Kiss square #1
+    s = withSeed(s, seedForDie(1));
+    s = must(s, 0, { t: 'roll' });
+    expect(s.pos[0]).toBe(1);
+    expect(s.phase).toBe('card');
+    expect(s.origin).toBe('kiss');
+    expect(s.card?.deck).toBe('kiss');
+    expect(s.lastMove).toMatchObject({ actor: 0, die: 1, from: 0, landed: 1, to: 1, event: 'none' });
+
+    s = must(s, 1, { t: 'done' });
+    expect(s.phase).toBe('roll');
+    expect(s.actor).toBe(1);
+    expect(s.turn).toBe(2);
+
+    // Seat 1 rolls 2 -> Truth square #2
+    s = withSeed(s, seedForDie(2));
+    s = must(s, 1, { t: 'roll' });
+    expect(s.pos[1]).toBe(2);
+    expect(s.origin).toBe('truth');
+    expect(s.card?.deck).toBe('truth');
+  });
+
+  it('triggers Shortcut (+3..+5), Slide (-3..-5), Rest (30s no card), Swap, and Partner choice', () => {
+    let s = init(players, makeSettings({ boardLength: 40 }, { heat: 4 }), 1, T0);
+
+    // Seat 0 rolls 5 -> Shortcut (+4 -> 9)
+    s = withSeed(s, seedForDie(5));
+    s = must(s, 0, { t: 'roll' });
+    expect(s.origin).toBe('shortcut');
+    expect(s.card).toBeNull();
+    expect(s.pos[0]).toBe(9);
+    expect(s.lastMove).toMatchObject({ from: 0, landed: 5, to: 9, event: 'shortcut', delta: 4 });
+    // Cannot skip a shortcut move, must tap done
+    expect(apply(s, 0, { t: 'skip' }, T0)).toBeNull();
+    s = must(s, 0, { t: 'done' });
+
+    // Seat 1 moves to 7 (Rest -> 30s timer, no card)
+    s = { ...s, pos: [9, 4] };
+    s = withSeed(s, seedForDie(3));
+    s = must(s, 1, { t: 'roll' });
+    expect(s.pos[1]).toBe(7);
+    expect(s.origin).toBe('rest');
+    expect(s.card).toBeNull();
+    expect(publicView(s).timer?.limitMs).toBe(30_000);
+    s = must(s, 1, { t: 'done' });
+
+    // Seat 0 is at 9, rolls 4 -> lands on 13 (Slide -4 -> 9), partner is at 7 -> lands at 9
+    s = withSeed(s, seedForDie(4));
+    s = must(s, 0, { t: 'roll' });
+    expect(s.origin).toBe('slide');
+    expect(s.pos[0]).toBe(9);
+    expect(s.lastMove).toMatchObject({ landed: 13, to: 9, event: 'slide', delta: -4 });
+    s = must(s, 0, { t: 'done' });
+
+    // Seat 1 rolls from 10 onto 16 (Swap!)
+    s = { ...s, pos: [9, 10] };
+    s = withSeed(s, seedForDie(6));
+    s = must(s, 1, { t: 'roll' });
+    expect(s.origin).toBe('swap');
+    expect(s.pos).toEqual([16, 9]); // Seat 1 moved to 16 and swapped with seat 0 at 9!
+    s = must(s, 1, { t: 'done' });
+
+    // Seat 0 at 16 rolls 5 -> 21 (Partner's choice!)
+    s = withSeed(s, seedForDie(5));
+    s = must(s, 0, { t: 'roll' });
+    expect(s.phase).toBe('choice');
+    expect(s.pos[0]).toBe(21);
+    expect(summary(publicView(s)).toAct).toEqual([1]); // Partner (seat 1) chooses!
+    // Actor cannot choose for themselves
+    expect(apply(s, 0, { t: 'chooseKind', kind: 'wild' }, T0)).toBeNull();
+    // Partner picks wild
+    s = must(s, 1, { t: 'chooseKind', kind: 'wild' });
+    expect(s.phase).toBe('card');
+    expect(s.origin).toBe('wild');
+    expect(s.card?.deck).toBe('wild');
+  });
+
+  it('triggers Collision (a Kiss card for both) when landing on partner square directly or via slide', () => {
+    let s = init(players, makeSettings({ boardLength: 40 }, { heat: 4 }), 2, T0);
+    s = { ...s, actor: 1, pos: [8, 4] };
+    s = withSeed(s, seedForDie(4));
+    s = must(s, 1, { t: 'roll' });
+    expect(s.pos).toEqual([8, 8]);
+    expect(s.phase).toBe('card');
+    expect(s.origin).toBe('collision');
+    expect(s.card?.deck).toBe('kiss');
+    expect(s.lastMove?.event).toBe('collision');
+    s = must(s, 1, { t: 'done' });
+
+    // Slide onto partner square (partner at 9, actor at 10 rolls 3 -> 13 slides -4 -> 9 -> Collision!)
+    s = { ...s, actor: 0, pos: [10, 9] };
+    s = withSeed(s, seedForDie(3));
+    s = must(s, 0, { t: 'roll' });
+    expect(s.pos).toEqual([9, 9]);
+    expect(s.origin).toBe('collision');
+    expect(s.card?.deck).toBe('kiss');
+    expect(s.lastMove?.event).toBe('collision');
+  });
+
+  it('reaches Bed without exact roll, draws 3 max-heat Finale cards, and ends match when winner picks one', () => {
+    let s = init(players, makeSettings({ boardLength: 40 }, { heat: 3 }), 5, T0);
+    s = { ...s, actor: 0, pos: [38, 30] };
+    // Roll 5 -> 38 + 5 = 43 -> clamped to 40 (Bed!)
+    s = withSeed(s, seedForDie(5));
+    s = must(s, 0, { t: 'roll' });
+    expect(s.pos[0]).toBe(40);
+    expect(s.phase).toBe('finale');
+    expect(s.winner).toBe(0);
+    expect(s.finaleChoices.length).toBe(3);
+    expect(new Set(s.finaleChoices.map((c) => c.id)).size).toBe(3);
+    for (const fc of s.finaleChoices) {
+      expect(fc.deck).toBe('finale');
+      expect(fc.heat).toBe(3); // max heat
+    }
+
+    // Non-winner cannot pick finale
+    expect(apply(s, 1, { t: 'pickFinale', index: 0 }, T0)).toBeNull();
+    // Winner picks option 2
+    s = must(s, 0, { t: 'pickFinale', index: 1 });
+    expect(s.phase).toBe('over');
+    expect(s.endReason).toBe('bed');
+    expect(s.chosenFinale?.id).toBe(s.finaleChoices[1]!.id);
+    const sum = summary(publicView(s));
+    expect(sum.outcome?.winners).toEqual([0]);
+  });
+
+  it('clamps heat zones strictly (1-10 Sweet/Flirty, 11-25 Steamy, 26-40 up to couple.heat)', () => {
+    expect(squareZoneMaxHeat(1, 40, 4)).toBe(2);
+    expect(squareZoneMaxHeat(10, 40, 4)).toBe(2);
+    expect(squareZoneMaxHeat(11, 40, 4)).toBe(3);
+    expect(squareZoneMaxHeat(25, 40, 4)).toBe(3);
+    expect(squareZoneMaxHeat(26, 40, 4)).toBe(4);
+    expect(squareZoneMaxHeat(40, 40, 4)).toBe(4);
+
+    // Clamped by couple.heat = 1 or 2
+    expect(squareZoneMaxHeat(20, 40, 1)).toBe(1);
+    expect(squareZoneMaxHeat(35, 40, 2)).toBe(2);
+
+    // Verify in actual gameplay across zones with couple.heat = 4
+    let s = init(players, makeSettings({ boardLength: 40 }, { heat: 4 }), 77, T0);
+    // Square 1 (Zone 1) -> heat <= 2
+    s = withSeed(s, seedForDie(1));
+    s = must(s, 0, { t: 'roll' });
+    expect(s.card!.heat).toBeLessThanOrEqual(2);
+    s = must(s, 0, { t: 'done' });
+
+    // Square 12 (Zone 2) -> heat <= 3
+    s = { ...s, actor: 0, pos: [10, 0] };
+    s = withSeed(s, seedForDie(2));
+    s = must(s, 0, { t: 'roll' });
+    expect(s.pos[0]).toBe(12);
+    expect(s.card!.heat).toBeLessThanOrEqual(3);
+  });
+
+  it('disables strip squares when strip setting is off OR when nudity is a limit', () => {
+    const boardOff = buildBoard(40, false);
+    expect(boardOff.some((sq) => sq.kind === 'strip')).toBe(false);
+    expect(boardOff[11]!.kind).toBe('tease');
+
+    const parsed = parseSettings({ boardLength: 40, strip: true, couple: { ...DEFAULT_COUPLE, limits: ['nudity'] } });
+    expect(parsed.strip).toBe(false);
+
+    let s = init(players, makeSettings({ boardLength: 40, strip: true }, { heat: 4, limits: ['nudity'] }), 1, T0);
+    expect(s.settings.strip).toBe(false);
+
+    // Square 11 (normally strip) draws from tease deck instead!
+    s = { ...s, actor: 0, pos: [9, 0] };
+    s = withSeed(s, seedForDie(2));
+    s = must(s, 0, { t: 'roll' });
+    expect(s.pos[0]).toBe(11);
+    expect(s.origin).toBe('tease');
+    expect(s.card?.deck).toBe('tease');
+
+    // On Partner's choice, strip cannot be chosen when strip is off
+    s = { ...s, phase: 'choice', actor: 0, pos: [21, 0] };
+    expect(apply(s, 1, { t: 'chooseKind', kind: 'strip' }, T0)).toBeNull();
+  });
+
+  it('includes every square type and safe shortcut/slide targets on both 24 and 40 boards', () => {
+    const required = ['start', 'kiss', 'tease', 'truth', 'strip', 'wild', 'swap', 'rest', 'shortcut', 'slide', 'choice', 'bed'] as const;
+    for (const len of [24, 40] as const) {
+      const board = buildBoard(len, true);
+      expect(board.length).toBe(len + 1);
+      for (const kind of required) {
+        expect(board.some((sq) => sq.kind === kind), `board ${len} missing ${kind}`).toBe(true);
+      }
+      for (const sq of board) {
+        if (sq.kind === 'shortcut' || sq.kind === 'slide') {
+          expect(Math.abs(sq.delta!)).toBeGreaterThanOrEqual(3);
+          expect(Math.abs(sq.delta!)).toBeLessThanOrEqual(5);
+          const target = sq.index + sq.delta!;
+          expect(target).toBeGreaterThanOrEqual(1);
+          expect(target).toBeLessThan(len);
+          expect(['shortcut', 'slide', 'swap']).not.toContain(board[target]!.kind);
+        }
+      }
+    }
+  });
+});
+
+describe('lovers-lane filters, validation, and MatchRunner', () => {
+  it('never violates couple filters over 200 seeds with random setups and finishes matches', () => {
+    const allLimits = LIMITS.map((l) => l.id);
+    const allProps = PROPS.map((p) => p.id);
+    const bodies: Body[] = ['penis', 'vulva'];
+    const pronouns: Pronoun[] = ['he', 'she', 'they'];
+    const deckChoices = ['kiss', 'tease', 'truth', 'wild'] as const;
+
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = makeRng(seed * 997);
+      const limits: LimitTag[] = allLimits.filter(() => r.int(3) === 0);
+      const props: PropTag[] = allProps.filter(() => r.int(2) === 0);
+      const maxHeat = (1 + r.int(4)) as Heat;
+      const apart = r.int(2) === 0;
+      const boardLength: BoardLen = r.int(2) === 0 ? 24 : 40;
+      const strip = r.int(2) === 0;
+
+      const couple: CoupleSetup = {
+        partners: [
+          { name: 'A', body: bodies[r.int(2)]!, pronoun: pronouns[r.int(3)]! },
+          { name: 'B', body: bodies[r.int(2)]!, pronoun: pronouns[r.int(3)]! },
+        ],
+        heat: maxHeat,
+        words: r.int(2) === 0 ? 'tasteful' : 'dirty',
+        limits,
+        props,
+        apart,
+        safeword: 'Red',
+      };
+
+      const limitSet = new Set(limits);
+      const propSet = new Set(props);
+      let s = init(players, makeSettings({ boardLength, strip }, couple), seed, T0);
+      let guard = 0;
+
+      while (s.phase !== 'over' && guard++ < 250) {
+        if (s.phase === 'roll') {
+          s = must(s, s.actor, { t: 'roll' });
+        } else if (s.phase === 'choice') {
+          const partner = s.actor === 0 ? 1 : 0;
+          const kind = deckChoices[r.int(deckChoices.length)]!;
+          s = must(s, partner, { t: 'chooseKind', kind });
+        } else if (s.phase === 'card') {
+          if (s.card) {
+            const card = CARD_BY_ID.get(s.card.id)!;
+            const zoneCap = squareZoneMaxHeat(s.pos[s.actor], boardLength, maxHeat);
+            expect(card.heat).toBeLessThanOrEqual(zoneCap);
+            expect(card.heat).toBeLessThanOrEqual(maxHeat);
+            for (const tag of card.tags ?? []) expect(limitSet.has(tag)).toBe(false);
+            for (const prop of card.props ?? []) expect(propSet.has(prop)).toBe(true);
+            if (apart) expect(card.where).not.toBe('together');
+            else expect(card.where).not.toBe('apart');
+            if (card.body?.a) expect(card.body.a).toBe(couple.partners[s.actor].body);
+            if (card.body?.b) expect(card.body.b).toBe(couple.partners[s.actor === 0 ? 1 : 0].body);
+          }
+          const doSkip = (s.card !== null || s.origin === 'rest') && r.int(8) === 0;
+          s = must(s, s.actor, doSkip ? { t: 'skip' } : { t: 'done' });
+        } else if (s.phase === 'finale') {
+          for (const fc of s.finaleChoices) {
+            const card = CARD_BY_ID.get(fc.id)!;
+            expect(card.heat).toBeLessThanOrEqual(maxHeat);
+            for (const tag of card.tags ?? []) expect(limitSet.has(tag)).toBe(false);
+            for (const prop of card.props ?? []) expect(propSet.has(prop)).toBe(true);
+            if (apart) expect(card.where).not.toBe('together');
+            else expect(card.where).not.toBe('apart');
+            if (card.body?.a) expect(card.body.a).toBe(couple.partners[s.winner!].body);
+            if (card.body?.b) expect(card.body.b).toBe(couple.partners[s.winner! === 0 ? 1 : 0].body);
+          }
+          s = must(s, s.winner!, { t: 'pickFinale', index: r.int(s.finaleChoices.length) });
+        }
+      }
+
+      expect(s.phase).toBe('over');
+      expect(s.endReason).toBe('bed');
+    }
+  });
+
+  it('rejects illegal actions and handles leave() gracefully', () => {
+    const s = init(players, makeSettings(), 3, T0);
+    expect(apply(s, 1, { t: 'roll' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'done' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'skip' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'pickFinale', index: 0 }, T0)).toBeNull();
+    expect(apply(s, 2, { t: 'roll' }, T0)).toBeNull();
+
+    const left = leave(s, 1, T0)!;
+    expect(left.phase).toBe('over');
+    expect(left.endReason).toBe('left');
+    expect(left.gone).toEqual([false, true]);
+    expect(apply(left, 0, { t: 'roll' }, T0)).toBeNull();
+  });
+
+  it('parseAction and parseView accept valid payloads and reject malformed ones', () => {
+    expect(parseAction({ t: 'roll' })).toEqual({ t: 'roll' });
+    expect(parseAction({ t: 'chooseKind', kind: 'kiss' })).toEqual({ t: 'chooseKind', kind: 'kiss' });
+    expect(parseAction({ t: 'pickFinale', index: 2 })).toEqual({ t: 'pickFinale', index: 2 });
+    for (const bad of [null, 'roll', {}, { t: 'chooseKind', kind: 'finale' }, { t: 'pickFinale', index: 3 }, { t: 'unknown' }]) {
+      expect(parseAction(bad)).toBeNull();
+    }
+
+    let s = init(players, makeSettings({ boardLength: 40 }, { heat: 4 }), 4, T0);
+    s = must(s, 0, { t: 'roll' });
+    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView() }));
+    expect(parseView(good)).toEqual(good);
+    expect(jsonSize(good.pub)).toBeLessThanOrEqual(24 * 1024);
+
+    const reject = (mutate: (v: any) => void) => {
+      const v = structuredClone(good);
+      mutate(v);
+      expect(parseView(v)).toBeNull();
+    };
+    reject((v) => (v.pub.phase = 'bogus'));
+    reject((v) => (v.pub.boardLength = 30));
+    reject((v) => (v.pub.actor = 2));
+    reject((v) => (v.pub.pos = [0]));
+    reject((v) => (v.pub.pos = [0, 99]));
+    reject((v) => (v.pub.maxHeat = 5));
+    reject((v) => (v.pub.lastMove.die = 7));
+    reject((v) => (v.priv = { secret: 1 }));
+    expect(parseView(null)).toBeNull();
+  });
+
+  it('plays full matches through MatchRunner in pass and online modes on short and normal boards', () => {
+    for (const mode of ['pass', 'online'] as const) {
+      for (const boardLength of [24, 40] as const) {
+        const settings = makeSettings({ boardLength, strip: true }, { heat: 4 });
+        const r = new MatchRunner(game, players, settings, { manual: true, now: () => T0, seed: 42 + boardLength, mode });
+        let guard = 0;
+
+        while (!r.over && guard++ < 300) {
+          const pub = r.view(null).pub as ReturnType<typeof publicView>;
+          expect(parseView(JSON.parse(JSON.stringify(r.view(0))))).not.toBeNull();
+          if (pub.phase === 'roll') {
+            expect(r.submit(pub.actor, { t: 'roll' })).toBe(true);
+          } else if (pub.phase === 'choice') {
+            const partner = pub.actor === 0 ? 1 : 0;
+            expect(r.submit(partner, { t: 'chooseKind', kind: 'kiss' })).toBe(true);
+          } else if (pub.phase === 'card') {
+            expect(r.submit(pub.actor, { t: 'done' })).toBe(true);
+          } else if (pub.phase === 'finale') {
+            expect(r.submit(pub.winner!, { t: 'pickFinale', index: 0 })).toBe(true);
+          }
+        }
+
+        expect(r.over).toBe(true);
+        const sum = r.summary();
+        expect(sum.outcome).not.toBeNull();
+        expect(sum.outcome!.winners.length).toBe(1);
+        r.stop();
+      }
+    }
+  });
+
+  it('game definition flags match spec', () => {
+    expect(game.id).toBe('lovers-lane');
+    expect(game.order).toBe(30);
+    expect(game.minPlayers).toBe(2);
+    expect(game.maxPlayers).toBe(2);
+    expect(game.passAndPlay).toBe(true);
+    expect(game.hiddenInfo).toBe(false);
+    expect(game.settings.parse({ boardLength: 99, strip: 'nope', couple: null })).toEqual(game.settings.defaults);
+  });
+});
