@@ -348,8 +348,8 @@ describe('secret-yes asymmetric give/receive pairing & filters', () => {
     expect(s40.entries.length).toBe(40);
     expect(sAll.entries.length).toBeGreaterThan(100);
 
-    // Empty pool (no categories selected) ends cleanly
-    const sEmpty = init(players, makeSettings({ categories: [], count: 20 }, { heat: 1 }), 1, T0);
+    // Empty pool (roleplay with every limit ruled out) ends cleanly
+    const sEmpty = init(players, makeSettings({ categories: ['roleplay'], count: 20 }, { heat: 4, limits: LIMITS.map((l) => l.id) }), 1, T0);
     expect(sEmpty.phase).toBe('over');
     expect(sEmpty.endReason).toBe('empty');
     expect(summary(publicView(sEmpty)).outcome).not.toBeNull();
