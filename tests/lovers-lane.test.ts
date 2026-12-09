@@ -98,12 +98,33 @@ describe('lovers-lane content sanity', () => {
         expect(
           DECKS[deck].filter((c) => c.heat === h).length,
           `${deck} heat ${h}`,
-        ).toBeGreaterThanOrEqual(25);
+        ).toBeGreaterThanOrEqual(45);
       }
     }
 
     for (const h of [1, 2, 3, 4] as const) {
-      expect(FINALE_CARDS.filter((c) => c.heat === h).length, `finale heat ${h}`).toBeGreaterThanOrEqual(12);
+      expect(FINALE_CARDS.filter((c) => c.heat === h).length, `finale heat ${h}`).toBeGreaterThanOrEqual(30);
+    }
+  });
+
+  it('has enough cards eligible for a default couple (no limits, no props) per heat, deck and mode', () => {
+    const targets: Record<DeckKind, { together: number; apart: number }> = {
+      kiss: { together: 35, apart: 20 },
+      tease: { together: 35, apart: 20 },
+      strip: { together: 35, apart: 20 },
+      wild: { together: 35, apart: 20 },
+      truth: { together: 40, apart: 40 },
+      finale: { together: 18, apart: 12 },
+    };
+    for (const deck of Object.keys(targets) as DeckKind[]) {
+      for (const h of [1, 2, 3, 4] as const) {
+        for (const apart of [false, true]) {
+          const couple: CoupleSetup = { ...DEFAULT_COUPLE, heat: h, limits: [], props: [], apart };
+          const n = eligible(DECKS[deck], couple, 0, { minHeat: h }).length;
+          const min = apart ? targets[deck].apart : targets[deck].together;
+          expect(n, `${deck} heat ${h} ${apart ? 'apart' : 'together'}`).toBeGreaterThanOrEqual(min);
+        }
+      }
     }
   });
 
