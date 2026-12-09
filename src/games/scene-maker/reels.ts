@@ -136,7 +136,7 @@ export const CHARACTERS: readonly ReelCard[] = [
   { id: 'sm-chr-40', reel: 'characters', heat: 2, tags: ['roleplay'], text: 'Two sculptors who accepted the same commission without knowing' },
   { id: 'sm-chr-41', reel: 'characters', heat: 2, tags: ['roleplay'], text: '{a} is the ship’s captain; {b} is the unflappable passenger who ignores every curfew' },
   { id: 'sm-chr-42', reel: 'characters', heat: 2, tags: ['roleplay'], text: 'Two detectives from different cities who share the same stubborn case and one flickering desk lamp' },
-  { id: 'sm-chr-43', reel: 'characters', heat: 2, tags: ['roleplay'], text: '{a} is the dance instructor with a reputation; {b} is the grown-up regular who booked a private late lesson' },
+  { id: 'sm-chr-43', reel: 'characters', heat: 2, tags: ['roleplay'], text: '{a} is the dance instructor with a reputation; {b} is the confident regular who booked a private late-night lesson' },
   { id: 'sm-chr-44', reel: 'characters', heat: 2, tags: ['roleplay'], text: 'Two celebrity chefs filming a duet episode and neither wants to hand over the whisk' },
   { id: 'sm-chr-45', reel: 'characters', heat: 2, tags: ['roleplay'], text: '{a} is the museum night curator; {b} is the heir who has come to claim a painting and stays for the guide' },
   { id: 'sm-chr-46', reel: 'characters', heat: 2, tags: ['roleplay'], text: 'Two royal envoys negotiating a treaty that keeps getting delayed by glances' },
