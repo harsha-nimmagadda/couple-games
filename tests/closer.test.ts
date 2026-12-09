@@ -40,6 +40,7 @@ import {
   saveCardLocally,
   SAVED_STORAGE_KEY,
 } from '../src/games/closer/saved';
+import { eligible } from '../src/couple/content';
 import { MatchRunner } from '../src/shell/runner';
 
 const T0 = 1_000_000;
@@ -68,11 +69,11 @@ function makeSettings(overrides: Partial<CloserSettings> = {}, coupleOverrides: 
 }
 
 describe('closer content sanity', () => {
-  it('has unique ids and at least 40 cards in every deck', () => {
+  it('has unique ids and at least 80 cards in every standard deck', () => {
     const ids = CARDS.map((c) => c.id);
     expect(new Set(ids).size).toBe(CARDS.length);
     for (const deckId of DECK_IDS) {
-      expect(CARDS_BY_DECK[deckId].length, `${deckId} count`).toBeGreaterThanOrEqual(40);
+      expect(CARDS_BY_DECK[deckId].length, `${deckId} count`).toBeGreaterThanOrEqual(deckId === 'tiny-acts' ? 50 : 80);
     }
   });
 
@@ -82,11 +83,25 @@ describe('closer content sanity', () => {
       if (deckId === 'desire') {
         expect(cards.every((c) => c.heat >= 2 && c.heat <= 4)).toBe(true);
         for (const h of [2, 3, 4] as const) {
-          expect(cards.filter((c) => c.heat === h).length, `desire heat ${h}`).toBeGreaterThanOrEqual(12);
+          expect(cards.filter((c) => c.heat === h).length, `desire heat ${h}`).toBeGreaterThanOrEqual(40);
         }
       } else {
         const heat1Count = cards.filter((c) => c.heat === 1).length;
-        expect(heat1Count, `${deckId} heat 1 count`).toBeGreaterThanOrEqual(40);
+        expect(heat1Count, `${deckId} heat 1 count`).toBeGreaterThanOrEqual(deckId === 'tiny-acts' ? 50 : 80);
+      }
+    }
+  });
+
+  it('has enough eligible cards per heat for a default couple, together and apart', () => {
+    for (const apart of [false, true]) {
+      const couple = { ...DEFAULT_COUPLE, apart, heat: 4 as Heat };
+      const count = (deck: DeckId, heat: Heat) => eligible(CARDS_BY_DECK[deck], couple, 0).filter((c) => c.heat === heat).length;
+      for (const deck of ['spark', 'us', 'deeper', 'future'] as const) {
+        expect(count(deck, 1), `${deck} h1 apart=${apart}`).toBeGreaterThanOrEqual(80);
+      }
+      expect(count('tiny-acts', 1), `tiny-acts h1 apart=${apart}`).toBeGreaterThanOrEqual(apart ? 35 : 50);
+      for (const h of [2, 3, 4] as const) {
+        expect(count('desire', h), `desire h${h} apart=${apart}`).toBeGreaterThanOrEqual(40);
       }
     }
   });
@@ -94,7 +109,7 @@ describe('closer content sanity', () => {
   it('has together, apart, and timed cards in tiny-acts', () => {
     const ta = CARDS_BY_DECK['tiny-acts'];
     expect(ta.some((c) => c.where === 'together')).toBe(true);
-    expect(ta.filter((c) => c.where === 'apart').length).toBeGreaterThanOrEqual(12);
+    expect(ta.filter((c) => c.where === 'apart').length).toBeGreaterThanOrEqual(25);
     expect(ta.some((c) => typeof c.secs === 'number' && c.secs >= 120)).toBe(true);
     expect(ta.filter((c) => typeof c.secs === 'number').length).toBeGreaterThanOrEqual(10);
   });
