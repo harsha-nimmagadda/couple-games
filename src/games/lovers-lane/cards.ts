@@ -859,7 +859,7 @@ export const STRIP_CARDS: LaneCard[] = [
   st('st4-04', 4, 'Strip completely naked together right now, then press skin to skin for 20 seconds.', { secs: 20, tags: ['nudity'], where: 'together' }),
   st('st4-05', 4, 'Put on crotchless or sheer lingerie — or take off your underwear completely for easy access.', { tags: ['nudity'], props: ['lingerie'], where: 'together' }),
   st('st4-06', 4, 'Stand naked over {b} on the bed for 15 seconds so {b:they} can admire every inch of you.', { secs: 15, tags: ['nudity'], where: 'together' }),
-  st('st4-07', 4, 'Slide your underwear aside just enough to expose your {a:genitals} for {b:their} fingers or lips.', { where: 'together' }),
+  st('st4-07', 4, 'Slide your underwear aside just enough to expose your {a:genitals} for {b:their} fingers or lips.', { where: 'together' , tags: ['oral', 'nudity'] }),
   st('st4-08', 4, 'Take off your last piece of clothing while touching your own {a:genitals} lightly.', { tags: ['nudity'], where: 'together' }),
   st('st4-09', 4, 'Strip down completely and sit in {b:their} lap, bare skin against {b:theirs}.', { tags: ['nudity'], where: 'together' }),
   st('st4-10', 4, 'Take off everything except one sexy piece (stockings, collar, or open lingerie) if you have it — or go totally bare.', { tags: ['nudity'], props: ['lingerie'], where: 'together' }),
