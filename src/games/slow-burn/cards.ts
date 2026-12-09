@@ -309,6 +309,11 @@ export const NO_HANDS_CARDS: readonly SlowBurnCard[] = [
   nh("nh4-51", 4, 40, "Talk {b} through a slow, closed-mouth kiss on {b:their} {b:genitals}, then retreat, then again, while {b} just watches the clock and obeys.", { where: "apart", tags: ["dirty-talk", "dominance", "nudity", "oral"] }),
   nh("nh4-52", 4, 40, "On a call, describe nibbling the inside of {b:their} thigh and then your mouth withdrawing at the last second. {b} keeps hands flat, wanting more.", { where: "apart", tags: ["dirty-talk"] }),
   nh("nh4-53", 4, 40, "Tell {b} to hold {b:their} wrists behind {b:their} back and then describe, with explicit patience, exactly where your tongue lingers first.", { where: "apart", tags: ["dirty-talk", "oral"] }),
+  // Added: heat 1
+  // Added: heat 2
+  // Added: heat 3
+  nh("nh3-51", 3, 40, "Slide the tip of your nose up the centre of {b:their} stomach to the base of {b:their} throat, then kiss the point of {b:their} chin. {b} keeps {b:their} hands flat on the bed.", { where: "together" }),
+  // Added: heat 4
 ];
 
 // ============================================================================
@@ -535,6 +540,12 @@ export const DONT_REACT_CARDS: readonly SlowBurnCard[] = [
   dr("dr4-53", 4, 50, "On video, slowly stroke yourself while telling {b} to keep a neutral face for sixty seconds. {b} cannot break.", { where: "apart", tags: ["dirty-talk"] }),
   dr("dr4-54", 4, 50, "Tell {b} the filthiest compliment you can think of about {b:their} body, then simply wait. {b} must not smile or react.", { where: "apart", tags: ["dirty-talk"] }),
   dr("dr4-55", 4, 50, "Describe, step by step, undressing {b} completely and kissing every inch from head to toe. {b} cannot let anything show.", { where: "apart", tags: ["dirty-talk"] }),
+  // Added: heat 1
+  // Added: heat 2
+  // Added: heat 3
+  // Added: heat 4
+  dr("dr4-56", 4, 50, "Tell {b}, in a slow, low voice, the exact order you would kiss {b:their} body from head to toe tonight. {b} must stay completely expressionless.", { where: "apart", tags: ["dirty-talk"] }),
+  dr("dr4-57", 4, 50, "On camera, trace your own lips with a finger and then slide it slowly down your throat. {b} cannot blink, smile, or sigh.", { where: "apart" }),
 ];
 
 // ============================================================================
@@ -3205,6 +3216,74 @@ export const REWARD_CARDS: readonly SlowBurnCard[] = [
   rw('rw4-10', 4, 120, "Winner's request: {b} talks {a} all the way through touching {a:themself}—no holding back now!", { where: 'apart', tags: ['nudity', 'dirty-talk', 'climax'] }),
   rw('rw4-11', 4, 120, "Winner's request: {b} gives {a} an explicit, breathless two-minute audio fantasy made purely for {a}'s pleasure.", { where: 'apart', tags: ['dirty-talk'] }),
   rw('rw4-12', 4, 120, "Winner's request: {b} shares a private, explicit clip or live pose that {a} chooses on video.", { where: 'apart', tags: ['nudity', 'photos'] }),
+  // Added: heat 1
+  rw("rw1-13", 1, 60, "Winner's request: {b} gives {a} a slow, foot-and-calf rub while {a} chooses the playlist.", { where: "together" }),
+  rw("rw1-14", 1, 60, "Winner's request: {b} braids, tousles, or smooths {a:their} hair for a full minute while telling {a} a sweet memory.", { where: "together" }),
+  rw("rw1-15", 1, 60, "Winner's request: {b} wraps {a} in a blanket burrito and holds {a:them} for sixty cosy seconds.", { where: "together" }),
+  rw("rw1-16", 1, 60, "Winner's request: {a} picks a spot on {b} and receives one slow, perfect kiss there.", { where: "together" }),
+  rw("rw1-17", 1, 60, "Winner's request: {b} feeds {a} a treat of {a:their} choice, one bite at a time, with a smile.", { where: "together" }),
+  rw("rw1-18", 1, 60, "Winner's request: {b} lets {a} rest {a:their} head on {b:their} lap while {b} strokes {a:their} hair.", { where: "together" }),
+  rw("rw1-19", 1, 60, "Winner's request: {b} dances a slow song with {a} on {b:their} toes, forehead to forehead.", { where: "together" }),
+  rw("rw1-20", 1, 60, "Winner's request: {b} gives {a} a ten-second hug, a twenty-second hug, then a thirty-second one.", { where: "together" }),
+  rw("rw1-21", 1, 60, "Winner's request: {b} traces {a:their} palm with one finger and tells {a} what each line says about how lucky {b:they} are.", { where: "together" }),
+  rw("rw1-22", 1, 60, "Winner's request: {b} sings or hums {a} one verse of {a:their} favourite song, as badly or as beautifully as {b:they} like.", { where: "apart" }),
+  rw("rw1-23", 1, 60, "Winner's request: {b} reads {a} a bedtime story over the phone until {a} yawns.", { where: "apart" }),
+  rw("rw1-24", 1, 60, "Winner's request: {b} describes the cosiest morning with {a} in detail for sixty seconds.", { where: "apart" }),
+  rw("rw1-25", 1, 60, "Winner's request: {b} sends {a} three sweet things {b:they} noticed today that reminded {b:them} of {a}.", { where: "apart" }),
+  rw("rw1-26", 1, 60, "Winner's request: {b} blows {a} a slow kiss on camera and holds the pose for ten seconds.", { where: "apart" }),
+  rw("rw1-27", 1, 60, "Winner's request: {b} promises {a} one specific, cuddly thing for the next time you are together.", { where: "apart" }),
+  // Added: heat 2
+  rw("rw2-13", 2, 60, "Winner's request: {b} kisses {a} slowly from {a:their} ear to {a:their} shoulder and back again.", { where: "together" }),
+  rw("rw2-14", 2, 60, "Winner's request: {b} sits behind {a} and kisses the nape of {a:their} neck while rubbing {a:their} shoulders.", { where: "together" }),
+  rw("rw2-15", 2, 60, "Winner's request: {a} sits on {b:their} lap and {b} keeps {b:their} hands behind {b:their} back while {a} kisses {b:them} wherever {a} likes.", { where: "together" }),
+  rw("rw2-16", 2, 60, "Winner's request: {b} slides {a:their} shirt up an inch and kisses the bare stomach slowly.", { where: "together" }),
+  rw("rw2-17", 2, 60, "Winner's request: {b} nibbles {a:their} earlobe and whispers a flirty compliment.", { where: "together" }),
+  rw("rw2-18", 2, 60, "Winner's request: {b} presses {a} gently against the wall for a long, deep kiss.", { where: "together" }),
+  rw("rw2-19", 2, 60, "Winner's request: {b} traces {a:their} spine with one finger and kisses the nape of {a:their} neck.", { where: "together" }),
+  rw("rw2-20", 2, 60, "Winner's request: {a} chooses a song and {b} slow-dances with {a}, pulling {a:them} close by the hips.", { where: "together" }),
+  rw("rw2-21", 2, 60, "Winner's request: {b} gives {a} ten kisses on the neck, each one a little slower than the last.", { where: "together" }),
+  rw("rw2-22", 2, 60, "Winner's request: {b} describes the first thing {b:they} will do when {b:they} next get {a} alone.", { where: "apart" }),
+  rw("rw2-23", 2, 60, "Winner's request: {b} winks, bites {b:their} lip, and holds {a}'s gaze on camera for fifteen seconds.", { where: "apart" }),
+  rw("rw2-24", 2, 60, "Winner's request: {b} tells {a} the flirtiest compliment {b:they} have ever thought but never said.", { where: "apart" }),
+  rw("rw2-25", 2, 60, "Winner's request: {b} sends {a} a husky voice note saying goodnight, as long as {a} wants.", { where: "apart", tags: ["temperature"] }),
+  rw("rw2-26", 2, 60, "Winner's request: {b} describes the warmest hug {b:they} will give {a} tonight, down to where {b:their} hands land.", { where: "apart" }),
+  rw("rw2-27", 2, 60, "Winner's request: {b} models a favourite outfit for {a} on camera with slow, confident turns.", { where: "apart" }),
+  // Added: heat 3
+  rw("rw3-13", 3, 90, "Winner's request: {b} kisses {a:their} whole torso slowly, front and back, as {a} lies back and enjoys it.", { where: "together" }),
+  rw("rw3-14", 3, 90, "Winner's request: {b} slides {a:their} underwear down an inch at a time and kisses each inch of newly bared skin.", { where: "together" }),
+  rw("rw3-15", 3, 90, "Winner's request: {b} straddles {a} and moves slowly against {a:them} while kissing {a:their} neck.", { where: "together" }),
+  rw("rw3-16", 3, 90, "Winner's request: {b} nuzzles and kisses the inside of {a:their} thighs, slowly, for a full ninety seconds.", { where: "together" }),
+  rw("rw3-17", 3, 90, "Winner's request: {a} stands against the wall while {b} kneels and kisses {a:their} hips and stomach.", { where: "together" }),
+  rw("rw3-18", 3, 90, "Winner's request: {b} runs warm hands over {a:their} bare back, backside, and thighs, and kisses wherever {a} points.", { where: "together" }),
+  rw("rw3-19", 3, 90, "Winner's request: {b} lies on top of {a} and kisses {a:them} slowly for ninety seconds, hands only on {a:their} face and hair.", { where: "together", tags: ["dominance"] }),
+  rw("rw3-20", 3, 90, "Winner's request: {b} licks and kisses {a:their} neck, collarbone, and chest, working down at {a}'s tempo.", { where: "together", tags: ["oral"] }),
+  rw("rw3-21", 3, 90, "Winner's request: {b} presses {a:their} back to the sheets and teases {a:their} stomach and hips with soft kisses and slow, light fingertips.", { where: "together" }),
+  rw("rw3-22", 3, 90, "Winner's request: {b} pulls {a} onto {b:their} lap and grinds slowly while {a} sets the pace with a hand on {b:their} shoulder.", { where: "together" }),
+  rw("rw3-23", 3, 90, "Winner's request: {b} describes undressing {a} slowly, in vivid detail, for ninety seconds.", { where: "apart", tags: ["dirty-talk"] }),
+  rw("rw3-24", 3, 90, "Winner's request: {b} tells {a} the steamiest thing {b:they} have been thinking about all week.", { where: "apart", tags: ["dirty-talk"] }),
+  rw("rw3-25", 3, 90, "Winner's request: {b} shows {a} a slow, silent striptease down to underwear on camera.", { where: "apart" }),
+  rw("rw3-26", 3, 90, "Winner's request: {b} whispers a step-by-step plan for the next night together, with {a} choosing the order.", { where: "apart", tags: ["dirty-talk"] }),
+  rw("rw3-27", 3, 90, "Winner's request: {b} sends {a} a long, low voice note describing how {b:they} want to be touched.", { where: "apart", tags: ["dirty-talk", "temperature"] }),
+  rw("rw3-28", 3, 90, "Winner's request: {b} runs a hand slowly down {b:their} own chest and stomach on camera while looking right at {a}.", { where: "apart" }),
+  // Added: heat 4
+  rw("rw4-13", 4, 120, "Winner's request: {b} takes {a} slowly in {b:their} mouth and follows {a}'s pace for two unhurried minutes.", { where: "together" }),
+  rw("rw4-14", 4, 120, "Winner's request: {a} lies back and {b} uses lips, tongue, and hands on {a:their} {a:genitals} with no timer and no rush.", { where: "together", tags: ["nudity", "oral"] }),
+  rw("rw4-15", 4, 120, "Winner's request: {b} straddles {a} naked and sets whatever slow rhythm {a} asks for, bringing {a:them} as far as {a} likes.", { where: "together", tags: ["nudity"] }),
+  rw("rw4-16", 4, 120, "Winner's request: {b} lies back and lets {a} take {b:their} {b:genitals} in hand and do exactly what {a} has been plotting.", { where: "together", tags: ["nudity"] }),
+  rw("rw4-17", 4, 120, "Winner's request: {b} licks and kisses {a:their} inner thighs, then {a:their} {a:genitals}, with a tempo {a} calls out.", { where: "together", tags: ["nudity", "oral"] }),
+  rw("rw4-18", 4, 120, "Winner's request: {a} chooses the position and {b} focuses entirely on {a}'s pleasure for two minutes.", { where: "together" }),
+  rw("rw4-19", 4, 120, "Winner's request: {b} and {a} 69 slowly, {a} guiding when to change pace.", { where: "together" }),
+  rw("rw4-20", 4, 120, "Winner's request: {b} strokes {a:their} {a:genitals} with a warm, slow hand and kisses {a:their} neck, matching {a}'s breathing.", { where: "together", tags: ["nudity", "oral"] }),
+  rw("rw4-21", 4, 120, "Winner's request: {b} presses {a} against the wall and goes down on {a:them}, following whatever {a} says.", { where: "together" }),
+  rw("rw4-22", 4, 120, "Winner's request: {a} sits and {b} kneels, pleasing {a:them} with mouth and hands until {a} decides it is enough.", { where: "together" }),
+  rw("rw4-23", 4, 120, "Winner's request: {b} rides or rocks with {a} slowly, never speeding up until {a} says go.", { where: "together" }),
+  rw("rw4-24", 4, 120, "Winner's request: {b} spoons {a} from behind and strokes {a:their} {a:genitals} slowly, whispering praise in {a:their} ear.", { where: "together", tags: ["nudity"] }),
+  rw("rw4-25", 4, 120, "Winner's request: {b} touches {b:themself} slowly on camera, matching the tempo {a} calls out.", { where: "apart" }),
+  rw("rw4-26", 4, 120, "Winner's request: {b} describes, in unhurried explicit detail, what {b:they} are going to do to {a} the moment you are together.", { where: "apart", tags: ["dirty-talk"] }),
+  rw("rw4-27", 4, 120, "Winner's request: {b} moans {a:their} name softly into the phone for sixty seconds.", { where: "apart" }),
+  rw("rw4-28", 4, 120, "Winner's request: {b} tells {a} to touch {a:themself} while {b} narrates every move, voice low.", { where: "apart", tags: ["dirty-talk", "temperature"] }),
+  rw("rw4-29", 4, 120, "Winner's request: {b} strips fully on camera, slowly, then follows {a}'s commands for one minute.", { where: "apart", tags: ["dominance"] }),
+  rw("rw4-30", 4, 120, "Winner's request: {b} sends {a} a private, spoken fantasy that is entirely about {a}'s pleasure.", { where: "apart" }),
 ];
 
 export const DECKS: Record<RoundType, readonly SlowBurnCard[]> = {
