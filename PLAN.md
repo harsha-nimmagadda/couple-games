@@ -1,0 +1,136 @@
+# Just Us: plan and architecture
+
+Intimacy, bonding and bedroom games for **two adults in a relationship**. Every game is exactly 2 players and can
+be played:
+
+- **Together on one phone** (`mode: 'pass'`): the shared screen, with the "pass the phone" curtain for secret
+  answers (`summary.passTo`).
+- **Two phones** (`mode: 'online'`): the PeerJS star room from the other collections (room code / invite link,
+  text chat + voice). Works for long distance: the lobby has an **Apart** toggle that swaps "touch" cards for
+  voice / video / text cards.
+
+Adults only: an **18+ confirmation** on first visit. Content is consensual, affectionate and frank; it is filtered
+by
+the couple's **heat level**, **limits** and **props** (see the couple kit). No content involving minors, non-consent,
+intoxication, real people, breath play / choking, or anything illegal. Ever.
+
+Vite + TypeScript, DOM UI, no framework. Shell, net layer, chat/voice, dialogs, synth, service worker and the party
+kit come from `../party games` (big rooms / gossip mesh removed). PeerJS prefix `justus-`, storage prefix `ju.`.
+
+## Games
+
+All names and content are original.
+
+| id | Game | What | order |
+|---|---|---|---|
+| `truth-or-dare` | Truth or Dare (REFERENCE) | Take turns: truth or dare, heat-scaled, timer on dares, skip = forfeit | 10 |
+| `heat-dice` | Heat Dice | Roll action / body-part / time dice (or spin the wheel) | 20 |
+| `lovers-lane` | Lovers' Lane | Roll and move on a board of kiss / tease / strip / wild squares to the finish | 30 |
+| `slow-burn` | Slow Burn | Timed tension rounds: no-touch, don't react, massage, tease countdowns | 40 |
+| `secret-yes` | Secret Yes | Both secretly answer Yes / Maybe / No to desires; only overlaps are revealed | 50 |
+| `know-me` | Know Me | One answers about themself in secret, the other guesses; forfeits for misses | 60 |
+| `closer` | Closer | Bonding conversation decks that get deeper level by level | 70 |
+| `scene-maker` | Scene Maker | Role-play scenario generator (characters, setting, twist) and a date-night plan | 80 |
+
+## The couple kit (src/couple) — every game uses it
+
+| module | what |
+|---|---|
+| `setup.ts` | `CoupleSetup` type, defaults, `parseCouple` (validates untrusted JSON), load/save (`ju.couple.v1`), `LIMITS`, `PROPS`, `HEATS` metadata. |
+| `content.ts` | `Card` type, `eligible(cards, couple, actor, opts)` filter, `fill(text, couple, actor)` templating, `pickCard(rng, cards, ...)`. |
+| `setupScreen.ts` | The "Us" screen: partner names, bodies, pronouns, heat, words, limits, props, safe word. |
+| `gate.ts` | 18+ gate shown before anything on first visit. |
+| `pause.ts` | Safe-word pause overlay (shell-level, works in both modes). |
+| `ui.ts` | Shared card widgets: `heatBadge`, `CardView` (flip-in card with heat colour), `skipButton`, `Timer` (big circular countdown with vibrate at the end). |
+
+```ts
+type Body = 'penis' | 'vulva';
+type Pronoun = 'he' | 'she' | 'they';
+type Heat = 1 | 2 | 3 | 4;              // 1 Sweet, 2 Flirty, 3 Steamy, 4 Explicit
+type Words = 'tasteful' | 'dirty';      // vocabulary for {genitals:b} etc.
+interface Partner { name: string; body: Body; pronoun: Pronoun }
+interface CoupleSetup {
+  partners: [Partner, Partner];         // seat 0, seat 1
+  heat: Heat;                           // the MAX heat; games may ramp up to it
+  words: Words;
+  limits: LimitTag[];                   // hard no's: cards with any of these tags never appear
+  props: PropTag[];                     // what you have tonight: cards needing other props never appear
+  apart: boolean;                       // playing apart (online): 'together' cards are replaced by 'apart' cards
+  safeword: string;                     // label of the pause button, default "Red"
+}
+LimitTag = 'oral' | 'anal' | 'toys' | 'restraint' | 'spanking' | 'dominance' | 'roleplay' | 'dirty-talk'
+         | 'photos' | 'outside-bedroom' | 'food' | 'temperature' | 'nudity' | 'climax'
+PropTag  = 'blindfold' | 'ice' | 'oil' | 'feather' | 'vibrator' | 'restraints' | 'lingerie' | 'food'
+         | 'candle' | 'music' | 'dice' | 'mirror'
+
+interface Card {
+  id: string;                 // stable, unique per game (views carry ids, not text)
+  heat: Heat;
+  text: string;               // template, see fill()
+  tags?: LimitTag[];
+  props?: PropTag[];          // ALL needed
+  where?: 'together' | 'apart';   // omitted = works both ways
+  body?: { a?: Body; b?: Body };  // a = the actor (whose turn), b = the partner
+  secs?: number;              // timed dare / round length
+}
+```
+
+Templating (`fill`): `{a}` / `{b}` names; `{a:they}` `{a:them}` `{a:their}` `{a:theirs}` `{a:themself}` pronouns
+(and `{b:...}`); `{b:genitals}` `{b:chest}` etc. pick words by the partner's body and `words`
+(tasteful: penis / vulva / clit / breasts|chest; dirty: cock / pussy / clit / tits|chest). Write cards in the
+second person to the actor ("Kiss {b}'s neck for 30 seconds") so they read well on the shared screen too.
+
+**Settings plumbing**: the shell merges the couple into every match's settings: `settings.couple` is always a
+valid `CoupleSetup` when `engine.init` runs (pass & play: this device's setup; online: the host's setup, with
+the guest's own partner entry for seat 1, `limits` = union of both devices' limits, `heat` = the lower of the two
+maxima, `apart` from the lobby toggle). Game settings parse it with `parseCouple` and keep it. Game-specific
+settings (e.g. rounds, starting heat, ramp) live next to it. Engines filter content with `eligible` at init / per
+turn using the seeded rng.
+
+**Consent features (all games)**: every card has **Skip** (no shame; games may give a light forfeit but never
+force); the shell's **safe-word button** is always in the top bar and pauses both phones with a calm check-in
+screen; heat never exceeds `couple.heat`; limits are absolute.
+
+## Architecture (inherited from Party Games)
+
+```
+src/games/types.ts        THE GAME CONTRACT (read first). GameDef = engine + split views + settings + UI.
+src/games/registry.ts     auto-discovers src/games/<id>/index.ts (never edit it to add a game).
+src/games/rng.ts          seeded RNG + shuffle (keep rng state in your game state).
+src/games/util.ts         validation helpers + cleanText / normalizeWord / sameWord for free text.
+src/games/<id>/           one folder per game: index.ts (GameDef), engine.ts, ui.ts, cards.ts (content).
+src/games/truth-or-dare/  REFERENCE GAME: copy it.
+src/couple/               COUPLE KIT (above).
+src/party/                party kit: PartyScreen, promptCard, VoteGrid, TextEntry, Countdown, avatar, confetti...
+src/shell/                runner, match screen, online room, app (home, game page, local setup).
+src/net/                  PeerJS star rooms, voice.
+src/ui/                   h(), dialogs, toasts, chat, widgets.
+tests/                    Vitest. tests/truth-or-dare.test.ts is the pattern.
+```
+
+Online model: host-authoritative; guests send actions, receive `{pub, priv}` (shared view + only their own
+secrets). Pass & play: `summary(pub).passTo` drives the curtain; `passTo: null` = shared screen, the UI acts with
+`ctx.act(action, seat)` (on one phone both partners are local seats).
+
+Views carry no clock: timed phases put `{ limitMs, counter }` in the public view (Countdown / kit Timer).
+Budgets: public view <= 24 KB, private view <= 4 KB, action <= 4 KB.
+
+## Writing a game (checklist)
+
+1. Copy `src/games/truth-or-dare/` to `src/games/<id>/`. Everything lives in that folder (+ `tests/<id>.test.ts`).
+2. Engine pure and deterministic (seeded rng in state, `now` not `Date.now()`), `apply` returns null if illegal,
+   never mutates, `leave` implemented (the game ends gracefully if a partner disconnects).
+3. Views: secrets (secret answers before reveal) only in `privateView`; after the match `publicView` reveals.
+   `parseView` validates everything.
+4. Content in `cards.ts` as `Card[]` with **stable unique ids**, spread over all 4 heat levels, tagged honestly with
+   limits / props / where / body so the filters work. Original writing, warm and playful at low heat, frank and
+   explicit (but never degrading) at heat 4. Plenty of `where: 'apart'` alternatives for physical cards.
+5. Settings: `defaults`, `parse` (clamp, never throw, keep `couple` via `parseCouple`), `form`, `summary`.
+6. UI with the party kit + couple kit, 360 px wide portrait first, big touch targets, the couple palette
+   (`var(--accent)` etc.). Show the heat badge on cards. Skip always available.
+7. Flags: `minPlayers: 2, maxPlayers: 2, passAndPlay: true`, `hiddenInfo` if there are secret answers, `order`,
+   original inline SVG icon (viewBox 0 0 100 100, tasteful: hearts, flames, dice, lips; nothing graphic).
+8. Tests: rules, filters respected (limits / props / heat / apart / body never violated over many seeds), illegal
+   actions, redaction, parseView/parseAction rejection, full simulated matches via `MatchRunner`, content sanity
+   (unique ids, every heat level non-empty for both together and apart, templates only use known tokens).
+9. `npx tsc --noEmit`, `npx vitest run`, `npx vite build` pass.
