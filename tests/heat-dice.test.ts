@@ -1,0 +1,463 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_COUPLE,
+  LIMITS,
+  PROPS,
+  TOKENS,
+  type Body,
+  type CoupleSetup,
+  type Heat,
+  type LimitTag,
+  type Pronoun,
+  type PropTag,
+} from '../src/couple';
+import { fill } from '../src/couple/content';
+import { makeRng } from '../src/games/rng';
+import type { PlayerInfo } from '../src/games/types';
+import { jsonSize } from '../src/games/util';
+import game from '../src/games/heat-dice';
+import {
+  ACTION_BY_ID,
+  ACTION_FACES,
+  formatDiceSentence,
+  isValidCombo,
+  TIME_BY_ID,
+  TIME_FACES,
+  WHERE_BY_ID,
+  WHERE_FACES,
+} from '../src/games/heat-dice/dice';
+import {
+  apply,
+  init,
+  leave,
+  parseAction,
+  parseView,
+  privateView,
+  publicView,
+  scheduledHeat,
+  summary,
+  type HeatDiceAction,
+  type HeatDiceSettings,
+  type HeatDiceState,
+} from '../src/games/heat-dice/engine';
+import { WHEEL_BY_ID, WHEEL_CARDS, WHEEL_SIZE } from '../src/games/heat-dice/wheel';
+import { MatchRunner } from '../src/shell/runner';
+
+const T0 = 1_000_000;
+const players: PlayerInfo[] = [
+  { seat: 0, name: 'Alex', kind: 'human' },
+  { seat: 1, name: 'Sam', kind: 'human' },
+];
+
+function must(s: HeatDiceState, seat: number, a: HeatDiceAction, now = T0): HeatDiceState {
+  const next = apply(s, seat, a, now);
+  expect(next, `${JSON.stringify(a)} by ${seat} in ${s.phase}`).not.toBeNull();
+  return next!;
+}
+
+function makeSettings(overrides: Partial<HeatDiceSettings> = {}, coupleOverrides: Partial<CoupleSetup> = {}): HeatDiceSettings {
+  return {
+    rounds: 20,
+    ramp: true,
+    mode: 'dice',
+    ...overrides,
+    couple: {
+      ...DEFAULT_COUPLE,
+      ...coupleOverrides,
+    },
+  };
+}
+
+describe('heat-dice content sanity', () => {
+  it('has unique ids across all dice faces and wheel cards', () => {
+    const allIds = [
+      ...ACTION_FACES.map((f) => f.id),
+      ...WHERE_FACES.map((f) => f.id),
+      ...TIME_FACES.map((f) => f.id),
+      ...WHEEL_CARDS.map((c) => c.id),
+    ];
+    expect(new Set(allIds).size).toBe(allIds.length);
+  });
+
+  it('has 6 time faces (10/20/30/45/60/90) and action/where faces across all heat levels', () => {
+    expect(TIME_FACES.map((t) => t.secs)).toEqual([10, 20, 30, 45, 60, 90]);
+    for (const h of [1, 2, 3, 4] as const) {
+      expect(ACTION_FACES.filter((f) => f.heat === h && f.where !== 'apart').length).toBeGreaterThanOrEqual(4);
+      expect(ACTION_FACES.filter((f) => f.heat === h && f.where !== 'together').length).toBeGreaterThanOrEqual(4);
+      expect(WHERE_FACES.filter((f) => f.heat === h).length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('has at least 30 wheel cards per heat level and >= 1/3 apart coverage per heat level', () => {
+    for (const h of [1, 2, 3, 4] as const) {
+      const cards = WHEEL_CARDS.filter((c) => c.heat === h);
+      const apart = cards.filter((c) => c.where === 'apart');
+      expect(cards.length).toBeGreaterThanOrEqual(30);
+      expect(apart.length).toBeGreaterThanOrEqual(Math.ceil(cards.length / 3));
+    }
+  });
+
+  it('uses only known template tokens and enforces body constraints for clit tokens', () => {
+    const known = new Set<string>(TOKENS);
+    const checkTokens = (id: string, text: string, body?: { a?: Body; b?: Body }, allowComboTokens = false) => {
+      for (const m of text.matchAll(/\{([^}]+)\}/g)) {
+        const tok = m[1]!;
+        if (allowComboTokens && (tok === 'where' || tok === 'secs')) continue;
+        expect(known.has(tok), `Unknown token {${tok}} in ${id}`).toBe(true);
+        if (tok === 'a:clit') expect(body?.a, `${id} uses {a:clit} without body.a === 'vulva'`).toBe('vulva');
+        if (tok === 'b:clit') expect(body?.b, `${id} uses {b:clit} without body.b === 'vulva'`).toBe('vulva');
+      }
+    };
+
+    for (const f of ACTION_FACES) {
+      checkTokens(f.id, f.template, f.body, true);
+      expect(f.label.trim().length).toBeGreaterThan(0);
+    }
+    for (const f of WHERE_FACES) {
+      checkTokens(f.id, f.label, f.body);
+      checkTokens(f.id, f.phraseTogether, f.body);
+      checkTokens(f.id, f.phraseApart, f.body);
+    }
+    for (const c of WHEEL_CARDS) {
+      checkTokens(c.id, c.label, c.body);
+      checkTokens(c.id, c.text, c.body);
+      expect(c.text.trim().length).toBeGreaterThan(10);
+    }
+  });
+
+  it('formats every valid combo without leftover template braces', () => {
+    const couple: CoupleSetup = {
+      ...DEFAULT_COUPLE,
+      heat: 4,
+      props: PROPS.map((p) => p.id),
+    };
+    for (const apart of [false, true]) {
+      const c = { ...couple, apart };
+      for (const actor of [0, 1] as const) {
+        for (const act of ACTION_FACES) {
+          for (const wh of WHERE_FACES) {
+            for (const tm of TIME_FACES) {
+              if (!isValidCombo(act, wh, tm, c, actor)) continue;
+              const sentence = formatDiceSentence(act, wh, tm, c, actor);
+              expect(sentence, `${act.id} + ${wh.id} + ${tm.id}`).not.toMatch(/[{}]/);
+              expect(sentence.length).toBeGreaterThan(15);
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('heat-dice combo validation and apart mapping', () => {
+  it('blocks incompatible action + where + time + limit pairs', () => {
+    const lick = ACTION_BY_ID.get('act-lick')!;
+    const feet = WHERE_BY_ID.get('wh-feet')!;
+    const lips = WHERE_BY_ID.get('wh-lips')!;
+    const spank = ACTION_BY_ID.get('act-spank')!;
+    const massage = ACTION_BY_ID.get('act-massage')!;
+    const bum = WHERE_BY_ID.get('wh-bum')!;
+    const t20 = TIME_BY_ID.get('tm-20')!;
+    const t90 = TIME_BY_ID.get('tm-90')!;
+
+    const base: CoupleSetup = { ...DEFAULT_COUPLE, heat: 4, apart: false, limits: [] };
+    expect(isValidCombo(lick, feet, t20, base, 0)).toBe(true);
+    expect(isValidCombo(lick, feet, t20, { ...base, limits: ['oral'] }, 0)).toBe(false);
+    expect(isValidCombo(lick, feet, t20, { ...base, apart: true }, 0)).toBe(false);
+
+    expect(isValidCombo(spank, lips, t20, base, 0)).toBe(false);
+    expect(isValidCombo(massage, lips, t20, base, 0)).toBe(false);
+    expect(isValidCombo(spank, bum, t20, base, 0)).toBe(true);
+    expect(isValidCombo(spank, bum, t90, base, 0)).toBe(false);
+  });
+
+  it('uses remote apart actions and actor-own body parts when apart is true', () => {
+    // Actor 0 has penis, Actor 1 has vulva
+    const couple: CoupleSetup = {
+      ...DEFAULT_COUPLE,
+      partners: [
+        { name: 'Alex', body: 'penis', pronoun: 'he' },
+        { name: 'Sam', body: 'vulva', pronoun: 'she' },
+      ],
+      heat: 4,
+      apart: true,
+      words: 'tasteful',
+    };
+    let s = init(players, makeSettings({ ramp: false }, couple), 101, T0);
+
+    for (let i = 0; i < 16; i++) {
+      const actor = s.actor;
+      s = must(s, actor, { t: 'roll' });
+      const d = s.dice!;
+      const act = ACTION_BY_ID.get(d.actionId)!;
+      const wh = WHERE_BY_ID.get(d.whereId)!;
+      const tm = TIME_BY_ID.get(d.timeId)!;
+
+      expect(act.where).toBe('apart');
+      expect(wh.where).not.toBe('together');
+      if (wh.body?.a) expect(wh.body.a).toBe(couple.partners[actor].body);
+      expect(wh.body?.b).toBeUndefined();
+
+      const sentence = formatDiceSentence(act, wh, tm, couple, actor);
+      expect(sentence).toContain('your ');
+      expect(sentence).not.toMatch(/[{}]/);
+      if (actor === 0) {
+        expect(sentence).not.toContain('vulva');
+        expect(sentence).not.toContain('clit');
+      } else {
+        expect(sentence).not.toContain('penis');
+      }
+
+      s = must(s, actor, { t: 'done' });
+    }
+  });
+});
+
+describe('heat-dice rules, turns, and determinism', () => {
+  it('alternates turns, ramps heat, and finishes after configured rounds', () => {
+    let s = init(players, makeSettings({ rounds: 10, ramp: true, mode: 'dice' }, { heat: 4 }), 12, T0);
+    expect(scheduledHeat(1, 20, 4, true)).toBe(1);
+    expect(scheduledHeat(20, 20, 4, true)).toBe(4);
+    expect(scheduledHeat(1, 20, 4, false)).toBe(4);
+
+    for (let r = 1; r <= 10; r++) {
+      expect(s.round).toBe(r);
+      expect(s.actor).toBe((r - 1) % 2);
+      expect(s.phase).toBe('ready');
+      s = must(s, s.actor, { t: 'roll' });
+      expect(s.phase).toBe('result');
+      expect(s.dice).not.toBeNull();
+      s = must(s, s.actor === 0 ? 1 : 0, { t: 'done' });
+    }
+
+    expect(s.phase).toBe('over');
+    expect(s.endReason).toBe('rounds');
+    expect(s.completed).toEqual([5, 5]);
+  });
+
+  it('produces identical deterministic results for the same seed and actions', () => {
+    for (const mode of ['dice', 'wheel'] as const) {
+      const settings = makeSettings({ rounds: 10, mode }, { heat: 4, props: ['blindfold', 'oil'] });
+      let a = init(players, settings, 777, T0);
+      let b = init(players, settings, 777, T0);
+      for (let i = 0; i < 6; i++) {
+        a = must(a, a.actor, { t: 'roll' });
+        b = must(b, b.actor, { t: 'roll' });
+        expect(publicView(a)).toEqual(publicView(b));
+        a = must(a, a.actor, { t: 'done' });
+        b = must(b, b.actor, { t: 'done' });
+        expect(publicView(a)).toEqual(publicView(b));
+      }
+    }
+  });
+
+  it('skipping awards Partner\'s choice token and heat nudges clamp cleanly', () => {
+    let s = init(players, makeSettings({ rounds: 10, mode: 'wheel' }, { heat: 3 }), 3, T0);
+    expect(s.heat).toBe(1);
+    expect(s.wheelWedges).toHaveLength(WHEEL_SIZE);
+
+    expect(apply(s, 0, { t: 'heat', delta: -1 }, T0)).toBeNull();
+    s = must(s, 1, { t: 'heat', delta: 1 });
+    expect(s.heat).toBe(2);
+    s = must(s, 0, { t: 'heat', delta: 1 });
+    expect(s.heat).toBe(3);
+    expect(apply(s, 1, { t: 'heat', delta: 1 }, T0)).toBeNull();
+
+    s = must(s, 0, { t: 'roll' });
+    expect(apply(s, 1, { t: 'skip' }, T0)).toBeNull();
+    s = must(s, 0, { t: 'skip' });
+    expect(s.forfeits).toEqual([0, 1]);
+    expect(s.skipped).toEqual([1, 0]);
+    expect(s.round).toBe(2);
+    expect(s.actor).toBe(1);
+    expect(summary(publicView(s)).scores).toEqual(['0', '1 🎟️']);
+  });
+
+  it('rejects illegal actions and supports endless end + leave()', () => {
+    const s = init(players, makeSettings({ rounds: 'endless' }, { heat: 2 }), 9, T0);
+    expect(apply(s, 1, { t: 'roll' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'done' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'skip' }, T0)).toBeNull();
+    expect(apply(s, 2, { t: 'roll' }, T0)).toBeNull();
+
+    const rolled = must(s, 0, { t: 'roll' });
+    expect(apply(rolled, 0, { t: 'roll' }, T0)).toBeNull();
+
+    const ended = must(rolled, 1, { t: 'end' });
+    expect(ended.phase).toBe('over');
+    expect(ended.endReason).toBe('ended');
+    expect(apply(ended, 0, { t: 'heat', delta: 1 }, T0)).toBeNull();
+
+    const left = leave(rolled, 1, T0)!;
+    expect(left.phase).toBe('over');
+    expect(left.endReason).toBe('left');
+    expect(left.gone).toEqual([false, true]);
+  });
+
+  it('still produces valid turns when all limits are active and no props exist', () => {
+    const allLimits = LIMITS.map((l) => l.id);
+    for (const apart of [false, true]) {
+      for (const mode of ['dice', 'wheel'] as const) {
+        let s = init(
+          players,
+          makeSettings({ rounds: 10, ramp: false, mode }, { heat: 4, limits: allLimits, props: [], apart }),
+          42,
+          T0,
+        );
+        for (let i = 0; i < 6; i++) {
+          s = must(s, s.actor, { t: 'roll' });
+          expect(s.phase).toBe('result');
+          s = must(s, s.actor, { t: 'done' });
+        }
+      }
+    }
+  });
+
+  it('never violates filters or combo compatibility over 240 random seeds', () => {
+    const allLimits = LIMITS.map((l) => l.id);
+    const allProps = PROPS.map((p) => p.id);
+    const bodies: Body[] = ['penis', 'vulva'];
+    const pronouns: Pronoun[] = ['he', 'she', 'they'];
+
+    for (let seed = 1; seed <= 240; seed++) {
+      const r = makeRng(seed * 997);
+      const limits: LimitTag[] = allLimits.filter(() => r.int(3) === 0);
+      const props: PropTag[] = allProps.filter(() => r.int(2) === 0);
+      const maxHeat = (1 + r.int(4)) as Heat;
+      const apart = r.int(2) === 0;
+      const mode = seed % 2 === 0 ? 'dice' : 'wheel';
+      const couple: CoupleSetup = {
+        partners: [
+          { name: 'A', body: bodies[r.int(2)]!, pronoun: pronouns[r.int(3)]! },
+          { name: 'B', body: bodies[r.int(2)]!, pronoun: pronouns[r.int(3)]! },
+        ],
+        heat: maxHeat,
+        words: r.int(2) === 0 ? 'tasteful' : 'dirty',
+        limits,
+        props,
+        apart,
+        safeword: 'Red',
+      };
+
+      let s = init(players, makeSettings({ rounds: 10, ramp: r.int(2) === 0, mode }, couple), seed, T0);
+      const limitSet = new Set(limits);
+      const propSet = new Set(props);
+      let steps = 0;
+
+      while (s.phase !== 'over' && steps++ < 20) {
+        const actor = s.actor;
+        s = must(s, actor, { t: 'roll' });
+        if (s.phase === 'over') break;
+
+        if (mode === 'dice') {
+          const d = s.dice!;
+          const act = ACTION_BY_ID.get(d.actionId)!;
+          const wh = WHERE_BY_ID.get(d.whereId)!;
+          const tm = TIME_BY_ID.get(d.timeId)!;
+          expect(isValidCombo(act, wh, tm, couple, actor)).toBe(true);
+          for (const card of [act, wh, tm]) {
+            expect(card.heat).toBeLessThanOrEqual(maxHeat);
+            for (const tag of card.tags ?? []) expect(limitSet.has(tag)).toBe(false);
+            for (const prop of card.props ?? []) expect(propSet.has(prop)).toBe(true);
+            if (apart) expect(card.where).not.toBe('together');
+            else expect(card.where).not.toBe('apart');
+            if (card.body?.a) expect(card.body.a).toBe(couple.partners[actor].body);
+            if (card.body?.b) expect(card.body.b).toBe(couple.partners[actor === 0 ? 1 : 0].body);
+          }
+          expect(formatDiceSentence(act, wh, tm, couple, actor)).not.toMatch(/[{}]/);
+        } else {
+          const wp = s.wheelPick!;
+          expect(s.wheelWedges).toHaveLength(WHEEL_SIZE);
+          expect(s.wheelWedges![wp.index]).toBe(wp.id);
+          for (const wid of s.wheelWedges!) {
+            const wc = WHEEL_BY_ID.get(wid)!;
+            expect(wc.heat).toBeLessThanOrEqual(maxHeat);
+            for (const tag of wc.tags ?? []) expect(limitSet.has(tag)).toBe(false);
+            for (const prop of wc.props ?? []) expect(propSet.has(prop)).toBe(true);
+            if (apart) expect(wc.where).not.toBe('together');
+            else expect(wc.where).not.toBe('apart');
+            if (wc.body?.a) expect(wc.body.a).toBe(couple.partners[actor].body);
+            if (wc.body?.b) expect(wc.body.b).toBe(couple.partners[actor === 0 ? 1 : 0].body);
+          }
+          const pickedCard = WHEEL_BY_ID.get(wp.id)!;
+          expect(fill(pickedCard.text, couple, actor)).not.toMatch(/[{}]/);
+        }
+
+        s = must(s, actor, r.int(6) === 0 ? { t: 'skip' } : { t: 'done' });
+      }
+    }
+  });
+});
+
+describe('heat-dice views, parsing, and runner', () => {
+  it('parseAction and parseView accept valid payloads and reject malformed ones', () => {
+    expect(parseAction({ t: 'roll' })).toEqual({ t: 'roll' });
+    expect(parseAction({ t: 'heat', delta: -1 })).toEqual({ t: 'heat', delta: -1 });
+    for (const bad of [null, 'roll', {}, { t: 'heat', delta: 2 }, { t: 'unknown' }]) {
+      expect(parseAction(bad)).toBeNull();
+    }
+
+    for (const mode of ['dice', 'wheel'] as const) {
+      let s = init(players, makeSettings({ mode }), 1, T0);
+      s = must(s, 0, { t: 'roll' });
+      const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView() }));
+      expect(parseView(good)).toEqual(good);
+      expect(jsonSize(good.pub)).toBeLessThanOrEqual(24 * 1024);
+
+      const reject = (mutate: (v: any) => void) => {
+        const v = structuredClone(good);
+        mutate(v);
+        expect(parseView(v)).toBeNull();
+      };
+      reject((v) => (v.pub.phase = 'bogus'));
+      reject((v) => (v.pub.actor = 2));
+      reject((v) => (v.pub.heat = 9));
+      reject((v) => (v.pub.forfeits = [0]));
+      reject((v) => (v.priv = { secret: 1 }));
+      if (mode === 'dice') {
+        reject((v) => (v.pub.dice.actionId = 'nonexistent-action'));
+        reject((v) => (v.pub.dice.whereId = 'nonexistent-where'));
+        reject((v) => (v.pub.dice.timeId = 'nonexistent-time'));
+      } else {
+        reject((v) => (v.pub.wheelWedges = v.pub.wheelWedges.slice(0, 5)));
+        reject((v) => (v.pub.wheelPick.index = 99));
+        reject((v) => (v.pub.wheelPick.id = 'nonexistent-wheel'));
+      }
+    }
+    expect(parseView(null)).toBeNull();
+  });
+
+  it('plays full matches through MatchRunner in pass/online and dice/wheel modes', () => {
+    for (const mode of ['pass', 'online'] as const) {
+      for (const gameMode of ['dice', 'wheel'] as const) {
+        const settings = makeSettings({ rounds: 10, ramp: true, mode: gameMode }, { heat: 4 });
+        const r = new MatchRunner(game, players, settings, { manual: true, now: () => T0, seed: 42, mode });
+        let guard = 0;
+        while (!r.over && guard++ < 100) {
+          const pub = r.view(null).pub as ReturnType<typeof publicView>;
+          expect(parseView(JSON.parse(JSON.stringify(r.view(0))))).not.toBeNull();
+          if (pub.phase === 'ready') {
+            expect(r.submit(pub.actor, { t: 'roll' })).toBe(true);
+          } else if (pub.phase === 'result') {
+            expect(r.submit(pub.actor, guard % 5 === 0 ? { t: 'skip' } : { t: 'done' })).toBe(true);
+          }
+        }
+        expect(r.over).toBe(true);
+        const sum = r.summary();
+        expect(sum.outcome).not.toBeNull();
+        expect(sum.outcome!.winners).toEqual([0, 1]);
+        r.stop();
+      }
+    }
+  });
+
+  it('game definition flags match spec', () => {
+    expect(game.id).toBe('heat-dice');
+    expect(game.order).toBe(20);
+    expect(game.minPlayers).toBe(2);
+    expect(game.maxPlayers).toBe(2);
+    expect(game.passAndPlay).toBe(true);
+    expect(game.hiddenInfo).toBe(false);
+    expect(game.settings.parse({ rounds: 99, ramp: 'nope', mode: 'bogus', couple: null })).toEqual(game.settings.defaults);
+  });
+});
