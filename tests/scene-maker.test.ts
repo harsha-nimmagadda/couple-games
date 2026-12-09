@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_COUPLE,
+  eligible,
+  type Card,
   LIMITS,
   PROPS,
   TOKENS,
@@ -86,20 +88,26 @@ describe('scene-maker content sanity', () => {
     expect(new Set(ids).size).toBe(allCards.length);
   });
 
-  it('meets minimum counts for reels (>=25), motives (>=40), and date-night steps (>=20)', () => {
-    expect(SETTINGS.length).toBeGreaterThanOrEqual(25);
-    expect(CHARACTERS.length).toBeGreaterThanOrEqual(25);
-    expect(MOODS.length).toBeGreaterThanOrEqual(25);
-    expect(TWISTS.length).toBeGreaterThanOrEqual(25);
-    expect(MOTIVES.length).toBeGreaterThanOrEqual(40);
-    expect(ESCALATIONS.length).toBeGreaterThanOrEqual(20);
-
-    expect(WARMUP_STEPS.length).toBeGreaterThanOrEqual(20);
-    expect(DINNER_STEPS.length).toBeGreaterThanOrEqual(20);
-    expect(ACTIVITY_STEPS.length).toBeGreaterThanOrEqual(20);
-    for (const h of [1, 2, 3, 4] as const) {
-      expect(GETTING_CLOSE_STEPS.filter((c) => c.heat === h).length).toBeGreaterThanOrEqual(20);
-      expect(FINALE_STEPS.filter((c) => c.heat === h).length).toBeGreaterThanOrEqual(20);
+  it('meets per-heat eligible minimums for a default couple (no limits, no props), together and apart', () => {
+    const counts = (pool: readonly Card[], apart: boolean, h: Heat): number =>
+      eligible(pool, { ...DEFAULT_COUPLE, heat: 4, apart }, 0).filter((c) => c.heat === h).length;
+    const check = (name: string, pool: readonly Card[], together: number, apart: number): void => {
+      for (const h of [1, 2, 3, 4] as const) {
+        expect(counts(pool, false, h), `${name} together heat ${h}`).toBeGreaterThanOrEqual(together);
+        expect(counts(pool, true, h), `${name} apart heat ${h}`).toBeGreaterThanOrEqual(apart);
+      }
+    };
+    check('settings', SETTINGS, 15, 12);
+    check('characters', CHARACTERS, 15, 12);
+    check('moods', MOODS, 15, 12);
+    check('twists', TWISTS, 15, 12);
+    check('motives', MOTIVES, 25, 20);
+    check('escalations', ESCALATIONS, 15, 12);
+    check('gettingClose', GETTING_CLOSE_STEPS, 25, 18);
+    check('finale', FINALE_STEPS, 25, 18);
+    for (const [name, pool] of [['warmup', WARMUP_STEPS], ['dinner', DINNER_STEPS], ['activity', ACTIVITY_STEPS]] as const) {
+      expect(eligible(pool, { ...DEFAULT_COUPLE, heat: 4, apart: false }, 0).length, `${name} together`).toBeGreaterThanOrEqual(40);
+      expect(eligible(pool, { ...DEFAULT_COUPLE, heat: 4, apart: true }, 0).length, `${name} apart`).toBeGreaterThanOrEqual(30);
     }
   });
 
