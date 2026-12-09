@@ -389,7 +389,7 @@ export const DARES_2: ToDCard[] = [
   d('d2-62', 2, 'Hold your camera close and trace your own bottom lip slowly while smiling at {b}.', { where: 'apart', secs: 15 }),
   // Expansion
   d('d2-63', 2, 'Kiss {b} on the neck, just below the ear, for 20 seconds.', { secs: 20, where: 'together' }),
-  d('d2-64', 2, 'Sit on {b:their} lap facing {b:them} and kiss for 30 seconds.', { secs: 30, where: 'together' }),
+  d('d2-64', 2, 'Trace the outline of {b:their} lips with one fingertip, then kiss exactly where your finger stopped.', { where: 'together' }),
   d('d2-65', 2, 'Run your fingertips from the inside of {b:their} wrist up to the shoulder, very slowly.', { where: 'together' }),
   d('d2-66', 2, 'Nibble {b:their} earlobe gently and whisper something flirty.', { where: 'together' }),
   d('d2-67', 2, 'Press {b} gently against the nearest wall and kiss {b:them} slowly for 30 seconds.', { secs: 30, where: 'together' }),
