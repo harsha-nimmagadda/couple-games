@@ -1,0 +1,218 @@
+import { bool, clampInt, cleanText, isObj, pick } from '../games/util';
+import { readStore, writeStore } from '../ui/storage';
+
+export type Body = 'penis' | 'vulva';
+export type Pronoun = 'he' | 'she' | 'they';
+export type Heat = 1 | 2 | 3 | 4;
+export type Words = 'tasteful' | 'dirty';
+
+export interface Partner {
+  name: string;
+  body: Body;
+  pronoun: Pronoun;
+}
+
+export type LimitTag =
+  | 'oral'
+  | 'anal'
+  | 'toys'
+  | 'restraint'
+  | 'spanking'
+  | 'dominance'
+  | 'roleplay'
+  | 'dirty-talk'
+  | 'photos'
+  | 'outside-bedroom'
+  | 'food'
+  | 'temperature'
+  | 'nudity'
+  | 'climax';
+
+export type PropTag =
+  | 'blindfold'
+  | 'ice'
+  | 'oil'
+  | 'feather'
+  | 'vibrator'
+  | 'restraints'
+  | 'lingerie'
+  | 'food'
+  | 'candle'
+  | 'music'
+  | 'dice'
+  | 'mirror';
+
+export interface CoupleSetup {
+  partners: [Partner, Partner];
+  heat: Heat;
+  words: Words;
+  limits: LimitTag[];
+  props: PropTag[];
+  apart: boolean;
+  safeword: string;
+}
+
+export interface HeatMeta {
+  heat: Heat;
+  label: string;
+  color: string;
+  desc: string;
+}
+
+export const HEATS: Record<Heat, HeatMeta> = {
+  1: { heat: 1, label: 'Sweet', color: '#f7a8c4', desc: 'Affection & compliments' },
+  2: { heat: 2, label: 'Flirty', color: '#ff7aa2', desc: 'Kissing, teasing, light touch' },
+  3: { heat: 3, label: 'Steamy', color: '#ff4d5e', desc: 'Undressing, sensual touch, foreplay' },
+  4: { heat: 4, label: 'Explicit', color: '#c2185b', desc: 'Sex acts' },
+};
+
+export const HEAT_LEVELS: readonly Heat[] = [1, 2, 3, 4];
+
+export interface TagMeta<T extends string> {
+  id: T;
+  label: string;
+  desc: string;
+  emoji: string;
+}
+
+export const LIMITS: readonly TagMeta<LimitTag>[] = [
+  { id: 'oral', label: 'Oral', desc: 'Oral stimulation or kissing below the waist', emoji: '👅' },
+  { id: 'anal', label: 'Anal', desc: 'Any anal touch or play', emoji: '🍑' },
+  { id: 'toys', label: 'Toys', desc: 'Vibrators, dildos, or other toys', emoji: '✨' },
+  { id: 'restraint', label: 'Restraint', desc: 'Holding hands down, ties, or cuffs', emoji: '🪢' },
+  { id: 'spanking', label: 'Spanking', desc: 'Slapping, spanking, or impact play', emoji: '👋' },
+  { id: 'dominance', label: 'Dominance', desc: 'Giving/taking orders or power play', emoji: '👑' },
+  { id: 'roleplay', label: 'Roleplay', desc: 'Playing characters or scenarios', emoji: '🎭' },
+  { id: 'dirty-talk', label: 'Dirty talk', desc: 'Explicit verbal descriptions or requests', emoji: '💬' },
+  { id: 'photos', label: 'Photos / video', desc: 'Selfies, clips, or camera-based dares', emoji: '📸' },
+  { id: 'outside-bedroom', label: 'Outside bedroom', desc: 'Living room, kitchen, shower, or outdoors', emoji: '🚪' },
+  { id: 'food', label: 'Food', desc: 'Whipped cream, honey, chocolate, fruit', emoji: '🍓' },
+  { id: 'temperature', label: 'Temperature', desc: 'Ice cubes, warm breath, or wax', emoji: '🧊' },
+  { id: 'nudity', label: 'Full nudity', desc: 'Taking everything off', emoji: '🔥' },
+  { id: 'climax', label: 'Climax', desc: 'Finishing / orgasm goals', emoji: '💫' },
+];
+
+export const PROPS: readonly TagMeta<PropTag>[] = [
+  { id: 'blindfold', label: 'Blindfold', desc: 'Scarf, sleep mask, or tie', emoji: '🕶️' },
+  { id: 'ice', label: 'Ice', desc: 'Ice cubes or cold drink', emoji: '🧊' },
+  { id: 'oil', label: 'Massage oil', desc: 'Oil, lotion, or lube', emoji: '💧' },
+  { id: 'feather', label: 'Feather / brush', desc: 'Soft brush, feather, or silk', emoji: '🪶' },
+  { id: 'vibrator', label: 'Vibrator', desc: 'Bullet, wand, or app-controlled toy', emoji: '⚡' },
+  { id: 'restraints', label: 'Soft ties', desc: 'Cuffs, silk ribbon, or belt', emoji: '🎀' },
+  { id: 'lingerie', label: 'Lingerie', desc: 'Favourite underwear or outfit', emoji: '🖤' },
+  { id: 'food', label: 'Treats', desc: 'Honey, chocolate, whipped cream, berries', emoji: '🍯' },
+  { id: 'candle', label: 'Candle', desc: 'Scented or massage candle', emoji: '🕯️' },
+  { id: 'music', label: 'Music', desc: 'Playlist or speaker nearby', emoji: '🎵' },
+  { id: 'dice', label: 'Dice', desc: 'Physical dice or coin', emoji: '🎲' },
+  { id: 'mirror', label: 'Mirror', desc: 'Wall or handheld mirror', emoji: '🪞' },
+];
+
+const LIMIT_SET = new Set<string>(LIMITS.map((l) => l.id));
+const PROP_SET = new Set<string>(PROPS.map((p) => p.id));
+const BODIES: readonly Body[] = ['penis', 'vulva'];
+const PRONOUNS: readonly Pronoun[] = ['he', 'she', 'they'];
+const WORDS_OPTS: readonly Words[] = ['tasteful', 'dirty'];
+
+export const DEFAULT_COUPLE: CoupleSetup = {
+  partners: [
+    { name: 'Partner 1', body: 'penis', pronoun: 'he' },
+    { name: 'Partner 2', body: 'vulva', pronoun: 'she' },
+  ],
+  heat: 2,
+  words: 'tasteful',
+  limits: [],
+  props: [],
+  apart: false,
+  safeword: 'Red',
+};
+
+const STORAGE_KEY = 'ju.couple.v1';
+
+function parsePartner(x: unknown, fallback: Partner): Partner {
+  const o = isObj(x) ? x : {};
+  return {
+    name: cleanText(o.name, 20) ?? fallback.name,
+    body: pick(o.body, BODIES, fallback.body),
+    pronoun: pick(o.pronoun, PRONOUNS, fallback.pronoun),
+  };
+}
+
+function dedupeTags<T extends string>(x: unknown, valid: Set<string>): T[] {
+  if (!Array.isArray(x)) return [];
+  const seen = new Set<T>();
+  const out: T[] = [];
+  for (const item of x) {
+    if (typeof item === 'string' && valid.has(item) && !seen.has(item as T)) {
+      seen.add(item as T);
+      out.push(item as T);
+    }
+  }
+  return out;
+}
+
+/** Validate and clamp untrusted couple setup data. Never throws. */
+export function parseCouple(x: unknown): CoupleSetup {
+  const o = isObj(x) ? x : {};
+  const rawPartners = Array.isArray(o.partners) ? o.partners : [];
+  return {
+    partners: [
+      parsePartner(rawPartners[0], DEFAULT_COUPLE.partners[0]),
+      parsePartner(rawPartners[1], DEFAULT_COUPLE.partners[1]),
+    ],
+    heat: clampInt(o.heat, 1, 4, DEFAULT_COUPLE.heat) as Heat,
+    words: pick(o.words, WORDS_OPTS, DEFAULT_COUPLE.words),
+    limits: dedupeTags<LimitTag>(o.limits, LIMIT_SET),
+    props: dedupeTags<PropTag>(o.props, PROP_SET),
+    apart: bool(o.apart, DEFAULT_COUPLE.apart),
+    safeword: cleanText(o.safeword, 20) ?? DEFAULT_COUPLE.safeword,
+  };
+}
+
+export function hasSavedCouple(): boolean {
+  return readStore(STORAGE_KEY) !== null;
+}
+
+export function loadCouple(): CoupleSetup {
+  try {
+    const raw = readStore(STORAGE_KEY);
+    if (!raw) return parseCouple(DEFAULT_COUPLE);
+    return parseCouple(JSON.parse(raw));
+  } catch {
+    return parseCouple(DEFAULT_COUPLE);
+  }
+}
+
+export function saveCouple(couple: CoupleSetup): void {
+  writeStore(STORAGE_KEY, JSON.stringify(parseCouple(couple)));
+}
+
+/**
+ * Merge host and guest setups for an online match:
+ * seat 0 = host's partners[0], seat 1 = guest's partners[0] ("me" on each device),
+ * heat = min of both, limits = union, props = union, words/safeword = host's, apart = lobby toggle.
+ */
+export function mergeOnline(host: CoupleSetup, guest: CoupleSetup, apart: boolean): CoupleSetup {
+  const h = parseCouple(host);
+  const g = parseCouple(guest);
+  const limits = [...new Set([...h.limits, ...g.limits])];
+  const props = [...new Set([...h.props, ...g.props])];
+  return {
+    partners: [{ ...h.partners[0] }, { ...g.partners[0] }],
+    heat: Math.min(h.heat, g.heat) as Heat,
+    words: h.words,
+    limits,
+    props,
+    apart: !!apart,
+    safeword: h.safeword,
+  };
+}
+
+export function coupleSummary(c: CoupleSetup): string {
+  const parts = [
+    `Heat: ${HEATS[c.heat].label}`,
+    `${c.limits.length} limit${c.limits.length === 1 ? '' : 's'}`,
+    `${c.props.length} prop${c.props.length === 1 ? '' : 's'}`,
+  ];
+  if (c.apart) parts.push('apart');
+  return parts.join(' · ');
+}

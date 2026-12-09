@@ -120,4 +120,38 @@ describe('chunking / protocol hardening', () => {
     expect(parseToGuest(base)).not.toBeNull();
     expect(parseToGuest({ ...base, start: { ...base.start, settings: { big: 'x'.repeat(250_000) } } })).toBeNull();
   });
+
+  it('validates and relays pause control messages both ways and couple blob in hello', async () => {
+    const { parseToGuest, parseToHost } = await import('../src/net/protocol');
+    expect(parseToHost({ t: 'pause', on: true })).toEqual({ t: 'pause', on: true });
+    expect(parseToHost({ t: 'pause', on: 'yes' })).toBeNull();
+    expect(parseToGuest({ t: 'pause', on: true, by: 1 })).toEqual({ t: 'pause', on: true, by: 1 });
+    expect(parseToGuest({ t: 'pause', on: false, by: 99 })).toBeNull();
+    expect(parseToGuest({ t: 'pause', on: 1 })).toBeNull();
+
+    const hub = createMemoryHub({ pingMs: 50 });
+    const host = await hub.host('Asha', 'truth-or-dare', {});
+    const guestCouple = { partners: [{ name: 'Ben', body: 'penis', pronoun: 'he' }, { name: 'Asha', body: 'vulva', pronoun: 'she' }], heat: 3 };
+    const g = await hub.join(host.code, 'Ben', { couple: guestCouple });
+    await tick();
+    expect(host.lobby.slots[1]!.couple).toEqual(guestCouple);
+
+    const hostPauses: Array<[boolean, number | undefined]> = [];
+    const guestPauses: Array<[boolean, number | undefined]> = [];
+    host.onPause = (on, by) => hostPauses.push([on, by]);
+    g.onPause = (on, by) => guestPauses.push([on, by]);
+
+    g.setPaused(true);
+    await tick();
+    expect(hostPauses).toEqual([[true, 1]]);
+    expect(guestPauses).toEqual([[true, 1]]);
+
+    host.setPaused(false);
+    await tick();
+    expect(hostPauses).toEqual([[true, 1], [false, 0]]);
+    expect(guestPauses).toEqual([[true, 1], [false, 0]]);
+
+    host.close();
+    await tick();
+  });
 });

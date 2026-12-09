@@ -494,3 +494,102 @@ textarea.pk-input { min-height: 96px; }
   .tagline { display: none; }
   .pk-prompt { padding: 10px 14px; }
 }
+
+/* =============================================================================================
+ * COUPLE KIT (src/couple/*): 18+ gate, Us setup, safe-word pause, heat badges, CardView, Timer.
+ * ============================================================================================= */
+.home-us { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 680px; }
+.home-us-summary { font-size: .92rem; color: var(--dim); font-weight: 700; text-align: center; }
+.us-btn { border-color: var(--accent); color: var(--text); }
+
+/* 18+ gate */
+.gate { justify-content: center; padding: 20px 16px; }
+.gate-card { width: min(460px, 100%); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 22px; }
+.gate-badge { font-weight: 900; font-size: 1rem; padding: 4px 14px; border-radius: 999px; background: rgba(255, 92, 138, .2); color: var(--accent); border: 2px solid var(--accent); }
+.gate-logo { font-size: clamp(2.4rem, 11vw, 3.6rem); }
+.gate-text { margin: 0; font-size: 1.05rem; line-height: 1.5; color: var(--text); max-width: 34ch; }
+.gate-actions { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+
+/* Us setup screen */
+.us-screen { height: 100dvh; flex: 0 0 auto; min-height: 0; }
+.us-body { width: 100%; max-width: 720px; padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.us-consent { margin: 0; text-align: center; font-size: .92rem; color: var(--gold); font-weight: 700; background: rgba(245, 194, 107, .12); border: 1px solid rgba(245, 194, 107, .3); border-radius: 16px; padding: 10px 14px; }
+.us-partners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .us-partners { grid-template-columns: 1fr; } }
+.us-heats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+@media (max-width: 480px) { .us-heats { grid-template-columns: 1fr; } }
+.us-heat-opt {
+  display: flex; align-items: center; gap: 10px; text-align: left; min-height: 56px; padding: 10px 12px;
+  border-radius: 16px; border: 2px solid var(--border-soft); background: var(--input-bg);
+  transition: border-color .15s, background .15s;
+}
+.us-heat-opt:hover { border-color: var(--heat, var(--border)); }
+.us-heat-opt.on { border-color: var(--heat, var(--accent)); background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px var(--heat, var(--accent)); }
+.us-heat-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; background: var(--heat, var(--accent)); }
+.us-heat-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.us-heat-title { font-weight: 900; font-size: 1rem; color: var(--heat, var(--text)); }
+.us-heat-desc { font-size: .8rem; color: var(--dim); line-height: 1.25; }
+.us-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.us-chip {
+  display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px;
+  min-height: 46px; padding: 8px 12px; border-radius: 14px;
+  border: 2px solid var(--border-soft); background: var(--input-bg); color: var(--text);
+  flex: 1 1 145px;
+  transition: border-color .15s, background .15s;
+}
+.us-chip.on { border-color: var(--danger); background: rgba(255, 77, 94, .18); }
+.us-chip.prop.on { border-color: var(--gold); background: rgba(245, 194, 107, .18); }
+.us-chip-main { font-weight: 800; font-size: .92rem; }
+.us-chip-desc { font-size: .76rem; color: var(--dim); line-height: 1.25; }
+.us-safe-hint { margin: 0 0 8px; font-size: .88rem; }
+
+/* Safe-word button + pause overlay */
+.safeword-btn { border-color: rgba(255, 92, 138, .65); background: rgba(255, 92, 138, .15); color: var(--text); font-weight: 900; white-space: nowrap; }
+.safeword-btn:hover:not(:disabled) { background: rgba(255, 92, 138, .28); border-color: var(--accent); }
+.pause-overlay {
+  position: fixed; inset: 0; z-index: 48; display: flex; align-items: center; justify-content: center; padding: 18px;
+  background: rgba(18, 6, 13, .92); animation: fade .18s ease-out;
+}
+.pause-card { width: min(440px, 100%); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 22px; }
+.pause-badge { font-weight: 900; padding: 5px 14px; border-radius: 999px; background: rgba(255, 92, 138, .18); color: var(--accent); border: 2px solid var(--accent); }
+.pause-title { font-size: 1.4rem; line-height: 1.3; margin: 0; color: var(--text); }
+.pause-who { margin: 0; font-size: .95rem; }
+.pause-actions { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+
+/* Couple UI widgets */
+.cu-heat {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+  font-size: .78rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase;
+  background: rgba(255, 255, 255, .08); color: var(--heat, var(--accent)); border: 1.5px solid var(--heat, var(--accent));
+}
+.cu-card-wrap { width: 100%; perspective: 900px; }
+.cu-card {
+  --heat: var(--accent);
+  display: flex; flex-direction: column; gap: 12px; padding: 20px 18px; border-radius: 26px;
+  background: var(--panel-solid); border: 3px solid var(--heat);
+  box-shadow: 0 8px 0 rgba(12, 2, 8, .55), 0 0 36px -12px var(--heat);
+  animation: cu-flip-in .32s cubic-bezier(.2, 1.3, .4, 1);
+  transform-origin: center top;
+}
+@keyframes cu-flip-in {
+  from { opacity: 0; transform: rotateX(-16deg) scale(.96); }
+  to { opacity: 1; transform: rotateX(0deg) scale(1); }
+}
+.cu-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cu-card-label { font-size: .82rem; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; color: var(--heat); }
+.cu-card-text { font-family: var(--font-display); font-size: clamp(1.28rem, 5.2vw, 1.85rem); font-weight: 900; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }
+.cu-card-sub { font-size: .92rem; color: var(--dim); font-weight: 600; line-height: 1.35; }
+.cu-skip { border-style: dashed; color: var(--dim); }
+.cu-timer { position: relative; width: 128px; height: 128px; margin: 4px auto; display: flex; align-items: center; justify-content: center; }
+.cu-timer-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.cu-timer-bg { fill: none; stroke: rgba(255, 255, 255, .12); stroke-width: 10; }
+.cu-timer-ring { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .25s linear, stroke .2s; }
+.cu-timer.low .cu-timer-ring { stroke: var(--danger); }
+.cu-timer.done .cu-timer-ring { stroke: var(--good); }
+.cu-timer-text { position: absolute; font-family: var(--font-display); font-size: 1.7rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--text); }
+.cu-timer.low .cu-timer-text { color: var(--danger); }
+.cu-timer.done .cu-timer-text { color: var(--good); }
+
+/* Lobby couple summary */
+.lobby-couple { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid var(--border-soft); margin: 10px 0; }
+.lobby-couple-sum { font-size: .88rem; font-weight: 700; color: var(--gold); }

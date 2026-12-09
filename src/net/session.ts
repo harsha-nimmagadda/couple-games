@@ -23,6 +23,8 @@ const CLOSE_DELAY_MS = 250;
 export interface NetOptions {
   /** Ping interval (tests lower it). */
   pingMs?: number;
+  /** Couple setup sent in hello by the guest. */
+  couple?: Record<string, unknown>;
 }
 
 /** What the voice layer needs from a session. */
@@ -66,6 +68,7 @@ export class HostCore implements HostSession {
   onAction: HostSession['onAction'] = null;
   onChat: HostSession['onChat'] = null;
   onGuestLeft: HostSession['onGuestLeft'] = null;
+  onPause: HostSession['onPause'] = null;
   readonly voiceEndpoint: VoiceEndpoint;
 
   private _lobby: Lobby;
@@ -178,7 +181,7 @@ export class HostCore implements HostSession {
     const name = sanitizeName(msg.name, `Player ${id + 1}`);
     const c: GuestConn = { id, t, lastRx: Date.now(), lastSeq: -1, pid: msg.pid, voice: false };
     this.conns.set(id, c);
-    this._lobby.slots[id] = { id, kind: 'guest', name, ready: false };
+    this._lobby.slots[id] = { id, kind: 'guest', name, ready: false, ...(msg.couple ? { couple: msg.couple } : {}) };
     send(t, { t: 'welcome', v: PROTOCOL_VERSION, id, lobby: this.snapshotLobby() });
     this.publish();
     this.systemChat(`${name} joined.`);
@@ -198,6 +201,9 @@ export class HostCore implements HostSession {
         if (!this.inMatch || msg.seq <= c.lastSeq) return;
         c.lastSeq = msg.seq;
         this.onAction?.(c.id, msg.a);
+        return;
+      case 'pause':
+        this.relayPause(msg.on, c.id);
         return;
       case 'chat':
         this.relayChat({ from: c.id, name: this.slot(c.id).name, text: msg.text });
@@ -341,6 +347,17 @@ export class HostCore implements HostSession {
     this.publish();
   }
 
+  private relayPause(on: boolean, by: SlotId): void {
+    if (this.closed) return;
+    const msg: ToGuest = { t: 'pause', on, by };
+    for (const c of this.conns.values()) send(c.t, msg);
+    this.onPause?.(on, by);
+  }
+
+  setPaused(on: boolean): void {
+    this.relayPause(on, 0);
+  }
+
   // ---- chat ----
 
   private relayChat(line: ChatLine): void {
@@ -396,6 +413,7 @@ export class GuestCore implements GuestSession {
   onView: GuestSession['onView'] = null;
   onReturnToLobby: GuestSession['onReturnToLobby'] = null;
   onChat: GuestSession['onChat'] = null;
+  onPause: GuestSession['onPause'] = null;
   onClosed: GuestSession['onClosed'] = null;
   readonly voiceEndpoint: VoiceEndpoint;
 
@@ -486,7 +504,7 @@ export class GuestCore implements GuestSession {
           resolve(g);
         }
       };
-      send(t, { t: 'hello', v: PROTOCOL_VERSION, name, pid });
+      send(t, { t: 'hello', v: PROTOCOL_VERSION, name, pid, ...(opts.couple ? { couple: opts.couple } : {}) });
     });
   }
 
@@ -515,6 +533,9 @@ export class GuestCore implements GuestSession {
         this.inMatch = false;
         this.match = -1;
         this.onReturnToLobby?.();
+        return;
+      case 'pause':
+        this.onPause?.(msg.on, msg.by);
         return;
       case 'chat':
         this.onChat?.(msg.line);
@@ -558,6 +579,11 @@ export class GuestCore implements GuestSession {
 
   setReady(ready: boolean): void {
     send(this.t, { t: 'ready', ready });
+  }
+
+  setPaused(on: boolean): void {
+    if (this.closed) return;
+    send(this.t, { t: 'pause', on });
   }
 
   sendChat(text: string): void {

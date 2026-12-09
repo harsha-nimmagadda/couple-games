@@ -8,9 +8,10 @@ export const MAX_PAYLOAD = 200_000;
 
 /** Guest -> host. */
 export type ToHost =
-  | { t: 'hello'; v: number; name: string; pid?: string }
+  | { t: 'hello'; v: number; name: string; pid?: string; couple?: Record<string, unknown> }
   | { t: 'ready'; ready: boolean }
   | { t: 'act'; a: unknown; seq: number }
+  | { t: 'pause'; on: boolean }
   | { t: 'chat'; text: string }
   | { t: 'voice'; on: boolean }
   | { t: 'bye' }
@@ -25,6 +26,7 @@ export type ToGuest =
   | { t: 'start'; start: MatchStart }
   | { t: 'view'; view: unknown; match: number }
   | { t: 'toLobby' }
+  | { t: 'pause'; on: boolean; by?: SlotId }
   | { t: 'chat'; line: ChatLine }
   | { t: 'closed'; reason: string }
   | { t: 'ping'; ts: number }
@@ -68,6 +70,7 @@ export function parseLobby(x: unknown): Lobby | null {
     if (typeof s.botLevel === 'string' && (BOT_LEVELS as string[]).includes(s.botLevel)) slot.botLevel = s.botLevel as BotLevel;
     if (typeof s.rtt === 'number' && Number.isFinite(s.rtt)) slot.rtt = Math.max(0, Math.min(60_000, Math.round(s.rtt)));
     if (typeof s.voiceId === 'string' && s.voiceId.length <= 100) slot.voiceId = s.voiceId;
+    if (isObj(s.couple) && smallJson(s.couple)) slot.couple = s.couple;
     slots.push(slot);
   }
   return { code: x.code, game: x.game, slots, settings: x.settings };
@@ -97,12 +100,15 @@ export function parseToHost(raw: unknown): ToHost | null {
         v: raw.v as number,
         name: sanitizeName(raw.name, ''),
         pid: typeof raw.pid === 'string' && raw.pid.length > 0 && raw.pid.length <= 100 ? raw.pid : undefined,
+        couple: isObj(raw.couple) && smallJson(raw.couple) ? raw.couple : undefined,
       };
     case 'ready':
       return typeof raw.ready === 'boolean' ? { t: 'ready', ready: raw.ready } : null;
     case 'act':
       if (!isInt(raw.seq, 0, 2_000_000_000) || raw.a === undefined || !smallJson(raw.a)) return null;
       return { t: 'act', a: raw.a, seq: raw.seq };
+    case 'pause':
+      return typeof raw.on === 'boolean' ? { t: 'pause', on: raw.on } : null;
     case 'chat': {
       const text = sanitizeChat(raw.text);
       return text ? { t: 'chat', text } : null;
@@ -142,6 +148,10 @@ export function parseToGuest(raw: unknown): ToGuest | null {
       return { t: 'view', view: raw.view, match: raw.match };
     case 'toLobby':
       return { t: 'toLobby' };
+    case 'pause':
+      if (typeof raw.on !== 'boolean') return null;
+      if (raw.by !== undefined && !isSlot(raw.by)) return null;
+      return { t: 'pause', on: raw.on, by: raw.by as SlotId | undefined };
     case 'chat': {
       const l = raw.line;
       if (!isObj(l) || typeof l.name !== 'string' || (l.from !== null && !isSlot(l.from))) return null;

@@ -23,6 +23,8 @@ export interface LobbySlot {
   rtt?: number;
   /** PeerJS id of this human's voice endpoint; present only while they are in the voice chat. */
   voiceId?: string;
+  /** Couple setup snapshot from this player (validated by the shell with parseCouple). */
+  couple?: Record<string, unknown>;
 }
 
 export interface Lobby {
@@ -63,6 +65,8 @@ export interface HostSession {
   onChat: ((line: ChatLine) => void) | null;
   /** A guest's connection dropped mid-match. */
   onGuestLeft: ((slot: SlotId) => void) | null;
+  /** Safe-word pause toggled by either side. */
+  onPause: ((on: boolean, by?: SlotId) => void) | null;
 
   setGame(game: string, settings: Record<string, unknown>): void;
   setSettings(settings: Record<string, unknown>): void;
@@ -74,6 +78,7 @@ export interface HostSession {
   sendViews(viewFor: (slot: SlotId) => unknown): void;
   /** Back to lobby (after results). */
   returnToLobby(): void;
+  setPaused(on: boolean): void;
   sendChat(text: string): void;
   close(): void;
 }
@@ -88,11 +93,14 @@ export interface GuestSession {
   onView: ((view: unknown) => void) | null;
   onReturnToLobby: (() => void) | null;
   onChat: ((line: ChatLine) => void) | null;
+  /** Safe-word pause toggled by either side. */
+  onPause: ((on: boolean, by?: SlotId) => void) | null;
   /** Host left or connection lost. */
   onClosed: ((reason: string) => void) | null;
 
   sendAction(action: unknown): void;
   setReady(ready: boolean): void;
+  setPaused(on: boolean): void;
   sendChat(text: string): void;
   leave(): void;
 }

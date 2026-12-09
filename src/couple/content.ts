@@ -1,0 +1,121 @@
+import type { Rng } from '../games/types';
+import type { Body, CoupleSetup, Heat, LimitTag, Partner, Pronoun, PropTag, Words } from './setup';
+
+export interface Card {
+  id: string;
+  heat: Heat;
+  text: string;
+  tags?: LimitTag[];
+  props?: PropTag[];
+  where?: 'together' | 'apart';
+  body?: { a?: Body; b?: Body };
+  secs?: number;
+}
+
+export const TOKENS = [
+  'a',
+  'b',
+  'a:they',
+  'a:them',
+  'a:their',
+  'a:theirs',
+  'a:themself',
+  'b:they',
+  'b:them',
+  'b:their',
+  'b:theirs',
+  'b:themself',
+  'a:genitals',
+  'a:chest',
+  'a:clit',
+  'b:genitals',
+  'b:chest',
+  'b:clit',
+] as const;
+
+export type TemplateToken = (typeof TOKENS)[number];
+
+const PRONOUN_FORMS: Record<Pronoun, { they: string; them: string; their: string; theirs: string; themself: string }> = {
+  he: { they: 'he', them: 'him', their: 'his', theirs: 'his', themself: 'himself' },
+  she: { they: 'she', them: 'her', their: 'her', theirs: 'hers', themself: 'herself' },
+  they: { they: 'they', them: 'them', their: 'their', theirs: 'theirs', themself: 'themself' },
+};
+
+function bodyWord(body: Body, kind: 'genitals' | 'chest' | 'clit', words: Words): string {
+  if (kind === 'clit') return 'clit';
+  if (kind === 'chest') {
+    if (body === 'penis') return 'chest';
+    return words === 'dirty' ? 'tits' : 'breasts';
+  }
+  // genitals
+  if (body === 'penis') return words === 'dirty' ? 'cock' : 'penis';
+  return words === 'dirty' ? 'pussy' : 'vulva';
+}
+
+function resolveToken(token: string, a: Partner, b: Partner, words: Words): string | null {
+  if (token === 'a') return a.name;
+  if (token === 'b') return b.name;
+  const idx = token.indexOf(':');
+  if (idx <= 0) return null;
+  const who = token.slice(0, idx);
+  const key = token.slice(idx + 1);
+  const p = who === 'a' ? a : who === 'b' ? b : null;
+  if (!p) return null;
+  if (key === 'they' || key === 'them' || key === 'their' || key === 'theirs' || key === 'themself') {
+    return PRONOUN_FORMS[p.pronoun][key];
+  }
+  if (key === 'genitals' || key === 'chest' || key === 'clit') {
+    return bodyWord(p.body, key, words);
+  }
+  return null;
+}
+
+/**
+ * Fill template tokens in `text` for `actor` (0 or 1 = "a", other = "b").
+ * Unknown tokens are left untouched.
+ */
+export function fill(text: string, couple: CoupleSetup, actor: 0 | 1): string {
+  const a = couple.partners[actor];
+  const b = couple.partners[actor === 0 ? 1 : 0];
+  return text.replace(/\{([a-z:]+)\}/gi, (raw, tok: string) => {
+    const val = resolveToken(tok, a, b, couple.words);
+    return val ?? raw;
+  });
+}
+
+export interface EligibleOpts {
+  heat?: Heat;
+  minHeat?: Heat;
+}
+
+/** Filter cards by max/min heat, hard limits, available props, together/apart mode, and partner bodies. */
+export function eligible<T extends Card>(cards: readonly T[], couple: CoupleSetup, actor: 0 | 1, opts?: EligibleOpts): T[] {
+  const maxHeat = opts?.heat !== undefined ? Math.min(couple.heat, opts.heat) : couple.heat;
+  const minHeat = opts?.minHeat ?? 1;
+  const aBody = couple.partners[actor].body;
+  const bBody = couple.partners[actor === 0 ? 1 : 0].body;
+  const limits = new Set(couple.limits);
+  const props = new Set(couple.props);
+
+  return cards.filter((c) => {
+    if (c.heat < minHeat || c.heat > maxHeat) return false;
+    if (c.tags?.some((t) => limits.has(t))) return false;
+    if (c.props?.some((p) => !props.has(p))) return false;
+    if (couple.apart) {
+      if (c.where === 'together') return false;
+    } else {
+      if (c.where === 'apart') return false;
+    }
+    if (c.body?.a && c.body.a !== aBody) return false;
+    if (c.body?.b && c.body.b !== bBody) return false;
+    return true;
+  });
+}
+
+/** Deterministically pick one card from `pool` whose id is not in `avoidIds`. */
+export function pickCard<T extends Card>(rng: Rng, pool: readonly T[], avoidIds: ReadonlySet<string> | readonly string[] = []): T | undefined {
+  const avoid = avoidIds instanceof Set ? avoidIds : new Set(avoidIds);
+  const avail = pool.filter((c) => !avoid.has(c.id));
+  if (avail.length === 0) return undefined;
+  return avail[rng.int(avail.length)];
+}
