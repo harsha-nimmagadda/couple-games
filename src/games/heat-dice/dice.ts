@@ -425,7 +425,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-pin-kiss', 3, 'Pin & kiss', 'Pin {b:their} wrists lightly and kiss {where} for {secs} seconds.', ['face', 'upper', 'torso'], {
     mouth: true,
-    tags: ['dominance'],
+    tags: ['dominance', 'restraint'],
     where: 'together',
   }),
   a('act-love-bite', 3, 'Gentle bite', 'Bite {where} gently, then soothe it with a soft kiss, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
