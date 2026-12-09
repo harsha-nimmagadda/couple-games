@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_COUPLE,
+  eligible,
   LIMITS,
   PROPS,
   TOKENS,
@@ -110,6 +111,21 @@ describe('know-me content sanity', () => {
       } else if (q.qType === 'scale') {
         expect(q.low?.trim().length, `${q.id} scale low`).toBeGreaterThan(0);
         expect(q.high?.trim().length, `${q.id} scale high`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('has enough eligible content per heat for a default couple (no props, no limits), together and apart', () => {
+    for (const apart of [false, true]) {
+      for (const h of [1, 2, 3, 4] as const) {
+        const couple = { ...DEFAULT_COUPLE, heat: h, apart, limits: [], props: [] };
+        const opts = { heat: h, minHeat: h };
+        const qs = eligible(QUESTIONS, couple, 0, opts);
+        expect(qs.length, `questions heat ${h} apart=${apart}`).toBeGreaterThanOrEqual(100);
+        for (const qType of ['mc', 'tot', 'scale', 'text'] as const) {
+          expect(qs.filter((q) => q.qType === qType).length, `${qType} heat ${h} apart=${apart}`).toBeGreaterThanOrEqual(20);
+        }
+        expect(eligible(FORFEITS, couple, 0, opts).length, `forfeits heat ${h} apart=${apart}`).toBeGreaterThanOrEqual(apart ? 20 : 30);
       }
     }
   });
