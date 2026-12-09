@@ -218,7 +218,7 @@ export class MatchScreen {
     const name = h('b', { text: p.name });
     name.style.color = seatColor(seat);
     this.curtain.replaceChildren(
-      h('div', { class: 'curtain-card' }, avatar(p.name, seat, 'xl'), h('p', { class: 'curtain-big' }, 'Pass the phone to ', name), h('p', { class: 'dim', text: 'Everyone else: no peeking!' }), btn),
+      h('div', { class: 'curtain-card' }, avatar(p.name, seat, 'xl'), h('p', { class: 'curtain-big' }, 'Pass the phone to ', name), h('p', { class: 'dim', text: `${this.opts.players.filter((q) => q.seat !== seat).map((q) => q.name).join(', ') || 'Everyone else'}: no peeking!` }), btn),
     );
     setTimeout(() => btn.focus(), 30);
   }

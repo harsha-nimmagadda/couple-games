@@ -611,7 +611,7 @@ const ROLEPLAY: DesireItem[] = [
     tags: ['roleplay'],
     where: 'apart',
   }),
-  sym('rp08', 'roleplay', 3, 'Private tutor & eager student — heavy on praise and playful rewards', {
+  sym('rp08', 'roleplay', 3, 'Strict personal trainer & determined client — heavy on praise and playful rewards', {
     tags: ['roleplay', 'dominance'],
   }),
   sym('rp09', 'roleplay', 3, 'Royalty & devoted admirer roleplay', {
