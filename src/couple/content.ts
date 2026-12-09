@@ -70,6 +70,23 @@ function resolveToken(token: string, a: Partner, b: Partner, words: Words): stri
   return null;
 }
 
+const AGREE_RE = /\{([ab]):they\}(\s+)((?:(?:also|always|never|just|probably|rarely|really|simply|next|still|only|both|all|truly|usually|often|ever)\s+)*)([A-Za-z]+)/g;
+const IRREGULAR: Record<string, string> = { are: 'is', were: 'was', have: 'has', do: 'does', go: 'goes', aren: 'isn', weren: 'wasn', don: 'doesn', haven: 'hasn' };
+/** Words after "they" that stay as they are for he/she: modals, past tense, non-verbs. */
+const KEEP = new Set(
+  'did had can cannot could would will may might must should shall came wore went got felt took made said saw knew thought was or and to so too re'.split(' '),
+);
+
+/** "want" -> "wants", "are" -> "is", "touch" -> "touches", "carry" -> "carries"; past tense / modals unchanged. */
+export function singularVerb(w: string): string {
+  const l = w.toLowerCase();
+  if (IRREGULAR[l]) return IRREGULAR[l]!;
+  if (KEEP.has(l) || l.endsWith('ed') || (l.endsWith('s') && !l.endsWith('ss'))) return w;
+  if (/(ss|sh|ch|x|z|o)$/.test(l)) return w + 'es';
+  if (/[^aeiou]y$/.test(l)) return w.slice(0, -1) + 'ies';
+  return w + 's';
+}
+
 /**
  * Fill template tokens in `text` for `actor` (0 or 1 = "a", other = "b").
  * Unknown tokens are left untouched.
@@ -77,6 +94,12 @@ function resolveToken(token: string, a: Partner, b: Partner, words: Words): stri
 export function fill(text: string, couple: CoupleSetup, actor: 0 | 1): string {
   const a = couple.partners[actor];
   const b = couple.partners[actor === 0 ? 1 : 0];
+  // Cards are written for "they" ("{b:they} want"); he/she need the singular verb ("he wants").
+  text = text.replace(AGREE_RE, (raw, who: string, sp: string, adverbs: string, verb: string) => {
+    const p = who === 'a' ? a : b;
+    if (p.pronoun === 'they') return raw;
+    return `{${who}:they}${sp}${adverbs}${singularVerb(verb)}`;
+  });
   return text.replace(/\{([a-z:]+)\}/gi, (raw, tok: string) => {
     const val = resolveToken(tok, a, b, couple.words);
     return val ?? raw;

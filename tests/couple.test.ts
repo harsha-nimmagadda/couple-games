@@ -204,3 +204,17 @@ describe('eligible and pickCard', () => {
     expect(pickCard(makeRng(5), pool, [])).toEqual(pickCard(makeRng(5), pool, []));
   });
 });
+
+describe('fill: verb agreement after they-pronouns', () => {
+  const base = parseCouple({ partners: [{ name: 'Sam', body: 'penis', pronoun: 'he' }, { name: 'Alex', body: 'vulva', pronoun: 'she' }] });
+  const they = parseCouple({ partners: [{ name: 'Sam', body: 'penis', pronoun: 'he' }, { name: 'Alex', body: 'vulva', pronoun: 'they' }] });
+  it('conjugates for he/she and leaves they alone', () => {
+    expect(fill('Ask how {b:they} want it.', base, 0)).toBe('Ask how she wants it.');
+    expect(fill('Ask how {b:they} want it.', they, 0)).toBe('Ask how they want it.');
+    expect(fill('While {b:they} are relaxed, {b:they} do not move.', base, 0)).toBe('While she is relaxed, she does not move.');
+    expect(fill('Until {b:they} were shaking.', base, 1)).toBe('Until he was shaking.');
+    expect(fill('Whatever {b:they} touch, {b:they} watch, {b:they} carry, {b:they} kiss.', base, 0)).toBe('Whatever she touches, she watches, she carries, she kisses.');
+    expect(fill('{b:they} would like, {b:they} did not, {b:they} trembled, {b:they} cannot.', base, 0)).toBe('she would like, she did not, she trembled, she cannot.');
+    expect(fill('{b:they} always stays, {b:they} never know.', base, 0)).toBe('she always stays, she never knows.');
+  });
+});
