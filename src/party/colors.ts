@@ -3,16 +3,16 @@
  * seatColor(seat) works for any seat (big rooms go up to 100): the first 16 are hand-picked, then golden-angle hues.
  */
 export const SEAT_PALETTE: readonly string[] = [
-  '#ff4fa3', // pink
-  '#2de2e6', // cyan
-  '#ffd23f', // yellow
-  '#8bf35b', // lime
-  '#ff8a3d', // orange
+  '#ff5c8a', // rose
+  '#f5c26b', // soft gold
+  '#f7a8c4', // blush
+  '#ff7aa2', // coral rose
   '#a98bff', // violet
-  '#ff5e5e', // coral red
+  '#3ddc84', // mint
+  '#ff4d5e', // crimson
   '#4fa3ff', // sky blue
   '#f5a3ff', // orchid
-  '#3dffb0', // mint
+  '#3dffb0', // seafoam
   '#ffb86b', // apricot
   '#c3f73a', // chartreuse
   '#ff7ad9', // hot magenta

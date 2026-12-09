@@ -22,7 +22,7 @@ export type SfxName =
   | 'chips'
   | 'knock';
 
-const MUTE_KEY = 'pg.muted';
+const MUTE_KEY = 'ju.muted';
 
 export class Sfx {
   readonly synth = new Synth();

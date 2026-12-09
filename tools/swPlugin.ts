@@ -24,13 +24,13 @@ export function precacheList(files: readonly string[]): string[] {
 export function cacheName(list: readonly string[], digests: Readonly<Record<string, string>> = {}): string {
   const h = createHash('sha256');
   for (const u of list) h.update(`${u}\0${digests[u] ?? ''}\n`);
-  return `pg-${h.digest('hex').slice(0, 12)}`;
+  return `ju-${h.digest('hex').slice(0, 12)}`;
 }
 
 /** Pure: fills the template placeholders. */
 export function renderSw(template: string, list: readonly string[], name: string): string {
   return template
-    .replace("/*CACHE*/ 'pg-dev'", JSON.stringify(name))
+    .replace("/*CACHE*/ 'ju-dev'", JSON.stringify(name))
     .replace('/*PRECACHE*/ []', JSON.stringify(list, null, 2));
 }
 

@@ -1,28 +1,27 @@
-# Party Games
+# Just Us
 
-Party games with no TV or shared screen: every player uses their own phone. Word games, drawing games, bluffing and
-spy games, all original names and content.
+Intimacy, bonding and bedroom games for **two consenting adults** in a relationship (18+ gated).
 
-- **Online room**: up to 16 phones in a peer-to-peer room (room code or invite link), with text chat and voice.
-- **Big room**: up to 100 players over a peer-to-peer gossip mesh (no server: phones find each other through public
-  WebTorrent trackers and Nostr relays), for the games that scale.
-- **Pass & play**: one phone passed around, for the games that support it.
+- **Together on one phone**: pass & play with a privacy curtain when secrets are hidden.
+- **Two phones**: peer-to-peer room via room code or invite link, with text chat and voice — works side by side or long distance with **Apart** mode swapping touch cards for voice/video/text cards.
+
+Built around shared couple preferences: partner names, bodies and pronouns, four heat levels (Sweet, Flirty, Steamy, Explicit), hard limits, available props, and an always-available safe-word pause button.
 
 ## Games
 
-- **Word & guessing:** Clue Grid (two crews, one word map; with bots), Mind Dial (place a clue on a spectrum),
-  Sketch Rush (live draw-and-guess), Forbidden Words (describe it without the banned words), Act It Out (charades),
-  On Your Head (phone on your forehead, tilt to answer), One Clue (co-op one-word clues).
-- **Creative & comedy:** Punchline Duel (funny answers head to head), Big Fat Fib (bluffing trivia),
-  Doodle Telephone (draw/guess chains), Fill the Blank (the judge picks the funniest card).
-- **Bluffing & deduction:** Undercover (find the spy), Blend In (find who doesn't know the word), Werewolf.
+- **Truth or Dare**: Take turns choosing Truth or Dare, heat-scaled with timed dares and partner-choice skips.
+- **Heat Dice**: Roll action, body-part and time dice (or spin the wheel).
+- **Lovers' Lane**: Roll and move on a board of kiss, tease, strip and wild squares to the finish.
+- **Slow Burn**: Timed tension rounds — no-touch, don't react, massage and tease countdowns.
+- **Secret Yes**: Both secretly answer Yes / Maybe / No to desires; only overlaps are revealed.
+- **Know Me**: One answers about themself in secret, the other guesses; forfeits for misses.
+- **Closer**: Bonding conversation decks that get deeper level by level.
+- **Scene Maker**: Role-play scenario generator (characters, setting, twist) and a date-night plan.
 
-Family-friendly by default; comedy and word games have an 18+ toggle for the host.
+Installable as an app (PWA) and works offline after the first visit (Together on one phone).
 
-Installable as an app (PWA) and works offline after the first visit (pass & play).
-
-Built with Vite + TypeScript, no framework, Web Audio, PeerJS (star rooms) and WebRTC data channels (big rooms).
-See [PLAN.md](PLAN.md) for the architecture, the game contract and the checklist for adding a game.
+Built with Vite + TypeScript, no framework, Web Audio and PeerJS.
+See [PLAN.md](PLAN.md) for the architecture, the couple kit and the checklist for adding a game.
 
 ## Run locally
 
@@ -32,5 +31,3 @@ npm run dev      # dev server (also on your LAN, for phones)
 npm test         # unit tests (Vitest)
 npm run build    # type-check + static build into dist/
 ```
-
-Deploys to GitHub Pages from `main` via `.github/workflows/deploy.yml`.

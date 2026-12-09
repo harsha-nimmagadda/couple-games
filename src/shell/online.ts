@@ -4,7 +4,7 @@
  */
 import { GAMES, getGame } from '../games/registry';
 import type { GameDef, PartyView, PlayerInfo, Seat } from '../games/types';
-import { BOT_LEVELS, createVoice, shareLink, type BotLevel, type GuestSession, type HostSession, type Lobby, type LobbySlot, type MatchStart, type SlotId, type Voice } from '../net';
+import { createVoice, shareLink, type GuestSession, type HostSession, type Lobby, type LobbySlot, type MatchStart, type SlotId, type Voice } from '../net';
 import { seatColor } from '../party/colors';
 import { ChatPanel } from '../ui/chat';
 import { closeAllModals, confirmDialog } from '../ui/dialog';
@@ -23,10 +23,10 @@ export function seatPlan(l: Lobby): LobbySlot[] {
 export function canStart(l: Lobby, game: GameDef | undefined): { ok: boolean; why: string } {
   if (!game) return { ok: false, why: 'Unknown game' };
   const filled = seatPlan(l);
-  if (filled.length < game.minPlayers) return { ok: false, why: `Needs at least ${game.minPlayers} players: share the invite link${game.engine.bot ? ' or add a bot' : ''}` };
-  if (!game.engine.bot && filled.some((s) => s.kind === 'bot')) return { ok: false, why: `${game.name} has no computer players: remove the bots` };
-  if (filled.length > game.maxPlayers) return { ok: false, why: `${game.name} is for at most ${game.maxPlayers} players: remove someone` };
-  if (filled.some((s) => s.kind === 'guest' && !s.ready)) return { ok: false, why: 'Waiting for everyone to be ready…' };
+  if (filled.length < game.minPlayers) return { ok: false, why: `Waiting for your partner — share the invite link` };
+  if (filled.some((s) => s.kind === 'bot')) return { ok: false, why: `${game.name} is for two partners: remove any bots` };
+  if (filled.length > game.maxPlayers) return { ok: false, why: `${game.name} is for ${game.maxPlayers} players` };
+  if (filled.some((s) => s.kind === 'guest' && !s.ready)) return { ok: false, why: 'Waiting for your partner to tap Ready…' };
   return { ok: true, why: '' };
 }
 
@@ -215,28 +215,20 @@ export class OnlineRoom {
     card.style.setProperty('--ink', seat >= 0 ? seatColor(seat) : '#999');
     const badges: (HTMLElement | null)[] = [];
     if (s.kind === 'host') badges.push(h('span', { class: 'tag', text: 'Host' }));
-    if (s.kind === 'bot') badges.push(h('span', { class: 'tag', text: `Bot · ${s.botLevel ?? 'normal'}` }));
     if (s.kind === 'guest') badges.push(h('span', { class: `tag ${s.ready ? 'ok' : 'wait'}`, text: s.ready ? 'Ready' : 'Not ready' }));
     if (s.rtt !== undefined) badges.push(h('span', { class: 'tag dim', text: `${s.rtt} ms` }));
     if (s.voiceId) badges.push(h('span', { class: 'tag voice', text: '🎤', attrs: { title: 'In voice chat' } }));
-    const title = s.kind === 'empty' ? 'Open seat' : s.name + (s.id === this.myId ? ' (you)' : '');
+    const title = s.kind === 'empty' ? 'Waiting for partner' : s.name + (s.id === this.myId ? ' (you)' : '');
     card.append(h('i', { class: 'ink-dot' }), h('div', { class: 'slot-body' }, h('div', { class: 'slot-name', text: title }), h('div', { class: 'slot-tags' }, ...badges)));
 
     const host = this.host;
     if (host && s.id !== 0) {
       const ctl = h('div', { class: 'slot-ctl' });
-      if (s.kind === 'empty') {
-        if (this.game?.engine.bot) ctl.append(h('button', { class: 'btn tiny', text: '+ Bot', attrs: { type: 'button' }, on: { click: () => host.setSlot(s.id, 'bot', 'normal') } }));
-      } else if (s.kind === 'bot') {
-        const sel = h('select', { class: 'tiny-select', attrs: { 'aria-label': 'Bot level' } }, ...BOT_LEVELS.map((lvl) => h('option', { text: lvl, attrs: { value: lvl } })));
-        sel.value = s.botLevel ?? 'normal';
-        sel.addEventListener('change', () => host.setSlot(s.id, 'bot', sel.value as BotLevel));
-        ctl.append(sel, h('button', { class: 'btn tiny', text: 'Remove', attrs: { type: 'button' }, on: { click: () => host.setSlot(s.id, 'empty') } }));
-      } else if (s.kind === 'guest') {
+      if (s.kind === 'guest') {
         ctl.append(
           h('button', {
             class: 'btn tiny danger',
-            text: 'Kick',
+            text: 'Remove',
             attrs: { type: 'button' },
             on: {
               click: () =>
@@ -246,6 +238,8 @@ export class OnlineRoom {
             },
           }),
         );
+      } else if (s.kind === 'empty') {
+        ctl.append(h('span', { class: 'dim', text: 'Share code or invite link' }));
       }
       card.append(ctl);
     } else if (s.kind === 'empty') {
