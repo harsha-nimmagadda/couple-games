@@ -424,7 +424,12 @@ export class OnlineRoom {
   }
 
   private async leaveMatch(): Promise<void> {
-    if (this.host && this.runner?.over) {
+    if (this.host) {
+      // Couples often switch games: going back from a match returns both phones to the lobby (still connected).
+      const ok =
+        this.runner?.over ||
+        (await confirmDialog({ title: 'Back to the lobby?', text: 'This ends the current game. You both stay connected and can pick another one.', ok: 'Back to lobby', cancel: 'Keep playing' }));
+      if (!ok) return;
       this.host.returnToLobby();
       this.showLobby();
       return;
