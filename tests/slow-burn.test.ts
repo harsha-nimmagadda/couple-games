@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_COUPLE,
+  eligible,
   LIMITS,
   PROPS,
   TOKENS,
@@ -69,7 +70,22 @@ function makeSettings(
 }
 
 describe('slow-burn content sanity', () => {
-  it('has unique ids and at least 20 cards per heat level in every round-type deck', () => {
+  it('has deep pools for a default couple (no limits, no props) at every exact heat, together and apart', () => {
+    for (const apart of [false, true]) {
+      for (const h of [1, 2, 3, 4] as const) {
+        const couple = { ...DEFAULT_COUPLE, apart, heat: h };
+        const min = (rt: RoundType | 'reward') => (rt === 'reward' ? (apart ? 10 : 15) : apart ? 18 : 30);
+        for (const rt of ALL_ROUND_TYPES) {
+          const n = eligible(DECKS[rt], couple, 0, { minHeat: h }).length;
+          expect(n, `${rt} heat ${h} ${apart ? 'apart' : 'together'}`).toBeGreaterThanOrEqual(min(rt));
+        }
+        const r = eligible(REWARD_CARDS, couple, 0, { minHeat: h }).length;
+        expect(r, `reward heat ${h} ${apart ? 'apart' : 'together'}`).toBeGreaterThanOrEqual(min('reward'));
+      }
+    }
+  });
+
+  it('has unique ids and at least 40 cards per heat level in every round-type deck', () => {
     const ids = CARDS.map((c) => c.id);
     expect(new Set(ids).size).toBe(CARDS.length);
 
@@ -77,12 +93,12 @@ describe('slow-burn content sanity', () => {
       const deck = DECKS[rt];
       for (const h of [1, 2, 3, 4] as const) {
         const count = deck.filter((c) => c.heat === h).length;
-        expect(count, `${rt} heat ${h}`).toBeGreaterThanOrEqual(20);
+        expect(count, `${rt} heat ${h}`).toBeGreaterThanOrEqual(40);
       }
     }
 
     for (const h of [1, 2, 3, 4] as const) {
-      expect(REWARD_CARDS.filter((c) => c.heat === h).length, `rewards heat ${h}`).toBeGreaterThanOrEqual(10);
+      expect(REWARD_CARDS.filter((c) => c.heat === h).length, `rewards heat ${h}`).toBeGreaterThanOrEqual(15);
     }
   });
 
