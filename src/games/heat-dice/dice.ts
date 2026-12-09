@@ -1,5 +1,5 @@
 import { eligible, fill, type Card } from '../../couple/content';
-import type { CoupleSetup, Heat } from '../../couple/setup';
+import type { Body, CoupleSetup, Heat, LimitTag } from '../../couple/setup';
 import type { Rng } from '../types';
 
 export type WhereZone = 'face' | 'upper' | 'hands' | 'torso' | 'lower' | 'intimate' | 'feet';
@@ -78,6 +78,30 @@ const t = (id: string, heat: Heat, secs: number): TimeFace => ({
   text: `${secs} seconds`,
   secs,
 });
+
+/** Body-specific where faces: returns the together variant (about {b}) and the apart variant (about you). */
+const wBody = (
+  id: string,
+  label: string,
+  part: string,
+  body: Body,
+  flags: { suckable?: boolean; torso?: boolean } = {},
+): WhereFace[] => {
+  const shared = {
+    tags: ['nudity'] as LimitTag[],
+    lickable: true,
+    suckable: flags.suckable ?? true,
+    massageable: true,
+    belowWaist: !flags.torso,
+  };
+  const zone: WhereZone = flags.torso ? 'torso' : 'intimate';
+  const together = part.replace(/\{x:/g, '{b:');
+  const apartPart = part.replace(/\{x:their\}/g, 'your').replace(/\{x:/g, '{a:');
+  return [
+    w(id, 4, label.replace(/\{x:/g, '{b:'), together, together, zone, { ...shared, body: { b: body }, where: 'together' }),
+    w(`${id}-ap`, 4, label.replace(/\{x:/g, '{a:'), apartPart, apartPart, zone, { ...shared, body: { a: body }, where: 'apart' }),
+  ];
+};
 
 // ============================================================================
 // ACTION DIE FACES (together + apart, heat 1..4)
@@ -298,6 +322,382 @@ export const ACTION_FACES: readonly ActionFace[] = [
     minSecs: 30,
     where: 'apart',
   }),
+
+  // ---- Together: Heat 1 (Sweet), more ----
+  a('act-nuzzle', 1, 'Nuzzle', 'Nuzzle your nose and cheek against {where} for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'together',
+  }),
+  a('act-cradle', 1, 'Cradle', 'Cradle {where} in both hands and just breathe together for {secs} seconds.', ['face', 'upper', 'hands', 'lower', 'feet'], {
+    where: 'together',
+  }),
+  a('act-pecks', 1, 'Little pecks', 'Press quick, playful little kisses all over {where} for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    mouth: true,
+    where: 'together',
+  }),
+  a('act-smooth', 1, 'Smooth', 'Smooth your palm slowly back and forth over {where} for {secs} seconds.', ['upper', 'hands', 'torso', 'lower', 'feet'], {
+    where: 'together',
+  }),
+  a('act-squeeze', 1, 'Gentle squeeze', 'Give {where} slow, affectionate squeezes for {secs} seconds.', ['upper', 'hands', 'torso', 'lower', 'feet'], {
+    needsMassageable: true,
+    where: 'together',
+  }),
+  a('act-tickle', 1, 'Tickle', 'Tickle {where} lightly and see if you can get a giggle for {secs} seconds.', ['upper', 'hands', 'torso', 'lower', 'feet'], {
+    maxSecs: 30,
+    where: 'together',
+  }),
+  a('act-hum', 1, 'Hum against', 'Hum a favourite tune softly against {where} for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    maxSecs: 45,
+    where: 'together',
+  }),
+  a('act-warm-palms', 1, 'Warm palms', 'Rub your palms together until warm, then rest them over {where} for {secs} seconds.', ['upper', 'hands', 'torso', 'lower', 'feet'], {
+    where: 'together',
+  }),
+  a('act-praise-kiss', 1, 'Praise & kiss', 'Kiss {where} and tell {b} what you love most about it for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower', 'feet'], {
+    mouth: true,
+    where: 'together',
+  }),
+  a('act-write-note', 1, 'Love note', 'Slowly write a secret love note on {where} with one fingertip for {secs} seconds.', ['upper', 'hands', 'torso', 'lower'], {
+    where: 'together',
+  }),
+  a('act-rest-cheek', 1, 'Rest & breathe', 'Rest your cheek against {where} and match {b:their} breathing for {secs} seconds.', ['upper', 'hands', 'torso', 'lower'], {
+    where: 'together',
+  }),
+  a('act-brush-lips', 1, 'Lip brush', 'Brush your lips so lightly over {where} that it almost tickles for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    mouth: true,
+    where: 'together',
+  }),
+
+  // ---- Together: Heat 2 (Flirty), more ----
+  a('act-knead', 2, 'Knead', 'Knead {where} with slow, firm thumbs for {secs} seconds.', ['upper', 'hands', 'torso', 'lower', 'feet'], {
+    needsMassageable: true,
+    minSecs: 20,
+    where: 'together',
+  }),
+  a('act-scratch', 2, 'Light scratch', 'Drag your fingernails lightly over {where} until the goosebumps rise for {secs} seconds.', ['upper', 'hands', 'torso', 'lower'], {
+    where: 'together',
+  }),
+  a('act-kiss-pause', 2, 'Kiss & pause', 'Kiss {where}, pause for a heartbeat, then kiss it again for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower', 'feet'], {
+    mouth: true,
+    where: 'together',
+  }),
+  a('act-hum-skin', 2, 'Hum on skin', 'Hum low against {where} so {b} feels it vibrate for {secs} seconds.', ['face', 'upper', 'torso', 'lower'], {
+    mouth: true,
+    maxSecs: 30,
+    where: 'together',
+  }),
+  a('act-hands-up-kiss', 2, 'Hands up', 'Hold {b:their} hands gently above {b:their} head and kiss {where} for {secs} seconds.', ['face', 'upper', 'torso'], {
+    mouth: true,
+    tags: ['dominance'],
+    where: 'together',
+  }),
+  a('act-through-fabric', 2, 'Through fabric', 'Kiss {where} right through {b:their} clothes, leaving warm breath behind, for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    mouth: true,
+    where: 'together',
+  }),
+  a('act-thumb-circles', 2, 'Thumb circles', 'Draw slow, wide thumb circles over {where} for {secs} seconds.', ['upper', 'hands', 'torso', 'lower', 'feet'], {
+    where: 'together',
+  }),
+  a('act-inhale', 2, 'Breathe in', 'Bury your face against {where} and breathe in {b:their} scent for {secs} seconds.', ['face', 'upper', 'torso', 'lower'], {
+    where: 'together',
+  }),
+  a('act-pull-close', 2, 'Pull close', 'Pull {b} against you by {where} and hold {b:them} there while you kiss {b:their} lips for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    where: 'together',
+  }),
+  a('act-hand-under', 2, 'Hand under', 'Slip one hand just under the clothing covering {where} and rest it there warmly for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    where: 'together',
+  }),
+  a('act-lip-drag', 2, 'Lip drag', 'Drag your bottom lip very slowly across {where} for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    mouth: true,
+    where: 'together',
+  }),
+  a('act-lash-kiss', 2, 'Butterfly kisses', 'Flutter your eyelashes against {where} in soft butterfly kisses for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    maxSecs: 45,
+    where: 'together',
+  }),
+  a('act-press-release', 2, 'Press & release', 'Press your thumb into {where} slowly, hold, then release, again and again, for {secs} seconds.', ['upper', 'hands', 'torso', 'lower', 'feet'], {
+    needsMassageable: true,
+    where: 'together',
+  }),
+
+  // ---- Together: Heat 3 (Steamy), more ----
+  a('act-rock-against', 3, 'Rock against', 'Press close against {where} and rock slowly for {secs} seconds.', ['torso', 'lower'], {
+    where: 'together',
+  }),
+  a('act-pin-kiss', 3, 'Pin & kiss', 'Pin {b:their} wrists lightly and kiss {where} for {secs} seconds.', ['face', 'upper', 'torso'], {
+    mouth: true,
+    tags: ['dominance'],
+    where: 'together',
+  }),
+  a('act-love-bite', 3, 'Gentle bite', 'Bite {where} gently, then soothe it with a soft kiss, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    mouth: true,
+    needsSuckable: true,
+    maxSecs: 45,
+    where: 'together',
+  }),
+  a('act-cup-squeeze', 3, 'Cup & squeeze', 'Cup {where} firmly in your hands and squeeze slowly for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    needsMassageable: true,
+    where: 'together',
+  }),
+  a('act-nail-trail', 3, 'Nail trail', 'Drag your nails slowly over {where} while kissing the skin beside it for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    mouth: true,
+    where: 'together',
+  }),
+  a('act-skin-to-skin', 3, 'Skin to skin', 'Press your bare skin against {where} and glide slowly for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    tags: ['nudity'],
+    where: 'together',
+  }),
+  a('act-moan-against', 3, 'Moan against', 'Moan low against {where} so {b} feels every vibration for {secs} seconds.', ['face', 'upper', 'torso'], {
+    mouth: true,
+    maxSecs: 45,
+    where: 'together',
+  }),
+  a('act-flat-tongue', 3, 'Flat tongue', 'Drag the flat of your tongue slowly across {where} for {secs} seconds.', ['upper', 'torso', 'lower', 'intimate'], {
+    mouth: true,
+    needsLickable: true,
+    where: 'together',
+  }),
+  a('act-rub-through', 3, 'Rub through', 'Rub and squeeze {where} through the fabric until {b} squirms for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    where: 'together',
+  }),
+  a('act-whisper-wicked', 3, 'Whisper wicked', 'Whisper something wicked about {where} straight into {b:their} ear for {secs} seconds.', ['upper', 'torso', 'lower', 'intimate'], {
+    tags: ['dirty-talk'],
+    maxSecs: 45,
+    where: 'together',
+  }),
+  a('act-hold-in-place', 3, 'Hold in place', 'Hold {b} firmly in place by {where} while you kiss {b:their} mouth for {secs} seconds.', ['torso', 'lower'], {
+    tags: ['dominance'],
+    where: 'together',
+  }),
+  a('act-kiss-all-the-way', 3, 'Kiss all the way', 'Kiss slowly all the way along {where}, never rushing, for {secs} seconds.', ['upper', 'torso', 'lower', 'feet'], {
+    mouth: true,
+    minSecs: 20,
+    where: 'together',
+  }),
+  a('act-hover', 3, 'Hover', 'Hover your mouth an inch from {where} and breathe, never quite touching, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    mouth: true,
+    tags: ['temperature'],
+    where: 'together',
+  }),
+  a('act-take-control', 3, 'Take control', 'Roll {b} over and take charge, tracing {where} with your hands, then your lips, for {secs} seconds.', ['torso', 'lower'], {
+    mouth: true,
+    tags: ['dominance'],
+    minSecs: 20,
+    where: 'together',
+  }),
+
+  // ---- Together: Heat 4 (Explicit), more ----
+  a('act-straddle-grind', 4, 'Straddle', 'Straddle {b} bare and grind slowly against {where} for {secs} seconds.', ['lower', 'intimate'], {
+    tags: ['nudity'],
+    minSecs: 20,
+    where: 'together',
+  }),
+  a('act-slow-fingers', 4, 'Slow fingers', 'Slide your fingers slowly over and around {where}, finding what makes {b} shudder, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['nudity'],
+    minSecs: 20,
+    where: 'together',
+  }),
+  a('act-long-licks', 4, 'Long licks', 'Run long, slow strokes of your tongue over {where} for {secs} seconds.', ['lower', 'intimate'], {
+    mouth: true,
+    tags: ['oral', 'nudity'],
+    needsLickable: true,
+    minSecs: 20,
+    where: 'together',
+  }),
+  a('act-soft-suck', 4, 'Soft suck', 'Take {where} gently into your mouth and suck softly for {secs} seconds.', ['intimate'], {
+    mouth: true,
+    tags: ['oral', 'nudity'],
+    needsSuckable: true,
+    minSecs: 20,
+    where: 'together',
+  }),
+  a('act-spank-rub', 4, 'Spank & rub', 'Alternate firm spanks and slow, soothing rubs on {where} for {secs} seconds.', ['lower'], {
+    tags: ['spanking', 'nudity'],
+    needsSpankable: true,
+    maxSecs: 45,
+    where: 'together',
+  }),
+  a('act-ask-obey', 4, 'Ask & obey', 'Ask {b} in a low voice exactly how {b:they} want {where} touched, then do just that for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['dirty-talk', 'nudity'],
+    where: 'together',
+  }),
+  a('act-grip-guide', 4, 'Grip & guide', 'Grip {b:their} hips and guide {b:them} slowly against your hand on {where} for {secs} seconds.', ['lower', 'intimate'], {
+    tags: ['dominance', 'nudity'],
+    where: 'together',
+  }),
+  a('act-both-hands', 4, 'Both hands', 'Use both hands on {where} at once, one soft and one firm, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['nudity'],
+    where: 'together',
+  }),
+  a('act-kiss-and-touch', 4, 'Kiss & touch', 'Kiss {b:their} mouth deeply while one hand explores {where} for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['nudity'],
+    where: 'together',
+  }),
+  a('act-stop-start', 4, 'Stop & start', 'Touch {where} until {b} gasps, stop for five seconds, then start again for {secs} seconds.', ['lower', 'intimate'], {
+    tags: ['climax', 'nudity'],
+    minSecs: 30,
+    where: 'together',
+  }),
+  a('act-hum-lick', 4, 'Hum & lick', 'Lick {where} while humming so {b} feels the vibration for {secs} seconds.', ['lower', 'intimate'], {
+    mouth: true,
+    tags: ['oral', 'nudity'],
+    needsLickable: true,
+    maxSecs: 60,
+    where: 'together',
+  }),
+  a('act-lap-stroke', 4, 'On your lap', 'Pull {b} onto your lap, bare skin to skin, and stroke {where} between kisses for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['nudity'],
+    where: 'together',
+  }),
+  a('act-praise-stroke', 4, 'Praise', 'Tell {b} aloud how good {where} feels under your hands while you stroke it for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['dirty-talk', 'nudity'],
+    where: 'together',
+  }),
+
+  // ---- Apart: Heat 1 (Sweet), more ----
+  a('act-apart-kiss-memory', 1, 'Kiss memory', 'Tell {b} how it feels when {b:they} kiss {where}, as slowly as you can, for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    where: 'apart',
+  }),
+  a('act-apart-self-hug', 1, 'Self hug', 'Wrap your own arms around yourself, imagine {b}, and rest a hand on {where} for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    where: 'apart',
+  }),
+  a('act-apart-warm-hands', 1, 'Warm hands', 'Warm your hands, rest them over {where}, and tell {b} how it feels for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-remember', 1, 'Remember', 'Touch {where} and tell {b} about a time {b:they} touched you there that still makes you smile, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-hum', 1, 'Hum for you', 'Hum {b} a little tune while you stroke {where} for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    maxSecs: 45,
+    where: 'apart',
+  }),
+  a('act-apart-breath-sync', 1, 'Breathe together', 'Breathe slowly in time with {b} on the call while resting a hand on {where} for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    where: 'apart',
+  }),
+  a('act-apart-write-name', 1, 'Write a name', "Write {b}'s name slowly on {where} with one fingertip for {secs} seconds.", ['upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-like-best', 1, 'Like best', 'Tell {b} what you like best about {where}, then let {b} add one thing, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-eyes-closed', 1, 'Eyes closed', 'Close your eyes, hold {where} lightly, and tell {b} one soft thing you are imagining for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+
+  // ---- Apart: Heat 2 (Flirty), more ----
+  a('act-apart-wish-hand', 2, 'Wish hand', 'Run your hand along {where} the way you wish {b} would, and describe it, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-sigh', 2, 'Sigh', 'Sigh softly into the mic while you stroke {where} for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-lip-bite', 2, 'Lip bite', 'Bite your lip, hold the camera gaze, and touch {where} slowly for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    tags: ['photos'],
+    where: 'apart',
+  }),
+  a('act-apart-last-time', 2, 'Last time', 'Tell {b} about the last time {b:their} hands found {where}, in as much detail as you can, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-guided', 2, 'Guided touch', 'Ask {b} how to touch {where} and obey every word for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-flat-palm', 2, 'Flat palm', 'Press your whole palm flat over {where} and tell {b} how warm it feels for {secs} seconds.', ['upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-nails', 2, 'Nails on mic', 'Drag your nails lightly over {where} so {b} can hear it on the mic for {secs} seconds.', ['upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-narrate-kiss', 2, 'Narrate a kiss', 'Slowly narrate what {b} would find if {b:they} kissed {where} right now for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-through-clothes', 2, 'Through clothes', 'Rub {where} slowly through your clothes while {b} watches or listens for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-countdown', 2, 'Countdown', 'Count down slowly from ten while you stroke {where}, then start over, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    where: 'apart',
+  }),
+
+  // ---- Apart: Heat 3 (Steamy), more ----
+  a('act-apart-breath-moan', 3, 'Breath & moan', 'Let {b} hear every breath and moan as you touch {where} for {secs} seconds.', ['upper', 'torso', 'lower', 'intimate'], {
+    where: 'apart',
+  }),
+  a('act-apart-instruct', 3, 'Instruct', 'Tell {b} exactly how to move {b:their} own hand, while you stroke {where}, for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    tags: ['dominance'],
+    where: 'apart',
+  }),
+  a('act-apart-pillow-rock', 3, 'Pillow rock', 'Rock slowly against a pillow while your free hand grips {where} for {secs} seconds.', ['torso', 'lower'], {
+    where: 'apart',
+  }),
+  a('act-apart-hand-under', 3, 'Hand under', 'Slide a hand under your clothes onto {where} and keep it there while you talk to {b} for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    where: 'apart',
+  }),
+  a('act-apart-peel-layer', 3, 'Peel a layer', 'Peel off one layer and show {b} {where} bare on camera for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    tags: ['nudity', 'photos'],
+    where: 'apart',
+  }),
+  a('act-apart-mouth-fantasy', 3, 'Kiss-down fantasy', 'Describe how you would kiss your way down {b:their} body toward {b:their} hips while you touch {where}, for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    tags: ['dirty-talk', 'oral'],
+    where: 'apart',
+  }),
+  a('act-apart-squeeze-count', 3, 'Squeeze & count', 'Squeeze and rub {where} firmly while {b} counts out loud for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    needsMassageable: true,
+    where: 'apart',
+  }),
+  a('act-apart-camera-slide', 3, 'Camera slide', 'Angle the camera so {b} can see you slowly slide a hand over {where} for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    tags: ['photos'],
+    where: 'apart',
+  }),
+  a('act-apart-breathless', 3, 'Breathless', 'Touch {where} until your breath audibly changes, then tell {b} what you feel, for {secs} seconds.', ['upper', 'torso', 'lower', 'intimate'], {
+    where: 'apart',
+  }),
+  a('act-apart-one-word', 3, 'One-word orders', "Obey {b}'s one-word commands (slower, harder, stop) on {where} for {secs} seconds.", ['upper', 'torso', 'lower'], {
+    tags: ['dominance'],
+    where: 'apart',
+  }),
+
+  // ---- Apart: Heat 4 (Explicit), more ----
+  a('act-apart-both-hands', 4, 'Both hands', 'Use both hands on {where} while {b} counts your breaths for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['nudity'],
+    where: 'apart',
+  }),
+  a('act-apart-beg', 4, 'Beg a little', 'Tell {b} what you need while you stroke {where}, begging a little if you want to, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['dirty-talk', 'nudity'],
+    where: 'apart',
+  }),
+  a('act-apart-slow-start', 4, 'Slow start', 'Start impossibly slowly on {where}, speeding up only when {b} says so, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['dominance', 'nudity'],
+    minSecs: 30,
+    where: 'apart',
+  }),
+  a('act-apart-say-name', 4, 'Say my name', "Say {b}'s name every time you touch {where} for {secs} seconds.", ['torso', 'lower', 'intimate'], {
+    tags: ['nudity'],
+    where: 'apart',
+  }),
+  a('act-apart-show-tell', 4, 'Show & tell', 'Show {b} what you do to {where} when you are alone, and explain every move, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['photos', 'nudity'],
+    minSecs: 20,
+    where: 'apart',
+  }),
+  a('act-apart-pillow-grind', 4, 'Pillow grind', 'Grind against a pillow while one hand works {where} for {secs} seconds.', ['lower', 'intimate'], {
+    tags: ['nudity'],
+    where: 'apart',
+  }),
+  a('act-apart-stop-start', 4, 'Stop & start', 'Touch {where} until you are close, stop for five seconds, then start again for {secs} seconds.', ['lower', 'intimate'], {
+    tags: ['climax', 'nudity'],
+    minSecs: 30,
+    where: 'apart',
+  }),
+  a('act-apart-mouth-wish', 4, 'Mouth wish', 'Describe exactly what you would do with your mouth to {b} if {b:they} were here while you stroke {where}, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['dirty-talk', 'oral', 'nudity'],
+    where: 'apart',
+  }),
+  a('act-apart-follow-voice', 4, 'Follow my voice', "Follow {b}'s voice (faster, slower, harder, softer) as you touch {where} for {secs} seconds.", ['torso', 'lower', 'intimate'], {
+    tags: ['dominance', 'nudity'],
+    where: 'apart',
+  }),
+  a('act-apart-watch-self', 4, 'Watch yourself', 'Watch yourself in a mirror or on screen while you touch {where}, describing what you see to {b}, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    tags: ['nudity'],
+    where: 'apart',
+  }),
 ];
 
 // ============================================================================
@@ -409,6 +809,217 @@ export const WHERE_FACES: readonly WhereFace[] = [
     lickable: true,
     suckable: true,
   }),
+
+  // ---- Heat 1 (Sweet), more ----
+  w('wh-forehead', 1, 'Forehead', "{b}'s forehead", 'your forehead', 'face'),
+  w('wh-nose', 1, 'Nose tip', "the tip of {b}'s nose", 'the tip of your nose', 'face'),
+  w('wh-jaw', 1, 'Jawline', "{b}'s jawline", 'your jawline', 'face', { lickable: true }),
+  w('wh-temples', 1, 'Temples', "{b}'s temples", 'your temples', 'face', { massageable: true }),
+  w('wh-hair', 1, 'Hair', "{b}'s hair", 'your hair', 'face', { massageable: true }),
+  w('wh-palms', 1, 'Palms', "{b}'s palms", 'your palms', 'hands', { lickable: true, massageable: true }),
+  w('wh-forearms', 1, 'Forearms', "{b}'s forearms", 'your forearms', 'hands', { lickable: true, massageable: true }),
+  w('wh-nape', 1, 'Nape', "the nape of {b}'s neck", 'the nape of your neck', 'upper', { lickable: true, suckable: true, massageable: true }),
+  w('wh-shoulder-blades', 1, 'Shoulder blades', "{b}'s shoulder blades", 'your shoulder blades', 'upper', { massageable: true }),
+  w('wh-upper-arms', 1, 'Upper arms', "{b}'s upper arms", 'your upper arms', 'upper', { massageable: true }),
+  w('wh-calves', 1, 'Calves', "{b}'s calves", 'your calves', 'lower', { belowWaist: true, massageable: true }),
+  w('wh-ankles', 1, 'Ankles', "{b}'s ankles", 'your ankles', 'feet', { belowWaist: true, lickable: true, massageable: true }),
+  w('wh-behind-knees', 1, 'Behind the knees', "the backs of {b}'s knees", 'the backs of your knees', 'lower', { belowWaist: true, lickable: true }),
+
+  // ---- Heat 2 (Flirty), more ----
+  w('wh-ribs', 2, 'Ribs', "{b}'s ribs", 'your ribs', 'torso', { massageable: true }),
+  w('wh-navel', 2, 'Belly button', "{b}'s belly button", 'your belly button', 'torso', { lickable: true }),
+  w('wh-waist', 2, 'Waist', "{b}'s waist", 'your waist', 'torso', { massageable: true }),
+  w('wh-spine', 2, 'Spine', 'the length of {b}\'s spine', 'the length of your spine', 'torso', { lickable: true, massageable: true }),
+  w('wh-hip-bones', 2, 'Hip bones', "{b}'s hip bones", 'your hip bones', 'lower', { belowWaist: true, lickable: true }),
+  w('wh-back-thighs', 2, 'Back of thighs', "the backs of {b}'s thighs", 'the backs of your thighs', 'lower', {
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+    spankable: true,
+  }),
+  w('wh-bum-clothed', 2, 'Bum, clothed', "{b}'s bum through {b:their} clothes", 'your bum through your clothes', 'lower', {
+    belowWaist: true,
+    massageable: true,
+    spankable: true,
+  }),
+  w('wh-toes', 2, 'Toes', "{b}'s toes", 'your toes', 'feet', { belowWaist: true, lickable: true, suckable: true }),
+  w('wh-soles', 2, 'Soles', "the soles of {b}'s feet", 'the soles of your feet', 'feet', { belowWaist: true, massageable: true }),
+  w('wh-inner-arms', 2, 'Inner arms', "{b}'s inner arms", 'your inner arms', 'hands', { lickable: true, massageable: true }),
+  w('wh-under-chin', 2, 'Under the chin', "the soft skin under {b}'s chin", 'the soft skin under your chin', 'face', { lickable: true }),
+  w('wh-upper-chest', 2, 'Upper chest', "the top of {b}'s chest", 'the top of your chest', 'upper', { lickable: true, massageable: true }),
+  w('wh-chest-curve', 2, 'Curve of {b:chest}', "the top curve of {b}'s {b:chest}", "the top curve of your {a:chest}", 'torso', {
+    body: { b: 'vulva' },
+    where: 'together',
+    lickable: true,
+    massageable: true,
+  }),
+  w('wh-chest-curve-ap', 2, 'Curve of {a:chest}', "the top curve of {b}'s {b:chest}", "the top curve of your {a:chest}", 'torso', {
+    body: { a: 'vulva' },
+    where: 'apart',
+    lickable: true,
+    massageable: true,
+  }),
+
+  // ---- Heat 3 (Steamy), more ----
+  w('wh-belly-low', 3, 'Lower belly', "{b}'s bare lower belly", 'your bare lower belly', 'torso', { tags: ['nudity'], lickable: true, suckable: true, massageable: true }),
+  w('wh-hips-bare', 3, 'Bare hips', "{b}'s bare hips", 'your bare hips', 'lower', { tags: ['nudity'], belowWaist: true, lickable: true, massageable: true }),
+  w('wh-spine-bare', 3, 'Bare spine', "{b}'s bare spine", 'your bare spine', 'torso', { tags: ['nudity'], lickable: true, massageable: true }),
+  w('wh-blades-bare', 3, 'Bare back', "{b}'s bare shoulders and back", 'your bare shoulders and back', 'upper', {
+    tags: ['nudity'],
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+  w('wh-thigh-backs-bare', 3, 'Bare back thighs', "the backs of {b}'s bare thighs", 'the backs of your bare thighs', 'lower', {
+    tags: ['nudity'],
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+    spankable: true,
+  }),
+  w('wh-ribs-bare', 3, 'Bare ribs', "{b}'s bare ribs and sides", 'your bare ribs and sides', 'torso', { tags: ['nudity'], lickable: true, massageable: true }),
+  w('wh-small-back-bare', 3, 'Small of back', "the bare small of {b}'s back", 'the bare small of your back', 'torso', {
+    tags: ['nudity'],
+    lickable: true,
+    massageable: true,
+  }),
+  w('wh-undies-front', 3, 'Front of undies', "the front of {b}'s underwear", 'the front of your underwear', 'intimate', {
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+  }),
+  w('wh-undies-seat', 3, 'Seat of undies', "{b}'s bum through {b:their} underwear", 'your bum through your underwear', 'lower', {
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+    spankable: true,
+  }),
+  w('wh-thigh-tops', 3, 'Top of thighs', "the very top of {b}'s thighs", 'the very top of your thighs', 'lower', {
+    belowWaist: true,
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+  w('wh-waistband', 3, 'Waistband line', "the skin just above {b}'s waistband", 'the skin just above your waistband', 'lower', {
+    belowWaist: true,
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+  w('wh-hip-crease', 3, 'Hip crease', "the crease where {b}'s thigh meets {b:their} hip", 'the crease where your thigh meets your hip', 'lower', {
+    belowWaist: true,
+    lickable: true,
+    suckable: true,
+  }),
+  w('wh-underarm-side', 3, 'Side & underarm', "{b}'s bare side, just under the arm", 'your bare side, just under the arm', 'upper', {
+    tags: ['nudity'],
+    lickable: true,
+  }),
+  w('wh-chest-bare-p', 3, 'Bare chest', "{b}'s bare chest", 'your bare chest', 'torso', {
+    body: { b: 'penis' },
+    where: 'together',
+    tags: ['nudity'],
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+  w('wh-chest-bare-p-ap', 3, 'Bare chest', "{b}'s bare chest", 'your bare chest', 'torso', {
+    body: { a: 'penis' },
+    where: 'apart',
+    tags: ['nudity'],
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+
+  // ---- Heat 4 (Explicit), more ----
+  w('wh4-bum-bare', 4, 'Bare bum', "{b}'s bare bum", 'your bare bum', 'lower', {
+    tags: ['nudity'],
+    belowWaist: true,
+    lickable: true,
+    suckable: true,
+    massageable: true,
+    spankable: true,
+  }),
+  w('wh4-bum-crease', 4, 'Bum crease', "the crease of {b}'s bum", 'the crease of your bum', 'lower', {
+    tags: ['nudity', 'anal'],
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+  }),
+  w('wh4-thigh-crease', 4, 'Thigh crease', "the crease at the very top of {b}'s inner thighs", 'the crease at the very top of your inner thighs', 'intimate', {
+    tags: ['nudity'],
+    belowWaist: true,
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+  w('wh4-between-thighs', 4, 'Between thighs', "the bare skin between {b}'s thighs", 'the bare skin between your thighs', 'intimate', {
+    tags: ['nudity'],
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+  }),
+  w('wh4-perineum', 4, 'The in-between', "the sensitive spot between {b}'s legs, behind the {b:genitals}", 'the sensitive spot between your legs, behind your {a:genitals}', 'intimate', {
+    tags: ['nudity', 'anal'],
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+  }),
+  w('wh4-mound-belly', 4, 'Just above', "the bare skin just above {b}'s {b:genitals}", 'the bare skin just above your {a:genitals}', 'intimate', {
+    tags: ['nudity'],
+    belowWaist: true,
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+  w('wh4-tailbone', 4, 'Tailbone', "the base of {b}'s spine, right above the bum", 'the base of your spine, right above your bum', 'lower', {
+    tags: ['nudity'],
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+  }),
+  w('wh4-hips-grip', 4, 'Hips & waist', "{b}'s bare hips and waist", 'your bare hips and waist', 'torso', {
+    tags: ['nudity'],
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+  w('wh4-bum-underside', 4, 'Under the bum', "the curve where {b}'s bum meets {b:their} thighs", 'the curve where your bum meets your thighs', 'lower', {
+    tags: ['nudity'],
+    belowWaist: true,
+    lickable: true,
+    suckable: true,
+    massageable: true,
+    spankable: true,
+  }),
+  w('wh4-navel-line', 4, 'Navel down', "the line from {b}'s navel downward", 'the line from your navel downward', 'torso', {
+    tags: ['nudity'],
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+  w('wh4-ribs-skin', 4, 'Bare torso', "{b}'s whole bare torso", 'your whole bare torso', 'torso', {
+    tags: ['nudity'],
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+  w('wh4-inner-thigh-all', 4, 'Inner thighs, bare', "the full length of {b}'s bare inner thighs", 'the full length of your bare inner thighs', 'lower', {
+    tags: ['nudity'],
+    belowWaist: true,
+    lickable: true,
+    suckable: true,
+    massageable: true,
+  }),
+  ...wBody('wh4-shaft', 'Shaft', 'the shaft of {x:their} {x:genitals}', 'penis', {}),
+  ...wBody('wh4-tip', 'Tip', 'the sensitive tip of {x:their} {x:genitals}', 'penis', {}),
+  ...wBody('wh4-balls', 'Balls', '{x:their} balls', 'penis', { suckable: true }),
+  ...wBody('wh4-chest-p', 'Bare chest', '{x:their} bare chest and nipples', 'penis', { torso: true }),
+  ...wBody('wh4-folds', 'Outer folds', 'the soft outer folds of {x:their} {x:genitals}', 'vulva', {}),
+  ...wBody('wh4-mound', 'Mound', 'the soft mound above {x:their} {x:genitals}', 'vulva', {}),
+  ...wBody('wh4-breasts', 'Bare {x:chest}', '{x:their} bare {x:chest} and nipples', 'vulva', { torso: true }),
+  ...wBody('wh4-underbreast', 'Under {x:chest}', 'the soft skin beneath {x:their} {x:chest}', 'vulva', { torso: true }),
 ];
 
 // ============================================================================
