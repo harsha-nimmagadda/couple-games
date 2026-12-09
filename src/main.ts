@@ -1,20 +1,37 @@
 import './style.css';
+import { hasSavedCouple, needsAgeGate, renderAgeGate, renderSetupScreen } from './couple';
 import { codeFromHash } from './net';
 import { App } from './shell/app';
 
 const root = document.getElementById('ui')!;
 const app = new App(root);
-app.home();
 
 /** Invite links look like .../#join=ABC123 (online room). */
 function handleHash(): void {
+  if (needsAgeGate()) return;
   const code = codeFromHash(location.hash);
   if (!code) return;
   history.replaceState(null, '', location.pathname + location.search);
-  if (app.prefs.name.trim()) void app.joinOnline(code);
-  else app.joinDialog(code);
+  void app.joinOnline(code);
 }
-handleHash();
+
+function startApp(): void {
+  app.home();
+  handleHash();
+}
+
+if (needsAgeGate()) {
+  renderAgeGate(root, () => {
+    if (!hasSavedCouple()) {
+      renderSetupScreen(root, { firstVisit: true, onDone: startApp });
+    } else {
+      startApp();
+    }
+  });
+} else {
+  startApp();
+}
+
 window.addEventListener('hashchange', handleHash);
 
 // Fade out the boot splash once the first screen is in place. rAF does not run in background tabs, so a timer backs it up.

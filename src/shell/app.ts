@@ -1,4 +1,5 @@
 /** Screen flow: home (game shelf), game page, local setup, local matches, and entry points to online rooms. */
+import { coupleSummary, loadCouple, parseCouple, renderSetupScreen, saveCouple } from '../couple';
 import { GAMES, getGame } from '../games/registry';
 import type { GameDef, PlayerInfo, PlayMode } from '../games/types';
 import { hostGame, joinGame, NetError, normalizeCode } from '../net';
@@ -9,7 +10,7 @@ import { Installer } from '../ui/install';
 import { clearToasts } from '../ui/toast';
 import { MatchScreen, runnerSource } from './matchScreen';
 import { OnlineRoom } from './online';
-import { displayName, loadPrefs, savePrefs, type LocalSeatPref, type Prefs } from './prefs';
+import { loadPrefs, savePrefs, type LocalSeatPref, type Prefs } from './prefs';
 import { MatchRunner } from './runner';
 import { sfx } from './sfx';
 
@@ -31,8 +32,14 @@ export class App {
     savePrefs(this.prefs);
   }
 
-  settingsFor(game: GameDef): unknown {
-    return game.settings.parse(this.prefs.settings[game.id] ?? game.settings.defaults);
+  settingsFor(game: GameDef): Record<string, unknown> {
+    const raw = this.prefs.settings[game.id] ?? game.settings.defaults;
+    const parsed = game.settings.parse(raw);
+    return typeof parsed === 'object' && parsed !== null ? { ...(parsed as Record<string, unknown>) } : {};
+  }
+
+  myName(): string {
+    return loadCouple().partners[0].name || this.prefs.name.trim() || 'Partner 1';
   }
 
   private stopAll(): void {
@@ -50,6 +57,12 @@ export class App {
   home(): void {
     this.stopAll();
     this.renderHome();
+  }
+
+  /** Open the "Us" couple setup screen. */
+  openSetup(): void {
+    this.stopAll();
+    renderSetupScreen(this.root, { onDone: () => this.home() });
   }
 
   /** Replace whatever is running by an online room. */
@@ -83,6 +96,7 @@ export class App {
       sfx.setMuted(!sfx.muted);
       syncMute();
     });
+    const couple = loadCouple();
     const cards = GAMES.map((g, i) => {
       const card = h(
         'button',
@@ -112,10 +126,11 @@ export class App {
       ),
       h(
         'div',
-        { class: 'home-row' },
-        this.nameField(),
+        { class: 'home-us' },
+        h('button', { class: 'btn us-btn', text: '💞 Us', attrs: { type: 'button' }, on: { click: () => this.openSetup() } }),
         h('button', { class: 'btn primary', text: 'Join with a code', attrs: { type: 'button' }, on: { click: () => this.joinDialog() } }),
       ),
+      h('p', { class: 'home-us-summary', text: `${couple.partners[0].name} & ${couple.partners[1].name} · ${coupleSummary(couple)}` }),
       GAMES.length ? h('div', { class: 'shelf' }, ...cards) : h('p', { class: 'hint', text: 'No games installed yet.' }),
       h('div', { class: 'home-row' }, mute, install),
     );
@@ -160,17 +175,10 @@ export class App {
   }
 
   private localSetup(game: GameDef): void {
-    const me = displayName(this.prefs);
-    const raw = this.prefs.seats[`${game.id}:pass`];
-    const saved = Array.isArray(raw)
-      ? raw.slice(0, 2).map((s): LocalSeatPref => ({
-          name: typeof s?.name === 'string' ? s.name.slice(0, 20) : '',
-          kind: 'human',
-        }))
-      : null;
+    const couple = loadCouple();
     const seats: LocalSeatPref[] = [
-      { name: saved?.[0]?.name || me || 'Partner 1', kind: 'human' },
-      { name: saved?.[1]?.name || 'Partner 2', kind: 'human' },
+      { name: couple.partners[0].name, kind: 'human' },
+      { name: couple.partners[1].name, kind: 'human' },
     ];
     const list = h(
       'div',
@@ -190,7 +198,11 @@ export class App {
     const m: ModalHandle = openModal({
       title: 'Together on one phone',
       variant: 'small',
-      body: [h('p', { class: 'dim', text: game.settings.summary(this.settingsFor(game)) }), list],
+      body: [
+        h('p', { class: 'dim', text: game.settings.summary(this.settingsFor(game)) }),
+        h('p', { class: 'dim', text: coupleSummary({ ...couple, apart: false }) }),
+        list,
+      ],
       footer: [
         h('button', {
           class: 'btn primary',
@@ -198,8 +210,15 @@ export class App {
           attrs: { type: 'button' },
           on: {
             click: () => {
-              this.prefs.seats[`${game.id}:pass`] = seats.map((s) => ({ ...s }));
-              this.save();
+              const updated = parseCouple({
+                ...couple,
+                apart: false,
+                partners: [
+                  { ...couple.partners[0], name: seats[0]!.name.trim() || couple.partners[0].name },
+                  { ...couple.partners[1], name: seats[1]!.name.trim() || couple.partners[1].name },
+                ],
+              });
+              saveCouple(updated);
               m.close();
               this.startLocal(game, seats, 'pass');
             },
@@ -211,17 +230,18 @@ export class App {
 
   startLocal(game: GameDef, seats: LocalSeatPref[], mode: PlayMode): void {
     this.stopAll();
+    const couple = { ...loadCouple(), apart: false };
     const used = new Set<string>();
-    const players: PlayerInfo[] = seats.map((s, i) => {
-      let name = s.name.trim().slice(0, 20) || `Partner ${i + 1}`;
+    const players: PlayerInfo[] = seats.slice(0, 2).map((s, i) => {
+      let name = s.name.trim().slice(0, 20) || couple.partners[i]?.name || `Partner ${i + 1}`;
       while (used.has(name)) name = `${name.slice(0, 18)} ${i + 1}`;
       used.add(name);
       return { seat: i, name, kind: 'human' };
     });
-    const settings = this.settingsFor(game);
+    const settings = { ...this.settingsFor(game), couple };
     const runner = new MatchRunner(game, players, settings, { mode });
     this.runner = runner;
-    const localSeats = players.filter((p) => p.kind === 'human').map((p) => p.seat);
+    const localSeats = players.map((p) => p.seat);
     this.match = new MatchScreen({
       root: this.root,
       game,
@@ -230,6 +250,8 @@ export class App {
       localSeats,
       mode,
       source: runnerSource(runner),
+      onPause: (on) => this.match?.setPaused(on),
+      onEndMatch: () => this.gamePage(game),
       onBack: () => {
         if (runner.over) return this.gamePage(game);
         void confirmDialog({ title: 'Quit this match?', ok: 'Quit', cancel: 'Keep playing', danger: true }).then((yes) => {
@@ -246,8 +268,9 @@ export class App {
   // ---- online -------------------------------------------------------------------------------
 
   joinDialog(prefill = ''): void {
+    const couple = loadCouple();
     const name = h('input', { class: 'name-input', attrs: { type: 'text', maxlength: '20', placeholder: 'Your name', autocomplete: 'nickname' } });
-    name.value = this.prefs.name;
+    name.value = couple.partners[0].name;
     const code = h('input', { class: 'code-input', attrs: { type: 'text', maxlength: '9', placeholder: 'ABC123', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Room code' } });
     code.value = prefill;
     const err = h('p', { class: 'error', attrs: { hidden: '', role: 'alert' } });
@@ -259,8 +282,10 @@ export class App {
         code.focus();
         return;
       }
-      this.prefs.name = name.value.trim().slice(0, 20);
-      this.save();
+      const n = name.value.trim().slice(0, 20);
+      if (n && n !== couple.partners[0].name) {
+        saveCouple({ ...couple, partners: [{ ...couple.partners[0], name: n }, couple.partners[1]] });
+      }
       m.close();
       void this.joinOnline(c);
     };
@@ -297,7 +322,9 @@ export class App {
   async hostOnline(game: GameDef): Promise<void> {
     const wait = this.busy('Opening a room…');
     try {
-      const session = await hostGame(displayName(this.prefs), game.id, this.settingsFor(game) as Record<string, unknown>);
+      const couple = { ...loadCouple(), apart: false };
+      const settings = { ...this.settingsFor(game), couple };
+      const session = await hostGame(couple.partners[0].name, game.id, settings);
       wait.close();
       this.enterRoom(new OnlineRoom(this, session, null));
     } catch (e) {
@@ -309,7 +336,8 @@ export class App {
   async joinOnline(code: string): Promise<void> {
     const wait = this.busy(`Joining ${code}…`);
     try {
-      const session = await joinGame(code, displayName(this.prefs));
+      const couple = loadCouple();
+      const session = await joinGame(code, couple.partners[0].name, { couple: couple as unknown as Record<string, unknown> });
       wait.close();
       if (!getGame(session.lobby.game)) {
         session.leave();

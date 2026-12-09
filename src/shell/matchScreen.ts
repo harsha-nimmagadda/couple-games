@@ -4,6 +4,8 @@
  * the pass-the-phone curtain (pass & play with hidden info) and the results sheet. Keeps the screen awake.
  * It talks to a MatchSource: a local MatchRunner (pass & play / vs computer / host) or a guest's stream of views.
  */
+import { PauseOverlay, safewordButton } from '../couple';
+import { parseCouple } from '../couple/setup';
 import type { GameDef, GameUI, Outcome, PartyView, PlayerInfo, PlayMode, Seat, ViewSummary } from '../games/types';
 import { avatar } from '../party/avatar';
 import { burstConfetti } from '../party/confetti';
@@ -43,6 +45,8 @@ export interface MatchScreenOpts {
   /** Extra line under the title (e.g. "Spectating until the next match"). */
   banner?: string;
   onBack: () => void;
+  onPause?: (on: boolean) => void;
+  onEndMatch?: () => void;
   resultButtons: () => ResultButton[];
   resultNote?: string;
 }
@@ -65,6 +69,7 @@ export class MatchScreen {
   private stripSig = '';
   private destroyed = false;
   private wake = new WakeLock();
+  private pauseOverlay: PauseOverlay;
   private keyHandler = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && this.opts.chat && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
       e.preventDefault();
@@ -97,16 +102,24 @@ export class MatchScreen {
       };
       chat.setMode('game');
     }
+    const couple = parseCouple((opts.settings as { couple?: unknown } | undefined)?.couple);
+    this.pauseOverlay = new PauseOverlay({
+      safeword: couple.safeword,
+      onResume: () => opts.onPause?.(false),
+      onEnd: () => (opts.onEndMatch ? opts.onEndMatch() : opts.onBack()),
+    });
+    const safeBtn = safewordButton(couple.safeword, () => opts.onPause?.(true));
     this.stage = h('div', { class: 'stage' });
     this.curtain = h('div', { class: 'curtain', attrs: { hidden: '' } });
     this.el = h(
       'div',
       { class: `screen match game-${game.id}` },
-      h('header', { class: 'mbar' }, back, h('div', { class: 'mbar-title' }, h('h2', { text: game.name }), this.statusEl), h('div', { class: 'mbar-btns' }, chatBtn, mute, help)),
+      h('header', { class: 'mbar' }, back, h('div', { class: 'mbar-title' }, h('h2', { text: game.name }), this.statusEl), h('div', { class: 'mbar-btns' }, safeBtn, chatBtn, mute, help)),
       opts.banner ? h('div', { class: 'banner', text: opts.banner }) : null,
       this.stripEl,
       h('div', { class: 'stage-wrap' }, this.stage, this.curtain),
       opts.chat ? opts.chat.el : null,
+      this.pauseOverlay.el,
     );
     opts.root.replaceChildren(this.el);
     this.ui = game.createUI({
@@ -282,6 +295,11 @@ export class MatchScreen {
     });
   }
 
+  setPaused(on: boolean, byName?: string): void {
+    if (this.destroyed) return;
+    this.pauseOverlay.setPaused(on, byName);
+  }
+
   showRules(): void {
     const g = this.opts.game;
     openModal({ title: `How to play ${g.name}`, body: [h('ul', { class: 'rules' }, ...g.rules.map((r) => h('li', { text: r })))], transient: true });
@@ -292,6 +310,7 @@ export class MatchScreen {
     this.destroyed = true;
     if (this.resultsTimer) clearTimeout(this.resultsTimer);
     this.results?.close();
+    this.pauseOverlay.destroy();
     this.wake.release();
     this.opts.source.onChange = null;
     window.removeEventListener('keydown', this.keyHandler);
