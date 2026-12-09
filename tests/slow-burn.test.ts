@@ -1,0 +1,469 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_COUPLE,
+  LIMITS,
+  PROPS,
+  TOKENS,
+  type Body,
+  type CoupleSetup,
+  type Heat,
+  type LimitTag,
+  type Pronoun,
+  type PropTag,
+} from '../src/couple';
+import { makeRng } from '../src/games/rng';
+import type { PlayerInfo } from '../src/games/types';
+import { jsonSize } from '../src/games/util';
+import game from '../src/games/slow-burn';
+import {
+  ALL_ROUND_TYPES,
+  CARD_BY_ID,
+  CARDS,
+  DECKS,
+  REWARD_CARDS,
+  type RoundType,
+} from '../src/games/slow-burn/cards';
+import {
+  apply,
+  init,
+  leave,
+  parseAction,
+  parseView,
+  privateView,
+  publicView,
+  scheduledHeat,
+  summary,
+  tick,
+  type SlowBurnAction,
+  type SlowBurnSettings,
+  type SlowBurnState,
+} from '../src/games/slow-burn/engine';
+import { MatchRunner } from '../src/shell/runner';
+
+const T0 = 1_000_000;
+const players: PlayerInfo[] = [
+  { seat: 0, name: 'Alex', kind: 'human' },
+  { seat: 1, name: 'Sam', kind: 'human' },
+];
+
+function must(s: SlowBurnState, seat: number, a: SlowBurnAction, now = T0): SlowBurnState {
+  const next = apply(s, seat, a, now);
+  expect(next, `${JSON.stringify(a)} by ${seat} in ${s.phase}`).not.toBeNull();
+  return next!;
+}
+
+function makeSettings(
+  overrides: Partial<SlowBurnSettings> = {},
+  coupleOverrides: Partial<CoupleSetup> = {},
+): SlowBurnSettings {
+  return {
+    rounds: 10,
+    roundTypes: [...ALL_ROUND_TYPES],
+    ramp: true,
+    ...overrides,
+    couple: {
+      ...DEFAULT_COUPLE,
+      ...coupleOverrides,
+    },
+  };
+}
+
+describe('slow-burn content sanity', () => {
+  it('has unique ids and at least 20 cards per heat level in every round-type deck', () => {
+    const ids = CARDS.map((c) => c.id);
+    expect(new Set(ids).size).toBe(CARDS.length);
+
+    for (const rt of ALL_ROUND_TYPES) {
+      const deck = DECKS[rt];
+      for (const h of [1, 2, 3, 4] as const) {
+        const count = deck.filter((c) => c.heat === h).length;
+        expect(count, `${rt} heat ${h}`).toBeGreaterThanOrEqual(20);
+      }
+    }
+
+    for (const h of [1, 2, 3, 4] as const) {
+      expect(REWARD_CARDS.filter((c) => c.heat === h).length, `rewards heat ${h}`).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it('has where:"apart" coverage for at least a third of cards at every heat level of each deck', () => {
+    for (const rt of ALL_ROUND_TYPES) {
+      const deck = DECKS[rt];
+      for (const h of [1, 2, 3, 4] as const) {
+        const cards = deck.filter((c) => c.heat === h);
+        const apart = cards.filter((c) => c.where === 'apart');
+        expect(apart.length, `${rt} heat ${h} apart`).toBeGreaterThanOrEqual(Math.ceil(cards.length / 3));
+      }
+    }
+    for (const h of [1, 2, 3, 4] as const) {
+      const cards = REWARD_CARDS.filter((c) => c.heat === h);
+      const apart = cards.filter((c) => c.where === 'apart');
+      expect(apart.length, `reward heat ${h} apart`).toBeGreaterThanOrEqual(Math.ceil(cards.length / 3));
+    }
+  });
+
+  it('validates deck-specific fields (steps for massage & countdown-tease, 60s + followUp for look-only)', () => {
+    for (const c of DECKS.massage) {
+      expect(c.secs).toBeGreaterThanOrEqual(45);
+      expect(c.steps?.length, `${c.id} steps`).toBeGreaterThanOrEqual(3);
+    }
+    for (const c of DECKS['countdown-tease']) {
+      expect(c.secs).toBeGreaterThanOrEqual(120);
+      expect(c.secs).toBeLessThanOrEqual(300);
+      expect(c.secs % 30).toBe(0);
+      expect(c.steps?.length, `${c.id} 30s steps`).toBe(c.secs / 30);
+    }
+    for (const c of DECKS['look-only']) {
+      expect(c.secs).toBe(60);
+      expect(c.followUp && c.followUp.trim().length > 10, `${c.id} followUp`).toBe(true);
+    }
+  });
+
+  it('uses only known template tokens and enforces body constraints for clit tokens', () => {
+    const known = new Set<string>(TOKENS);
+    for (const c of CARDS) {
+      const texts = [c.text, ...(c.steps ?? []), ...(c.followUp ? [c.followUp] : [])];
+      for (const str of texts) {
+        const matches = [...str.matchAll(/\{([^}]+)\}/g)];
+        for (const m of matches) {
+          const tok = m[1]!;
+          expect(known.has(tok), `Unknown token {${tok}} in ${c.id}`).toBe(true);
+          if (tok === 'a:clit') expect(c.body?.a, `${c.id} uses {a:clit} without body.a === 'vulva'`).toBe('vulva');
+          if (tok === 'b:clit') expect(c.body?.b, `${c.id} uses {b:clit} without body.b === 'vulva'`).toBe('vulva');
+        }
+      }
+      expect(c.text.trim().length).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe('slow-burn rules, scoring, and timers', () => {
+  it('alternates roles every round, never repeats cards, and finishes with Winner\'s Request', () => {
+    let s = init(players, makeSettings({ rounds: 6, ramp: true }, { heat: 4 }), 17, T0);
+    const seen = new Set<string>();
+    let now = T0;
+
+    for (let r = 1; r <= 6; r++) {
+      expect(s.round).toBe(r);
+      expect(s.actor).toBe((r - 1) % 2);
+      expect(s.phase).toBe('ready');
+      expect(s.card).not.toBeNull();
+      expect(seen.has(s.card!.id)).toBe(false);
+      seen.add(s.card!.id);
+
+      s = must(s, 0, { t: 'start' }, now);
+      expect(s.phase).toBe('active');
+
+      // Seat 0 holds on rounds 1..6 except let's make seat 0 win more points:
+      // On odd rounds actor=0, resister=1; on even rounds actor=1, resister=0.
+      const resister = s.actor === 0 ? 1 : 0;
+      if (r % 2 === 1) {
+        // Resister (1) breaks -> teaser (0) gets +1
+        s = must(s, resister, { t: 'broke' }, now + 5000);
+        expect(s.roundOutcome).toBe('broke');
+      } else {
+        // Resister (0) holds full duration -> resister (0) gets +1
+        now += s.durationMs;
+        s = tick(s, now)!;
+        expect(s).not.toBeNull();
+        expect(s.roundOutcome).toBe('held');
+      }
+      expect(s.phase).toBe('resolved');
+      s = must(s, 0, { t: 'next' }, now);
+    }
+
+    // Seat 0 won all 6 points (3 as teaser on odd rounds + 3 as holder on even rounds)
+    expect(s.scores).toEqual([6, 0]);
+    expect(s.phase).toBe('reward');
+    expect(s.rewardActor).toBe(0);
+    expect(s.rewardCard).not.toBeNull();
+    expect(s.rewardCard!.heat).toBe(4); // max heat
+
+    s = must(s, 0, { t: 'done' }, now);
+    expect(s.phase).toBe('over');
+    expect(s.endReason).toBe('rounds');
+    expect(summary(publicView(s)).outcome?.winners).toEqual([0]);
+  });
+
+  it('scores both outcomes properly (timer complete -> holder, I broke -> teaser, skip -> neither)', () => {
+    let s = init(players, makeSettings({ rounds: 6, ramp: false }, { heat: 2 }), 42, T0);
+    // Round 1: actor 0, resister 1 -> timer expires -> resister (1) scores
+    s = must(s, 0, { t: 'start' }, T0);
+    expect(tick(s, T0 + 1000)).toBeNull(); // still running (assuming >= 30s)
+    const afterTimer = tick(s, T0 + s.durationMs);
+    expect(afterTimer).not.toBeNull();
+    expect(afterTimer!.scores).toEqual([0, 1]);
+    expect(afterTimer!.roundOutcome).toBe('held');
+
+    s = must(afterTimer!, 1, { t: 'next' }, T0 + s.durationMs);
+    // Round 2: actor 1, resister 0 -> resister 0 breaks -> teaser (1) scores
+    s = must(s, 1, { t: 'start' }, T0 + 100_000);
+    s = must(s, 0, { t: 'broke' }, T0 + 105_000);
+    expect(s.scores).toEqual([0, 2]);
+    expect(s.roundOutcome).toBe('broke');
+
+    s = must(s, 0, { t: 'next' }, T0 + 105_000);
+    // Round 3: skip -> no score added
+    s = must(s, 0, { t: 'skip' }, T0 + 106_000);
+    expect(s.scores).toEqual([0, 2]);
+    expect(s.skipped).toEqual([1, 0]);
+    expect(s.round).toBe(4);
+  });
+
+  it('advances steps via tick() for massage and countdown-tease rounds', () => {
+    // Massage only
+    let s = init(players, makeSettings({ rounds: 6, roundTypes: ['massage'], ramp: false }, { heat: 2 }), 5, T0);
+    expect(s.card?.deck).toBe('massage');
+    const steps = s.card!.stepsCount;
+    expect(steps).toBeGreaterThanOrEqual(3);
+
+    s = must(s, 0, { t: 'start' }, T0);
+    expect(s.stepIndex).toBe(0);
+
+    // Early tick stays at step 0
+    expect(tick(s, T0 + 500)).toBeNull();
+
+    // Advance into each step boundary
+    const stepMs = s.durationMs / steps;
+    for (let i = 1; i < steps; i++) {
+      const next = tick(s, T0 + Math.floor(stepMs * i) + 10);
+      expect(next, `step ${i}`).not.toBeNull();
+      expect(next!.stepIndex).toBe(i);
+      s = next!;
+      // Calling tick again inside same step returns null
+      expect(tick(s, T0 + Math.floor(stepMs * i) + 50)).toBeNull();
+    }
+
+    // Complete timer -> resolved
+    const done = tick(s, T0 + s.durationMs);
+    expect(done).not.toBeNull();
+    expect(done!.phase).toBe('resolved');
+    expect(done!.roundOutcome).toBe('held');
+
+    // Countdown tease: escalates every 30s
+    let ct = init(
+      players,
+      makeSettings({ rounds: 6, roundTypes: ['countdown-tease'], ramp: false }, { heat: 3 }),
+      8,
+      T0,
+    );
+    expect(ct.card?.deck).toBe('countdown-tease');
+    ct = must(ct, 0, { t: 'start' }, T0);
+    expect(ct.stepIndex).toBe(0);
+    ct = tick(ct, T0 + 30_000)!;
+    expect(ct).not.toBeNull();
+    expect(ct.stepIndex).toBe(1);
+    ct = tick(ct, T0 + 60_000)!;
+    expect(ct).not.toBeNull();
+    expect(ct.stepIndex).toBe(2);
+  });
+
+  it('ramps heat when ramp is on, stays at max heat when off, and allows heat nudges', () => {
+    expect(scheduledHeat(1, 10, 4, true)).toBe(1);
+    expect(scheduledHeat(10, 10, 4, true)).toBe(4);
+    expect(scheduledHeat(1, 10, 4, false)).toBe(4);
+
+    let s = init(players, makeSettings({ rounds: 10, ramp: true }, { heat: 3 }), 3, T0);
+    expect(s.heat).toBe(1);
+    expect(apply(s, 0, { t: 'heat', delta: -1 }, T0)).toBeNull();
+    s = must(s, 1, { t: 'heat', delta: 1 });
+    expect(s.heat).toBe(2);
+    s = must(s, 0, { t: 'heat', delta: 1 });
+    expect(s.heat).toBe(3);
+    expect(apply(s, 0, { t: 'heat', delta: 1 }, T0)).toBeNull();
+  });
+
+  it('rejects illegal actions and supports leave()', () => {
+    const sReady = init(players, makeSettings(), 11, T0);
+    // Cannot broke, next, or done in ready
+    expect(apply(sReady, 1, { t: 'broke' }, T0)).toBeNull();
+    expect(apply(sReady, 0, { t: 'next' }, T0)).toBeNull();
+    expect(apply(sReady, 0, { t: 'done' }, T0)).toBeNull();
+    // Invalid seat
+    expect(apply(sReady, 2, { t: 'start' }, T0)).toBeNull();
+    expect(apply(sReady, -1, { t: 'start' }, T0)).toBeNull();
+
+    const sActive = must(sReady, 0, { t: 'start' }, T0);
+    // Cannot start again in active
+    expect(apply(sActive, 0, { t: 'start' }, T0)).toBeNull();
+    // Teaser (actor 0) CANNOT tap 'broke' (only resister 1 may)
+    expect(apply(sActive, 0, { t: 'broke' }, T0 + 1000)).toBeNull();
+    // Resister (1) CAN tap 'broke'
+    const sRes = must(sActive, 1, { t: 'broke' }, T0 + 1000);
+    // Cannot skip in resolved
+    expect(apply(sRes, 0, { t: 'skip' }, T0 + 1000)).toBeNull();
+
+    const ended = must(sRes, 0, { t: 'end' }, T0 + 1000);
+    expect(ended.phase).toBe('over');
+    expect(ended.endReason).toBe('ended');
+    expect(apply(ended, 0, { t: 'next' }, T0 + 1000)).toBeNull();
+
+    const left = leave(sActive, 1, T0 + 500)!;
+    expect(left.phase).toBe('over');
+    expect(left.endReason).toBe('left');
+    expect(left.gone).toEqual([false, true]);
+    expect(summary(publicView(left)).outcome?.winners).toEqual([0]);
+  });
+
+  it('never violates couple filters or selected round types over 200 seeds', () => {
+    const allLimits = LIMITS.map((l) => l.id);
+    const allProps = PROPS.map((p) => p.id);
+    const bodies: Body[] = ['penis', 'vulva'];
+    const pronouns: Pronoun[] = ['he', 'she', 'they'];
+
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = makeRng(seed * 7919);
+      const limits: LimitTag[] = allLimits.filter(() => r.int(3) === 0);
+      const props: PropTag[] = allProps.filter(() => r.int(2) === 0);
+      const maxHeat = (1 + r.int(4)) as Heat;
+      const apart = r.int(2) === 0;
+      const pickedTypes: RoundType[] = ALL_ROUND_TYPES.filter(() => r.int(2) === 0);
+      const roundTypes = pickedTypes.length > 0 ? pickedTypes : [ALL_ROUND_TYPES[r.int(ALL_ROUND_TYPES.length)]!];
+
+      const couple: CoupleSetup = {
+        partners: [
+          { name: 'A', body: bodies[r.int(2)]!, pronoun: pronouns[r.int(3)]! },
+          { name: 'B', body: bodies[r.int(2)]!, pronoun: pronouns[r.int(3)]! },
+        ],
+        heat: maxHeat,
+        words: r.int(2) === 0 ? 'tasteful' : 'dirty',
+        limits,
+        props,
+        apart,
+        safeword: 'Red',
+      };
+
+      const allowedTypes = new Set(roundTypes);
+      const limitSet = new Set(limits);
+      const propSet = new Set(props);
+      let s = init(players, makeSettings({ rounds: 10, roundTypes, ramp: r.int(2) === 0 }, couple), seed, T0);
+      let now = T0;
+      let guard = 0;
+
+      const checkCard = (cardId: string, actor: 0 | 1) => {
+        const card = CARD_BY_ID.get(cardId)!;
+        expect(card.heat).toBeLessThanOrEqual(maxHeat);
+        for (const tag of card.tags ?? []) expect(limitSet.has(tag)).toBe(false);
+        for (const prop of card.props ?? []) expect(propSet.has(prop)).toBe(true);
+        if (apart) expect(card.where).not.toBe('together');
+        else expect(card.where).not.toBe('apart');
+        if (card.body?.a) expect(card.body.a).toBe(couple.partners[actor].body);
+        if (card.body?.b) expect(card.body.b).toBe(couple.partners[actor === 0 ? 1 : 0].body);
+      };
+
+      while (s.phase !== 'over' && guard++ < 50) {
+        if (s.phase === 'ready') {
+          expect(allowedTypes.has(s.card!.deck)).toBe(true);
+          checkCard(s.card!.id, s.actor);
+          s = must(s, 0, { t: 'start' }, now);
+        } else if (s.phase === 'active') {
+          if (r.int(3) === 0) {
+            s = must(s, s.actor === 0 ? 1 : 0, { t: 'broke' }, now + 5000);
+          } else {
+            now += s.durationMs;
+            s = tick(s, now)!;
+          }
+        } else if (s.phase === 'resolved') {
+          s = must(s, 0, { t: 'next' }, now);
+        } else if (s.phase === 'reward') {
+          if (s.rewardCard) checkCard(s.rewardCard.id, s.rewardActor);
+          s = must(s, 0, { t: 'done' }, now);
+        }
+      }
+    }
+  });
+});
+
+describe('slow-burn views, parsing, and runner', () => {
+  it('parseAction and parseView accept valid payloads and reject malformed ones', () => {
+    expect(parseAction({ t: 'start' })).toEqual({ t: 'start' });
+    expect(parseAction({ t: 'broke' })).toEqual({ t: 'broke' });
+    expect(parseAction({ t: 'next' })).toEqual({ t: 'next' });
+    expect(parseAction({ t: 'heat', delta: 1 })).toEqual({ t: 'heat', delta: 1 });
+    for (const bad of [null, 'start', {}, { t: 'heat', delta: 2 }, { t: 'unknown' }]) {
+      expect(parseAction(bad)).toBeNull();
+    }
+
+    let s = init(players, makeSettings({ roundTypes: ['massage'] }), 1, T0);
+    s = must(s, 0, { t: 'start' }, T0);
+    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView() }));
+    expect(parseView(good)).toEqual(good);
+    expect(jsonSize(good.pub)).toBeLessThanOrEqual(24 * 1024);
+
+    const reject = (mutate: (v: any) => void) => {
+      const v = structuredClone(good);
+      mutate(v);
+      expect(parseView(v)).toBeNull();
+    };
+    reject((v) => (v.pub.phase = 'bogus'));
+    reject((v) => (v.pub.actor = 2));
+    reject((v) => (v.pub.rounds = 12));
+    reject((v) => (v.pub.heat = 9));
+    reject((v) => (v.pub.card.id = 'nonexistent-card'));
+    reject((v) => (v.pub.card.deck = 'statue'));
+    reject((v) => (v.pub.stepIndex = 99));
+    reject((v) => (v.pub.scores = [0]));
+    reject((v) => (v.priv = { secret: 1 }));
+    expect(parseView(null)).toBeNull();
+  });
+
+  it('plays full matches through MatchRunner in pass and online modes', () => {
+    for (const mode of ['pass', 'online'] as const) {
+      let now = T0;
+      const settings = makeSettings({ rounds: 6, ramp: true }, { heat: 4 });
+      const r = new MatchRunner(game, players, settings, {
+        manual: true,
+        now: () => now,
+        seed: 99,
+        mode,
+      });
+      let guard = 0;
+      while (!r.over && guard++ < 100) {
+        const pub = r.view(null).pub as ReturnType<typeof publicView>;
+        expect(parseView(JSON.parse(JSON.stringify(r.view(0))))).not.toBeNull();
+        if (pub.phase === 'ready') {
+          expect(r.submit(0, { t: 'start' })).toBe(true);
+        } else if (pub.phase === 'active') {
+          const resister = pub.actor === 0 ? 1 : 0;
+          if (guard % 5 === 0) {
+            expect(r.submit(resister, { t: 'broke' })).toBe(true);
+          } else if (guard % 7 === 0) {
+            expect(r.submit(resister, { t: 'skip' })).toBe(true);
+          } else {
+            now += pub.timer!.limitMs;
+            r.tick();
+          }
+        } else if (pub.phase === 'resolved') {
+          expect(r.submit(0, { t: 'next' })).toBe(true);
+        } else if (pub.phase === 'reward') {
+          expect(r.submit(0, { t: 'done' })).toBe(true);
+        }
+      }
+      expect(r.over).toBe(true);
+      const sum = r.summary();
+      expect(sum.outcome).not.toBeNull();
+      expect(sum.outcome!.winners.length).toBeGreaterThanOrEqual(1);
+      r.stop();
+    }
+  });
+
+  it('game definition flags and settings parser match spec', () => {
+    expect(game.id).toBe('slow-burn');
+    expect(game.order).toBe(40);
+    expect(game.minPlayers).toBe(2);
+    expect(game.maxPlayers).toBe(2);
+    expect(game.passAndPlay).toBe(true);
+    expect(game.hiddenInfo).toBe(false);
+    expect(game.settings.defaults.rounds).toBe(10);
+    expect(game.settings.defaults.roundTypes).toEqual(ALL_ROUND_TYPES);
+    expect(game.settings.parse({ rounds: 99, roundTypes: ['bad'], ramp: 'nope', couple: null })).toEqual(
+      game.settings.defaults,
+    );
+    expect(game.settings.parse({ rounds: 16, roundTypes: ['statue', 'massage', 'statue'], ramp: false })).toEqual({
+      couple: DEFAULT_COUPLE,
+      rounds: 16,
+      roundTypes: ['statue', 'massage'],
+      ramp: false,
+    });
+  });
+});
