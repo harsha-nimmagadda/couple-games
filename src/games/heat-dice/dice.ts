@@ -634,7 +634,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['nudity', 'photos'],
     where: 'apart',
   }),
-  a('act-apart-mouth-fantasy', 3, 'Kiss-down fantasy', 'Describe how you would kiss your way down {b:their} body toward {b:their} {b:genitals} while you touch {where}, for {secs} seconds.', ['upper', 'torso', 'lower'], {
+  a('act-apart-mouth-fantasy', 3, 'Kiss-down fantasy', 'Describe how you would kiss your way down {b:their} body toward {b:their} hips while you touch {where}, for {secs} seconds.', ['upper', 'torso', 'lower'], {
     tags: ['dirty-talk', 'oral'],
     where: 'apart',
   }),

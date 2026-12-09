@@ -11,7 +11,7 @@ import {
   type Pronoun,
   type PropTag,
 } from '../src/couple';
-import { fill } from '../src/couple/content';
+import { eligible, fill } from '../src/couple/content';
 import { makeRng } from '../src/games/rng';
 import type { PlayerInfo } from '../src/games/types';
 import { jsonSize } from '../src/games/util';
@@ -82,18 +82,54 @@ describe('heat-dice content sanity', () => {
   it('has 6 time faces (10/20/30/45/60/90) and action/where faces across all heat levels', () => {
     expect(TIME_FACES.map((t) => t.secs)).toEqual([10, 20, 30, 45, 60, 90]);
     for (const h of [1, 2, 3, 4] as const) {
-      expect(ACTION_FACES.filter((f) => f.heat === h && f.where !== 'apart').length).toBeGreaterThanOrEqual(4);
-      expect(ACTION_FACES.filter((f) => f.heat === h && f.where !== 'together').length).toBeGreaterThanOrEqual(4);
-      expect(WHERE_FACES.filter((f) => f.heat === h).length).toBeGreaterThanOrEqual(3);
+      expect(ACTION_FACES.filter((f) => f.heat === h && f.where !== 'apart').length).toBeGreaterThanOrEqual(16);
+      expect(ACTION_FACES.filter((f) => f.heat === h && f.where !== 'together').length).toBeGreaterThanOrEqual(12);
+      expect(WHERE_FACES.filter((f) => f.heat === h).length).toBeGreaterThanOrEqual(16);
     }
   });
 
-  it('has at least 30 wheel cards per heat level and >= 1/3 apart coverage per heat level', () => {
+  it('has enough default-couple (no limits, no props) faces and wheel cards at every exact heat', () => {
+    for (const h of [1, 2, 3, 4] as const) {
+      for (const apart of [false, true]) {
+        for (const actor of [0, 1] as const) {
+          const couple: CoupleSetup = { ...DEFAULT_COUPLE, heat: h, apart };
+          const at = { heat: h, minHeat: h } as const;
+          const tag = `heat ${h} apart=${apart} actor=${actor}`;
+          expect(eligible(ACTION_FACES, couple, actor, at).length, `actions ${tag}`).toBeGreaterThanOrEqual(apart ? 12 : 16);
+          expect(eligible(WHERE_FACES, couple, actor, at).length, `wheres ${tag}`).toBeGreaterThanOrEqual(apart ? 12 : 16);
+          expect(eligible(WHEEL_CARDS, couple, actor, at).length, `wheel ${tag}`).toBeGreaterThanOrEqual(apart ? 25 : 40);
+          // Time die: each heat can roll at least 3 durations (heat 4 prefers the longer ones).
+          const times = eligible(TIME_FACES, couple, actor, { heat: h, minHeat: h >= 4 ? 2 : 1 });
+          expect(times.length, `times ${tag}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+  });
+
+  it('yields plenty of valid action+where combos at every exact heat', () => {
+    for (const h of [1, 2, 3, 4] as const) {
+      for (const apart of [false, true]) {
+        for (const actor of [0, 1] as const) {
+          const couple: CoupleSetup = { ...DEFAULT_COUPLE, heat: 4, apart };
+          const actions = ACTION_FACES.filter((f) => f.heat === h);
+          const wheres = WHERE_FACES.filter((f) => f.heat === h);
+          let combos = 0;
+          for (const act of actions) {
+            for (const wh of wheres) {
+              if (TIME_FACES.some((tm) => isValidCombo(act, wh, tm, couple, actor))) combos++;
+            }
+          }
+          expect(combos, `combos heat ${h} apart=${apart} actor=${actor}`).toBeGreaterThanOrEqual(apart ? 60 : 120);
+        }
+      }
+    }
+  });
+
+  it('has at least 40 together and 25 apart wheel cards per heat level', () => {
     for (const h of [1, 2, 3, 4] as const) {
       const cards = WHEEL_CARDS.filter((c) => c.heat === h);
-      const apart = cards.filter((c) => c.where === 'apart');
-      expect(cards.length).toBeGreaterThanOrEqual(30);
-      expect(apart.length).toBeGreaterThanOrEqual(Math.ceil(cards.length / 3));
+      expect(cards.filter((c) => c.where !== 'apart').length).toBeGreaterThanOrEqual(40);
+      expect(cards.filter((c) => c.where === 'apart').length).toBeGreaterThanOrEqual(25);
     }
   });
 
