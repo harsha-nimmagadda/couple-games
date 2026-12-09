@@ -1,0 +1,406 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_COUPLE,
+  LIMITS,
+  PROPS,
+  TOKENS,
+  type Body,
+  type CoupleSetup,
+  type Heat,
+  type LimitTag,
+  type Pronoun,
+  type PropTag,
+} from '../src/couple';
+import { makeRng } from '../src/games/rng';
+import type { PlayerInfo } from '../src/games/types';
+import { jsonSize } from '../src/games/util';
+import game from '../src/games/closer';
+import { CARD_BY_ID, CARDS, CARDS_BY_DECK, DECK_IDS, type DeckId } from '../src/games/closer/decks';
+import {
+  apply,
+  buildCloserDeck,
+  FINALE_SECS,
+  init,
+  leave,
+  parseAction,
+  parseSettings,
+  parseView,
+  privateView,
+  publicView,
+  summary,
+  type CloserAction,
+  type CloserSettings,
+  type CloserState,
+} from '../src/games/closer/engine';
+import {
+  clearSavedCards,
+  loadSavedCards,
+  parseSavedCards,
+  removeSavedCard,
+  saveCardLocally,
+  SAVED_STORAGE_KEY,
+} from '../src/games/closer/saved';
+import { MatchRunner } from '../src/shell/runner';
+
+const T0 = 1_000_000;
+const players: PlayerInfo[] = [
+  { seat: 0, name: 'Alex', kind: 'human' },
+  { seat: 1, name: 'Sam', kind: 'human' },
+];
+
+function must(s: CloserState, seat: number, a: CloserAction, now = T0): CloserState {
+  const next = apply(s, seat, a, now);
+  expect(next, `${JSON.stringify(a)} by ${seat} in ${s.phase}`).not.toBeNull();
+  return next!;
+}
+
+function makeSettings(overrides: Partial<CloserSettings> = {}, coupleOverrides: Partial<CoupleSetup> = {}): CloserSettings {
+  return {
+    decks: [...DECK_IDS],
+    length: 24,
+    eyeContactFinale: true,
+    ...overrides,
+    couple: {
+      ...DEFAULT_COUPLE,
+      ...coupleOverrides,
+    },
+  };
+}
+
+describe('closer content sanity', () => {
+  it('has unique ids and at least 40 cards in every deck', () => {
+    const ids = CARDS.map((c) => c.id);
+    expect(new Set(ids).size).toBe(CARDS.length);
+    for (const deckId of DECK_IDS) {
+      expect(CARDS_BY_DECK[deckId].length, `${deckId} count`).toBeGreaterThanOrEqual(40);
+    }
+  });
+
+  it('keeps non-desire decks mostly heat 1 and desire cards strictly heat 2-4', () => {
+    for (const deckId of DECK_IDS) {
+      const cards = CARDS_BY_DECK[deckId];
+      if (deckId === 'desire') {
+        expect(cards.every((c) => c.heat >= 2 && c.heat <= 4)).toBe(true);
+        for (const h of [2, 3, 4] as const) {
+          expect(cards.filter((c) => c.heat === h).length, `desire heat ${h}`).toBeGreaterThanOrEqual(12);
+        }
+      } else {
+        const heat1Count = cards.filter((c) => c.heat === 1).length;
+        expect(heat1Count, `${deckId} heat 1 count`).toBeGreaterThanOrEqual(40);
+      }
+    }
+  });
+
+  it('has together, apart, and timed cards in tiny-acts', () => {
+    const ta = CARDS_BY_DECK['tiny-acts'];
+    expect(ta.some((c) => c.where === 'together')).toBe(true);
+    expect(ta.filter((c) => c.where === 'apart').length).toBeGreaterThanOrEqual(12);
+    expect(ta.some((c) => typeof c.secs === 'number' && c.secs >= 120)).toBe(true);
+    expect(ta.filter((c) => typeof c.secs === 'number').length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('uses only known template tokens and enforces body constraints for clit tokens', () => {
+    const known = new Set<string>(TOKENS);
+    for (const c of CARDS) {
+      const matches = [...c.text.matchAll(/\{([^}]+)\}/g)];
+      for (const m of matches) {
+        const tok = m[1]!;
+        expect(known.has(tok), `Unknown token {${tok}} in ${c.id}`).toBe(true);
+        if (tok === 'a:clit') expect(c.body?.a, `${c.id} uses {a:clit} without body.a === 'vulva'`).toBe('vulva');
+        if (tok === 'b:clit') expect(c.body?.b, `${c.id} uses {b:clit} without body.b === 'vulva'`).toBe('vulva');
+      }
+      expect(c.text.trim().length).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe('closer arc ordering, deck selection, and heat filters', () => {
+  it('orders cards in a gentle arc from light to deep to warm finish', () => {
+    for (const length of [12, 24, 36] as const) {
+      const deck = buildCloserDeck(makeRng(42), makeSettings({ length }, { heat: 4 }));
+      expect(deck).toHaveLength(length);
+      const arcs = deck.map((c) => c.arc);
+
+      const firstDeep = arcs.indexOf('deep');
+      const lastLight = arcs.lastIndexOf('light');
+      const firstWarm = arcs.indexOf('warm');
+      const lastDeep = arcs.lastIndexOf('deep');
+
+      expect(arcs[0]).toBe('light');
+      expect(arcs[arcs.length - 1]).toBe('warm');
+      expect(lastLight).toBeLessThan(firstDeep);
+      expect(lastDeep).toBeLessThan(firstWarm);
+    }
+  });
+
+  it('respects multi-select deck choices and mixes selected decks', () => {
+    const chosen: DeckId[] = ['spark', 'us', 'future'];
+    const deck = buildCloserDeck(makeRng(17), makeSettings({ decks: chosen, length: 24 }));
+    expect(deck).toHaveLength(24);
+    const chosenSet = new Set(chosen);
+    for (const c of deck) {
+      expect(chosenSet.has(c.deck)).toBe(true);
+    }
+    const represented = new Set(deck.map((c) => c.deck));
+    expect(represented).toEqual(chosenSet);
+  });
+
+  it('filters Desire cards strictly by couple heat', () => {
+    const sHeat1 = init(players, makeSettings({ decks: ['desire'], length: 12 }, { heat: 1 }), 5, T0);
+    expect(sHeat1.phase).toBe('over');
+    expect(sHeat1.endReason).toBe('empty');
+    expect(sHeat1.queue).toEqual([]);
+
+    const deckHeat2 = buildCloserDeck(makeRng(5), makeSettings({ decks: ['desire'], length: 24 }, { heat: 2 }));
+    expect(deckHeat2.length).toBeGreaterThan(0);
+    expect(deckHeat2.every((c) => c.deck === 'desire' && c.heat === 2)).toBe(true);
+
+    const deckHeat3 = buildCloserDeck(makeRng(5), makeSettings({ decks: ['desire'], length: 24 }, { heat: 3 }));
+    expect(deckHeat3.length).toBe(24);
+    expect(deckHeat3.every((c) => c.deck === 'desire' && c.heat <= 3)).toBe(true);
+    expect(deckHeat3.some((c) => c.heat === 3)).toBe(true);
+  });
+
+  it('never violates couple filters over 200 random seeds and setups', () => {
+    const allLimits = LIMITS.map((l) => l.id);
+    const allProps = PROPS.map((p) => p.id);
+    const bodies: Body[] = ['penis', 'vulva'];
+    const pronouns: Pronoun[] = ['he', 'she', 'they'];
+
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = makeRng(seed * 7919);
+      const limits: LimitTag[] = allLimits.filter(() => r.int(3) === 0);
+      const props: PropTag[] = allProps.filter(() => r.int(2) === 0);
+      const maxHeat = (1 + r.int(4)) as Heat;
+      const apart = r.int(2) === 0;
+      const decks = DECK_IDS.filter(() => r.int(2) === 0);
+      const couple: CoupleSetup = {
+        partners: [
+          { name: 'A', body: bodies[r.int(2)]!, pronoun: pronouns[r.int(3)]! },
+          { name: 'B', body: bodies[r.int(2)]!, pronoun: pronouns[r.int(3)]! },
+        ],
+        heat: maxHeat,
+        words: r.int(2) === 0 ? 'tasteful' : 'dirty',
+        limits,
+        props,
+        apart,
+        safeword: 'Red',
+      };
+
+      const settings = makeSettings({ decks: decks.length ? decks : ['spark'], length: 24 }, couple);
+      const built = buildCloserDeck(makeRng(seed), settings);
+      const limitSet = new Set(limits);
+      const propSet = new Set(props);
+
+      expect(new Set(built.map((c) => c.id)).size).toBe(built.length);
+      for (const card of built) {
+        expect(card.heat).toBeLessThanOrEqual(maxHeat);
+        for (const tag of card.tags ?? []) expect(limitSet.has(tag)).toBe(false);
+        for (const prop of card.props ?? []) expect(propSet.has(prop)).toBe(true);
+        if (apart) expect(card.where).not.toBe('together');
+        else expect(card.where).not.toBe('apart');
+        if (card.body?.a) {
+          expect(card.body.a).toBe(couple.partners[0].body);
+          expect(card.body.a).toBe(couple.partners[1].body);
+        }
+        if (card.body?.b) {
+          expect(card.body.b).toBe(couple.partners[0].body);
+          expect(card.body.b).toBe(couple.partners[1].body);
+        }
+      }
+    }
+  });
+});
+
+describe('closer rules, skip, save, and finale', () => {
+  it('alternates who goes first, has no scores, and supports skip + save', () => {
+    let s = init(players, makeSettings({ length: 12, eyeContactFinale: false }, { heat: 3 }), 11, T0);
+    expect(s.phase).toBe('card');
+    expect(s.firstActor).toBe(0);
+    expect(summary(publicView(s)).scores).toBeUndefined();
+
+    // Save first card (toggles on) and then unsave and re-save
+    const firstId = s.queue[0]!;
+    s = must(s, 0, { t: 'save' });
+    expect(s.savedIds).toEqual([firstId]);
+    s = must(s, 1, { t: 'save' });
+    expect(s.savedIds).toEqual([]);
+    s = must(s, 1, { t: 'save' });
+    expect(s.savedIds).toEqual([firstId]);
+
+    // Advance with next -> firstActor alternates to 1
+    s = must(s, 0, { t: 'next' });
+    expect(s.index).toBe(1);
+    expect(s.firstActor).toBe(1);
+    expect(s.completedCount).toBe(1);
+
+    // Skip second card -> advances without penalty, alternates back to 0
+    s = must(s, 1, { t: 'skip' });
+    expect(s.index).toBe(2);
+    expect(s.firstActor).toBe(0);
+    expect(s.completedCount).toBe(1);
+    expect(s.skippedCount).toBe(1);
+
+    // Finish remaining cards
+    while (s.phase === 'card') {
+      s = must(s, s.firstActor, { t: 'next' });
+    }
+    expect(s.phase).toBe('over');
+    expect(s.endReason).toBe('completed');
+    expect(s.completedCount).toBe(11);
+    expect(s.skippedCount).toBe(1);
+    expect(s.savedIds).toEqual([firstId]);
+    expect(summary(publicView(s)).scores).toBeUndefined();
+  });
+
+  it('runs a 4-minute eye contact finale when enabled', () => {
+    let s = init(players, makeSettings({ length: 12, eyeContactFinale: true }), 22, T0);
+    for (let i = 0; i < 12; i++) {
+      expect(s.phase).toBe('card');
+      s = must(s, i % 2, { t: 'next' });
+    }
+    expect(s.phase).toBe('finale');
+    const pub = publicView(s);
+    expect(pub.timer).not.toBeNull();
+    expect(pub.timer!.limitMs).toBe(FINALE_SECS * 1000);
+    expect(summary(pub).status).toContain('4 min');
+
+    // Cannot call next or skip in finale
+    expect(apply(s, 0, { t: 'next' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'skip' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'save' }, T0)).toBeNull();
+
+    s = must(s, 1, { t: 'finishFinale' });
+    expect(s.phase).toBe('over');
+    expect(s.endReason).toBe('completed');
+  });
+
+  it('rejects illegal actions and handles leave() gracefully', () => {
+    const s = init(players, makeSettings({ length: 12 }), 3, T0);
+    expect(apply(s, 0, { t: 'finishFinale' }, T0)).toBeNull();
+    expect(apply(s, 2, { t: 'next' }, T0)).toBeNull();
+
+    const ended = must(s, 0, { t: 'end' });
+    expect(ended.phase).toBe('over');
+    expect(ended.endReason).toBe('ended');
+    expect(apply(ended, 0, { t: 'next' }, T0)).toBeNull();
+
+    const left = leave(s, 1, T0)!;
+    expect(left.phase).toBe('over');
+    expect(left.endReason).toBe('left');
+    expect(left.gone).toEqual([false, true]);
+    expect(leave(left, 1, T0)).toBeNull();
+  });
+
+  it('persists saved cards locally under ju.closer.v1 and handles corrupt storage safely', () => {
+    const store = new Map<string, string>();
+    const prevStorage = globalThis.localStorage;
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+        removeItem: (k: string) => store.delete(k),
+      },
+    });
+
+    try {
+      clearSavedCards();
+      expect(loadSavedCards()).toEqual([]);
+
+      saveCardLocally({ id: 'sp-01', deck: 'spark', text: 'Question 1' });
+      saveCardLocally({ id: 'us-01', deck: 'us', text: 'Question 2' });
+      expect(store.has(SAVED_STORAGE_KEY)).toBe(true);
+      expect(loadSavedCards().map((e) => e.id)).toEqual(['us-01', 'sp-01']);
+
+      removeSavedCard('sp-01');
+      expect(loadSavedCards().map((e) => e.id)).toEqual(['us-01']);
+
+      expect(parseSavedCards('not-json')).toEqual([]);
+      expect(parseSavedCards(JSON.stringify([{ id: 'bad-id', deck: 'spark', text: 'x' }, { id: 'sp-01', deck: 'spark', text: 'ok' }]))).toEqual([
+        { id: 'sp-01', deck: 'spark', text: 'ok' },
+      ]);
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: prevStorage,
+      });
+    }
+  });
+});
+
+describe('closer views, parsing, and runner', () => {
+  it('parseAction, parseSettings, and parseView validate payloads strictly', () => {
+    for (const t of ['next', 'skip', 'save', 'finishFinale', 'end'] as const) {
+      expect(parseAction({ t })).toEqual({ t });
+    }
+    for (const bad of [null, 'next', {}, { t: 'bogus' }, { t: 123 }]) {
+      expect(parseAction(bad)).toBeNull();
+    }
+
+    expect(parseSettings({ decks: ['bogus', 'us', 'us'], length: 99, eyeContactFinale: 'yes', couple: null })).toEqual({
+      couple: DEFAULT_COUPLE,
+      decks: ['us'],
+      length: 24,
+      eyeContactFinale: true,
+    });
+    expect(parseSettings({ decks: [] }).decks).toEqual([...DECK_IDS]);
+
+    let s = init(players, makeSettings({ decks: ['tiny-acts'], length: 12 }), 9, T0);
+    s = must(s, 0, { t: 'save' });
+    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView() }));
+    expect(parseView(good)).toEqual(good);
+    expect(jsonSize(good.pub)).toBeLessThanOrEqual(24 * 1024);
+
+    const reject = (mutate: (v: any) => void) => {
+      const v = structuredClone(good);
+      mutate(v);
+      expect(parseView(v)).toBeNull();
+    };
+    reject((v) => (v.pub.phase = 'bogus'));
+    reject((v) => (v.pub.firstActor = 2));
+    reject((v) => (v.pub.total = 99));
+    reject((v) => (v.pub.card.id = 'unknown-card'));
+    reject((v) => (v.pub.card.heat = 4));
+    reject((v) => (v.pub.savedIds = ['unknown-card']));
+    reject((v) => (v.pub.gone = [false]));
+    reject((v) => (v.priv = { secret: true }));
+    expect(parseView(null)).toBeNull();
+  });
+
+  it('plays full matches through MatchRunner in pass and online modes', () => {
+    for (const mode of ['pass', 'online'] as const) {
+      for (const eyeContactFinale of [true, false]) {
+        const settings = makeSettings({ length: 12, eyeContactFinale }, { heat: 4 });
+        const r = new MatchRunner(game, players, settings, { manual: true, now: () => T0, seed: 42, mode });
+        let guard = 0;
+        while (!r.over && guard++ < 60) {
+          const pub = r.view(null).pub as ReturnType<typeof publicView>;
+          expect(parseView(JSON.parse(JSON.stringify(r.view(0))))).not.toBeNull();
+          expect(CARD_BY_ID.has(pub.card?.id ?? 'sp-01')).toBe(true);
+          if (pub.phase === 'card') {
+            if (guard === 2) expect(r.submit(0, { t: 'save' })).toBe(true);
+            expect(r.submit(guard % 2, guard % 5 === 0 ? { t: 'skip' } : { t: 'next' })).toBe(true);
+          } else if (pub.phase === 'finale') {
+            expect(r.submit(1, { t: 'finishFinale' })).toBe(true);
+          }
+        }
+        expect(r.over).toBe(true);
+        const sum = r.summary();
+        expect(sum.outcome).not.toBeNull();
+        expect(sum.outcome!.winners).toEqual([0, 1]);
+        expect(sum.scores).toBeUndefined();
+        r.stop();
+      }
+    }
+  });
+
+  it('game definition flags match spec', () => {
+    expect(game.id).toBe('closer');
+    expect(game.order).toBe(70);
+    expect(game.minPlayers).toBe(2);
+    expect(game.maxPlayers).toBe(2);
+    expect(game.passAndPlay).toBe(true);
+    expect(game.hiddenInfo).toBe(false);
+  });
+});
