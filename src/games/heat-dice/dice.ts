@@ -95,8 +95,8 @@ const wBody = (
     belowWaist: !flags.torso,
   };
   const zone: WhereZone = flags.torso ? 'torso' : 'intimate';
-  const together = part.replace(/\{x:/g, '{b:');
-  const apartPart = part.replace(/\{x:their\}/g, 'your').replace(/\{x:/g, '{a:');
+  const together = part.replace(/\{x\}/g, '{b}').replace(/\{x:/g, '{b:');
+  const apartPart = part.replace(/\{x\}'s/g, 'your').replace(/\{x:their\}/g, 'your').replace(/\{x:/g, '{a:');
   return [
     w(id, 4, label.replace(/\{x:/g, '{b:'), together, together, zone, { ...shared, body: { b: body }, where: 'together' }),
     w(`${id}-ap`, 4, label.replace(/\{x:/g, '{a:'), apartPart, apartPart, zone, { ...shared, body: { a: body }, where: 'apart' }),
@@ -1012,13 +1012,13 @@ export const WHERE_FACES: readonly WhereFace[] = [
     suckable: true,
     massageable: true,
   }),
-  ...wBody('wh4-shaft', 'Shaft', 'the shaft of {x:their} {x:genitals}', 'penis', {}),
-  ...wBody('wh4-tip', 'Tip', 'the sensitive tip of {x:their} {x:genitals}', 'penis', {}),
-  ...wBody('wh4-balls', 'Balls', '{x:their} balls', 'penis', { suckable: true }),
-  ...wBody('wh4-chest-p', 'Bare chest', '{x:their} bare chest and nipples', 'penis', { torso: true }),
-  ...wBody('wh4-folds', 'Outer folds', 'the soft outer folds of {x:their} {x:genitals}', 'vulva', {}),
-  ...wBody('wh4-mound', 'Mound', 'the soft mound above {x:their} {x:genitals}', 'vulva', {}),
-  ...wBody('wh4-breasts', 'Bare {x:chest}', '{x:their} bare {x:chest} and nipples', 'vulva', { torso: true }),
+  ...wBody('wh4-shaft', 'Shaft', "the shaft of {x}'s {x:genitals}", 'penis', {}),
+  ...wBody('wh4-tip', 'Tip', "the sensitive tip of {x}'s {x:genitals}", 'penis', {}),
+  ...wBody('wh4-balls', 'Balls', "{x}'s balls", 'penis', { suckable: true }),
+  ...wBody('wh4-chest-p', 'Bare chest', "{x}'s bare chest and nipples", 'penis', { torso: true }),
+  ...wBody('wh4-folds', 'Outer folds', "the soft outer folds of {x}'s {x:genitals}", 'vulva', {}),
+  ...wBody('wh4-mound', 'Mound', "the soft mound above {x}'s {x:genitals}", 'vulva', {}),
+  ...wBody('wh4-breasts', 'Bare {x:chest}', "{x}'s bare {x:chest} and nipples", 'vulva', { torso: true }),
   ...wBody('wh4-underbreast', 'Under {x:chest}', 'the soft skin beneath {x:their} {x:chest}', 'vulva', { torso: true }),
 ];
 
