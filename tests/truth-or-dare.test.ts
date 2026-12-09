@@ -11,6 +11,7 @@ import {
   type Pronoun,
   type PropTag,
 } from '../src/couple';
+import { eligible } from '../src/couple/content';
 import { makeRng } from '../src/games/rng';
 import type { PlayerInfo } from '../src/games/types';
 import { jsonSize } from '../src/games/util';
@@ -57,12 +58,18 @@ function makeSettings(overrides: Partial<ToDSettings> = {}, coupleOverrides: Par
 }
 
 describe('truth-or-dare content sanity', () => {
-  it('has unique ids and at least 60 truths and 60 dares per heat level', () => {
+  it('has unique ids and enough eligible cards per heat level for a default couple with no props', () => {
     const ids = CARDS.map((c) => c.id);
     expect(new Set(ids).size).toBe(CARDS.length);
     for (const h of [1, 2, 3, 4] as const) {
-      expect(TRUTHS.filter((c) => c.heat === h).length).toBeGreaterThanOrEqual(60);
-      expect(DARES.filter((c) => c.heat === h).length).toBeGreaterThanOrEqual(60);
+      expect(TRUTHS.filter((c) => c.heat === h).length).toBeGreaterThanOrEqual(70);
+      for (const apart of [false, true]) {
+        const couple: CoupleSetup = { ...DEFAULT_COUPLE, heat: h, apart };
+        const truths = eligible(TRUTHS, couple, 0).filter((c) => c.heat === h);
+        const dares = eligible(DARES, couple, 0).filter((c) => c.heat === h);
+        expect(truths.length, `truths heat ${h} apart=${apart}`).toBeGreaterThanOrEqual(70);
+        expect(dares.length, `dares heat ${h} apart=${apart}`).toBeGreaterThanOrEqual(apart ? 35 : 60);
+      }
     }
   });
 
