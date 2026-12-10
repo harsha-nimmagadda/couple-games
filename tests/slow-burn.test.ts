@@ -550,7 +550,7 @@ describe('direction tags', () => {
       for (const [p0, p1] of PREF_PAIRS) {
         const couple = coupleWith(t, p0, p1);
         for (let seed = 1; seed <= 12; seed++) {
-          let st = init(players, makeSettings({ couple, rounds: 6 }), seed, T0);
+          let st = init(players, makeSettings({ rounds: 6 }, couple), seed, T0);
           const check = (id: string, actor: 0 | 1) => {
             const c = CARD_BY_ID.get(id)!;
             const a = couple.partners[actor];
