@@ -44,7 +44,7 @@ export const WHEEL_1: WheelCard[] = [
   w('w1-15', 1, 'Feather touch', 'Brush a feather or soft cloth lightly along {b:their} arms and neck for 30 seconds.', { props: ['feather'], secs: 30, where: 'together', needs: { a: ['hands'] } }),
   w('w1-16', 1, 'Double spin', 'Bonus luck! Roll or spin twice in a row, or give {b} a sweet 15-second kiss first.', { secs: 15, where: 'together' }),
   w('w1-17', 1, 'Foot rub', 'Give {b} a warm, relaxing foot or calf rub for 45 seconds.', { secs: 45, where: 'together', needs: { a: ['hands'] } }),
-  w('w1-18', 1, 'Nose kiss', 'Give {b} a soft nose-to-nose Eskimo kiss and stay close for 15 seconds.', { secs: 15, where: 'together' }),
+  w('w1-18', 1, 'Nose kiss', 'Give {b} a soft nose-to-nose nose-rub kiss and stay close for 15 seconds.', { secs: 15, where: 'together' }),
   w('w1-19', 1, 'Mirror smile', 'Stand behind {b} in front of a mirror, wrap your arms around {b:them}, and list two things you love.', { props: ['mirror'], where: 'together', needs: { a: ['stand'], b: ['stand'] } }),
   w('w1-20', 1, 'Candlelight wish', 'Hold hands by candlelight and share one date-night wish for this month.', { props: ['candle'], where: 'together' }),
 

@@ -41,7 +41,7 @@ export const KISS_CARDS: LaneCard[] = [
   k('k1-07', 1, 'Kiss {b:their} temple and whisper one reason you are glad {b:they} are yours.', { where: 'together' }),
   k('k1-08', 1, 'Place a gentle butterfly kiss against {b:their} cheek with your eyelashes.', { where: 'together' }),
   k('k1-09', 1, 'Hold both of {b:their} hands and kiss {b:their} knuckles one by one.', { where: 'together' }),
-  k('k1-10', 1, 'Give {b} a playful Eskimo nose-rub followed by two quick, sweet pecks.', { where: 'together' }),
+  k('k1-10', 1, 'Give {b} a playful nose-rub nose-rub followed by two quick, sweet pecks.', { where: 'together' }),
   k('k1-11', 1, 'Kiss the spot just below {b:their} ear and pause for {b:their} breath to catch.', { where: 'together' }),
   k('k1-12', 1, 'Share three slow kisses in a row with a tiny pause to look in {b:their} eyes between each.', { where: 'together' }),
   k('k1-13', 1, 'Give {b} a surprise kiss right on {b:their} jawline while hugging {b:them} close.', { where: 'together' }),

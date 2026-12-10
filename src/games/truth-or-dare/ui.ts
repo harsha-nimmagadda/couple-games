@@ -25,6 +25,16 @@ const CSS = `
 .tod .tod-token-pill {
   padding: 4px 10px; border-radius: 999px; background: rgba(245, 194, 107, .12); border: 1px solid rgba(245, 194, 107, .3);
 }
+.tod .tod-token-hint { width: 100%; text-align: center; font-size: .8rem; font-weight: 600; color: var(--dim); }
+.tod .tod-options { display: grid; gap: 10px; }
+.tod .tod-option {
+  display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 18px; cursor: pointer;
+  background: var(--panel); border: 2px solid var(--border-soft); color: var(--text); font: inherit; font-size: 1rem; font-weight: 700;
+  line-height: 1.35;
+}
+.tod .tod-option:hover, .tod .tod-option:focus-visible { border-color: var(--accent); outline: none; }
+.tod .tod-option .tod-option-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .78rem; color: var(--dim); }
+.tod .tod-favours { text-align: center; font-weight: 800; color: var(--gold); margin-top: 10px; }
 `;
 
 export function createUI(ctx: UICtx<ToDAction, ToDSettings>): GameUI<ToDPub, ToDPriv> {
@@ -47,6 +57,7 @@ export function createUI(ctx: UICtx<ToDAction, ToDSettings>): GameUI<ToDPub, ToD
           ? h('span', { class: 'tod-token-pill', text: `🎟️ ${ctx.players[s]?.name ?? `Partner ${s + 1}`}: ${pub.forfeits[s]} Partner's choice` })
           : null,
       ),
+      h('span', { class: 'tod-token-hint', text: "Spend one on your partner's turn to pick their dare." }),
     );
   }
 
@@ -94,11 +105,15 @@ export function createUI(ctx: UICtx<ToDAction, ToDSettings>): GameUI<ToDPub, ToD
           h('div', { class: 'pk-prompt-sub', text: `${pub.completed[0] + pub.completed[1]} cards completed` }),
         ),
       );
+      const favours = ([0, 1] as const)
+        .filter((s) => pub.forfeits[s] > 0)
+        .map((s) => h('p', { class: 'tod-favours', text: `🎟️ ${ctx.players[s]?.name ?? `Partner ${s + 1}`} can claim ${pub.forfeits[s]} favour${pub.forfeits[s] === 1 ? '' : 's'} tonight` }));
       scr.setBody(
         revealList(ctx.players, [
           { label: `${ctx.players[0]?.name ?? 'Partner 1'}`, value: `${pub.completed[0]} done · ${pub.forfeits[0]} 🎟️`, seat: 0 },
           { label: `${ctx.players[1]?.name ?? 'Partner 2'}`, value: `${pub.completed[1]} done · ${pub.forfeits[1]} 🎟️`, seat: 1 },
         ]),
+        ...favours,
       );
       scr.setFooter();
       return;
@@ -109,8 +124,41 @@ export function createUI(ctx: UICtx<ToDAction, ToDSettings>): GameUI<ToDPub, ToD
       { class: 'tod-turn' },
       avatar(actorName, pub.actor, 'md'),
       h('span', { class: 'tod-turn-name', text: `${actorName}'s turn` }),
-      h('span', { class: 'tod-turn-sub', text: pub.phase === 'pick' ? 'Truth or Dare?' : pub.card?.kind === 'truth' ? `Answer ${partnerName}` : 'Your dare' }),
+      h('span', {
+        class: 'tod-turn-sub',
+        text: pub.phase === 'pick' ? 'Truth or Dare?' : pub.phase === 'choosing' ? `${partnerName} is choosing` : pub.card?.kind === 'truth' ? `Answer ${partnerName}` : 'Your dare',
+      }),
     );
+
+    if (pub.phase === 'choosing') {
+      lastCardId = null;
+      timer.sync(null, 0);
+      scr.setHeader(roundText, "Partner's choice");
+      scr.setPrompt(turnBanner);
+      const chooser = pub.chooser ?? partnerSeat;
+      const options = pub.options ?? view.priv?.options ?? null;
+      const iChoose = ctx.localSeats.includes(chooser) && !!options;
+      if (iChoose) {
+        const list = h(
+          'div',
+          { class: 'tod-options' },
+          ...options!.map((id) => {
+            const c = CARD_BY_ID.get(id);
+            return h(
+              'button',
+              { class: 'tod-option', attrs: { type: 'button' }, on: { click: () => (ctx.sound('flip'), actAs({ t: 'pickFor', id }, chooser)) } },
+              h('span', { class: 'tod-option-meta' }, c ? heatBadge(c.heat) : null, c?.secs ? h('span', { text: `${c.secs}s` }) : null),
+              h('span', { text: c ? fill(c.text, couple, pub.actor) : id }),
+            );
+          }),
+        );
+        scr.setBody(note(`🎟️ ${partnerName}, pick the dare ${actorName} has to do:`), list, heatControlBar(pub));
+      } else {
+        scr.setBody(note(`🎟️ ${partnerName} spent a Partner's choice token and is picking your dare…`, { pulse: true }), heatControlBar(pub), tokenStrip(pub));
+      }
+      scr.setFooter();
+      return;
+    }
 
     if (pub.phase === 'pick') {
       lastCardId = null;
@@ -120,6 +168,15 @@ export function createUI(ctx: UICtx<ToDAction, ToDSettings>): GameUI<ToDPub, ToD
       scr.setBody(heatControlBar(pub), tokenStrip(pub), note(ctx.localSeats.includes(pub.actor) ? `${actorName}, pick Truth, Dare, or Surprise me.` : `Waiting for ${actorName} to pick…`, { pulse: !ctx.localSeats.includes(pub.actor) }));
 
       const myTurn = ctx.localSeats.includes(pub.actor);
+      // The partner may spend a Partner's choice token now to pick this turn's dare.
+      const spendBtn =
+        ctx.localSeats.includes(partnerSeat) && pub.forfeits[partnerSeat] > 0
+          ? bigButton(
+              `🎟️ ${ctx.mode === 'pass' ? `${partnerName}: use` : 'Use'} Partner's choice (${pub.forfeits[partnerSeat]} left)`,
+              () => (ctx.sound('shuffle'), actAs({ t: 'spend' }, partnerSeat)),
+              { variant: 'ghost' },
+            )
+          : null;
       const endBtn =
         pub.rounds === 'endless'
           ? bigButton('End game', () => actAs({ t: 'end' }, anyLocalSeat()), { variant: 'ghost' })
@@ -131,10 +188,11 @@ export function createUI(ctx: UICtx<ToDAction, ToDSettings>): GameUI<ToDPub, ToD
             bigButton('Dare', () => (ctx.sound('flip'), actAs({ t: 'choose', kind: 'dare' }, pub.actor)), { variant: 'primary' }),
           ),
           bigButton('Surprise me', () => (ctx.sound('shuffle'), actAs({ t: 'choose', kind: 'random' }, pub.actor))),
+          spendBtn,
           endBtn,
         );
       } else {
-        scr.setFooter(endBtn);
+        scr.setFooter(spendBtn, endBtn);
       }
       return;
     }
@@ -156,9 +214,7 @@ export function createUI(ctx: UICtx<ToDAction, ToDSettings>): GameUI<ToDPub, ToD
       text: filledText,
       sub: isTruth
         ? `Answer out loud, then ${partnerName} taps Answered.`
-        : active.secs
-          ? `${active.secs}-second dare`
-          : undefined,
+        : [active.chosenBy !== undefined ? `🎟️ Chosen by ${partnerName}` : '', active.secs ? `${active.secs}-second dare` : ''].filter(Boolean).join(' · ') || undefined,
     });
 
     scr.setHeader(roundText, isTruth ? 'Truth' : 'Dare');
@@ -175,7 +231,7 @@ export function createUI(ctx: UICtx<ToDAction, ToDSettings>): GameUI<ToDPub, ToD
       canSkip
         ? skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, pub.actor)), {
             label: 'Skip',
-            sub: `Gives ${partnerName} a "Partner's choice" token`,
+            sub: active.chosenBy !== undefined ? `${partnerName} gets the token back` : `Gives ${partnerName} a "Partner's choice" token`,
           })
         : null,
     );

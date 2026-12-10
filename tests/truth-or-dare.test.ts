@@ -26,6 +26,7 @@ import game from '../src/games/truth-or-dare';
 import { CARD_BY_ID, CARDS, DARES, TRUTHS } from '../src/games/truth-or-dare/cards';
 import {
   apply,
+  CHOICE_OPTIONS,
   init,
   leave,
   parseAction,
@@ -253,7 +254,7 @@ describe('truth-or-dare views, parsing, and runner', () => {
 
     let s = init(players, makeSettings(), 1, T0);
     s = must(s, 0, { t: 'choose', kind: 'dare' });
-    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView() }));
+    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView(s, 0) }));
     expect(parseView(good)).toEqual(good);
     expect(jsonSize(good.pub)).toBeLessThanOrEqual(24 * 1024);
 
@@ -495,5 +496,107 @@ describe('truth-or-dare numb-below-the-waist coverage', () => {
         for (const zone of z) expect(feelOf(couple.partners[1]!, zone), c.id).not.toBe('none');
       }
     }
+  });
+});
+
+describe("Partner's choice tokens", () => {
+  /** Seat 0 skips one card so seat 1 holds a token, and it is seat 1's turn... then back to seat 0's turn. */
+  function withToken(mode: 'online' | 'pass' = 'online', couple?: any) {
+    let s = init(players, makeSettings({}, couple ?? {}), 7, T0, mode);
+    s = must(s, 0, { t: 'choose', kind: 'dare' });
+    s = must(s, 0, { t: 'skip' }); // seat 1 earns a token; now seat 1's turn
+    expect(s.forfeits).toEqual([0, 1]);
+    s = must(s, 1, { t: 'choose', kind: 'truth' });
+    s = must(s, 0, { t: 'done' }); // back to seat 0's turn, seat 1 still holds 1 token
+    expect(s.actor).toBe(0);
+    return s;
+  }
+
+  it('the partner spends a token on the other turn and picks one of 3 dares', () => {
+    let s = withToken();
+    expect(apply(s, 0, { t: 'spend' }, T0)).toBeNull(); // not on your own turn
+    s = must(s, 1, { t: 'spend' });
+    expect(s.phase).toBe('choosing');
+    expect(s.forfeits).toEqual([0, 0]);
+    expect(s.options).toHaveLength(CHOICE_OPTIONS);
+    expect(new Set(s.options).size).toBe(CHOICE_OPTIONS);
+    for (const id of s.options) expect(CARD_BY_ID.get(id)!.kind).toBe('dare');
+    expect(apply(s, 0, { t: 'choose', kind: 'truth' }, T0)).toBeNull(); // actor can't dodge into a truth
+    expect(apply(s, 0, { t: 'pickFor', id: s.options[0]! }, T0)).toBeNull(); // only the chooser picks
+    expect(apply(s, 1, { t: 'pickFor', id: 'd1-01' }, T0)).toBeNull(); // must be one of the offered
+    const pickId = s.options[1]!;
+    s = must(s, 1, { t: 'pickFor', id: pickId });
+    expect(s.phase).toBe('card');
+    expect(s.card).toMatchObject({ id: pickId, kind: 'dare', chosenBy: 1 });
+    expect(s.usedIds).toContain(pickId);
+  });
+
+  it('cannot spend without a token, twice, or after the card is drawn', () => {
+    let s = init(players, makeSettings(), 3, T0);
+    expect(apply(s, 1, { t: 'spend' }, T0)).toBeNull();
+    s = withToken();
+    const c = must(s, 1, { t: 'spend' });
+    expect(apply(c, 1, { t: 'spend' }, T0)).toBeNull();
+    const drawn = must(s, 0, { t: 'choose', kind: 'dare' });
+    expect(apply(drawn, 1, { t: 'spend' }, T0)).toBeNull();
+  });
+
+  it('skipping a chosen dare gives the token back', () => {
+    let s = must(withToken(), 1, { t: 'spend' });
+    s = must(s, 1, { t: 'pickFor', id: s.options[0]! });
+    s = must(s, 0, { t: 'skip' });
+    expect(s.forfeits).toEqual([0, 1]);
+  });
+
+  it('online the options are private to the chooser; on one phone they are on the shared screen', () => {
+    const on = must(withToken('online'), 1, { t: 'spend' });
+    expect(publicView(on).options).toBeNull();
+    expect(publicView(on).chooser).toBe(1);
+    expect(privateView(on, 1)).toEqual({ options: on.options });
+    expect(privateView(on, 0)).toBeNull();
+    expect(JSON.stringify({ pub: publicView(on), priv: privateView(on, 0) })).not.toContain(on.options[0]!);
+    const view = JSON.parse(JSON.stringify({ pub: publicView(on), priv: privateView(on, 1) }));
+    expect(parseView(view)).toEqual(view);
+    expect(summary(publicView(on)).toAct).toEqual([1]);
+
+    const pass = must(withToken('pass'), 1, { t: 'spend' });
+    expect(publicView(pass).options).toEqual(pass.options);
+    expect(privateView(pass, 1)).toBeNull();
+    const pv = JSON.parse(JSON.stringify({ pub: publicView(pass), priv: null }));
+    expect(parseView(pv)).toEqual(pv);
+  });
+
+  it('offered dares respect the actor filters and change with the heat', () => {
+    const couple = parseCouple({
+      heat: 4,
+      partners: [
+        { name: 'A', body: 'vulva', access: ['mobility'], feel: { genitals: 'none' } },
+        { name: 'B', body: 'penis', prefs: { oral: 'none' } },
+      ],
+    });
+    for (let seed = 1; seed <= 25; seed++) {
+      let s = init(players, makeSettings({ ramp: false }, couple), seed, T0);
+      s = must(s, 0, { t: 'choose', kind: 'dare' });
+      s = must(s, 0, { t: 'skip' });
+      s = must(s, 1, { t: 'choose', kind: 'truth' });
+      s = must(s, 0, { t: 'done' });
+      s = must(s, 1, { t: 'spend' });
+      const allowed = new Set(eligible(DARES, couple, 0).map((c) => c.id));
+      for (const id of s.options) expect(allowed.has(id), id).toBe(true);
+      const cooler = apply(s, 0, { t: 'heat', delta: -1 }, T0)!;
+      expect(cooler.phase).toBe('choosing');
+      for (const id of cooler.options) expect(CARD_BY_ID.get(id)!.heat).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('rejects malformed token actions and views', () => {
+    expect(parseAction({ t: 'pickFor', id: 'nope' })).toBeNull();
+    expect(parseAction({ t: 'pickFor' })).toBeNull();
+    expect(parseAction({ t: 'spend' })).toEqual({ t: 'spend' });
+    const on = must(withToken(), 1, { t: 'spend' });
+    const v = JSON.parse(JSON.stringify({ pub: publicView(on), priv: { options: ['t1-01'] } }));
+    expect(parseView(v)).toBeNull(); // options must be dares
+    const w = JSON.parse(JSON.stringify({ pub: { ...publicView(on), chooser: null }, priv: null }));
+    expect(parseView(w)).toBeNull(); // choosing needs a chooser
   });
 });

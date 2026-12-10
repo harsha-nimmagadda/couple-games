@@ -165,7 +165,7 @@ export const FORFEITS_1_MORE: KnowForfeit[] = [
   f('f1-35', 1, 'Whisper a silly secret compliment in {b:their} ear and make {b:them} smile.', { where: 'together' }),
   f('f1-36', 1, 'Hold {b:their} face in your palms and kiss each cheek, then the tip of the nose.', { where: 'together' }),
   f('f1-37', 1, 'Give {b} a sweet foot rub for 30 seconds, no talking allowed.', { secs: 30, where: 'together' }),
-  f('f1-38', 1, 'Swap a slow nose-to-nose Eskimo kiss, then a proper kiss on the lips.', { where: 'together' }),
+  f('f1-38', 1, 'Swap a slow nose-to-nose nose-rub kiss, then a proper kiss on the lips.', { where: 'together' }),
   f('f1-39', 1, 'Wrap {b} up in a blanket like a burrito and give a kiss on top of the head.', { where: 'together' }),
   f('f1-40', 1, 'Stand behind {b} with your arms around {b:their} waist and sway for 30 seconds.', { needs: { a: ['stand'], b: ['stand'] }, secs: 30, where: 'together' }),
   f('f1-41', 1, 'Sit knee to knee and tell {b} what you were most nervous about on your first date.', { where: 'together' }),

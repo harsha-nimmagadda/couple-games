@@ -42,7 +42,10 @@ export function scheduledHeat(round: number, rounds: RoundsOpt, maxHeat: Heat, r
 
 // ---- state & actions --------------------------------------------------------------------------
 
-export type Phase = 'pick' | 'card' | 'over';
+/** 'choosing' = the partner is spending a Partner's choice token to pick the actor's dare from 3 options. */
+export type Phase = 'pick' | 'choosing' | 'card' | 'over';
+/** How many dares a Partner's choice token offers. */
+export const CHOICE_OPTIONS = 3;
 export type EndReason = 'rounds' | 'ended' | 'empty' | 'left';
 
 export interface ActiveCard {
@@ -50,6 +53,8 @@ export interface ActiveCard {
   kind: CardKind;
   heat: Heat;
   secs: number | null;
+  /** Set when the partner picked this dare with a Partner's choice token. */
+  chosenBy?: 0 | 1;
 }
 
 export interface ToDState {
@@ -68,6 +73,10 @@ export interface ToDState {
   skipped: [number, number];
   gone: [boolean, boolean];
   endReason: EndReason | null;
+  /** Partner's choice in progress: who is choosing and the dare ids on offer. */
+  chooser: 0 | 1 | null;
+  options: string[];
+  mode: PlayMode;
 }
 
 export type ToDAction =
@@ -75,7 +84,11 @@ export type ToDAction =
   | { t: 'done' }
   | { t: 'skip' }
   | { t: 'heat'; delta: 1 | -1 }
-  | { t: 'end' };
+  | { t: 'end' }
+  /** Spend a Partner's choice token on the other partner's turn (before they pick). */
+  | { t: 'spend' }
+  /** The token spender picks one of the offered dares for the actor. */
+  | { t: 'pickFor'; id: string };
 
 export function parseAction(x: unknown): ToDAction | null {
   if (!isObj(x) || typeof x.t !== 'string') return null;
@@ -85,7 +98,10 @@ export function parseAction(x: unknown): ToDAction | null {
     case 'done':
     case 'skip':
     case 'end':
+    case 'spend':
       return { t: x.t };
+    case 'pickFor':
+      return typeof x.id === 'string' && CARD_BY_ID.has(x.id) ? { t: 'pickFor', id: x.id } : null;
     case 'heat':
       return x.delta === 1 || x.delta === -1 ? { t: 'heat', delta: x.delta } : null;
     default:
@@ -109,9 +125,14 @@ export interface ToDPub {
   skipped: [number, number];
   gone: [boolean, boolean];
   endReason: EndReason | null;
+  /** Who is choosing with a token (phase 'choosing'). */
+  chooser: 0 | 1 | null;
+  /** The dares on offer: public only on one shared phone; online they are in the chooser's private view. */
+  options: string[] | null;
 }
 
-export type ToDPriv = null;
+/** Online: the token spender's private list of dares on offer. */
+export type ToDPriv = { options: string[] } | null;
 export type ToDView = PartyView<ToDPub, ToDPriv>;
 
 export function publicView(s: ToDState): ToDPub {
@@ -129,19 +150,28 @@ export function publicView(s: ToDState): ToDPub {
     skipped: [s.skipped[0], s.skipped[1]],
     gone: [s.gone[0], s.gone[1]],
     endReason: s.endReason,
+    chooser: s.phase === 'choosing' ? s.chooser : null,
+    options: s.phase === 'choosing' && s.mode === 'pass' ? [...s.options] : null,
   };
 }
 
-export function privateView(): ToDPriv {
+export function privateView(s: ToDState, seat: Seat): ToDPriv {
+  if (s.phase === 'choosing' && s.mode !== 'pass' && seat === s.chooser) return { options: [...s.options] };
   return null;
 }
 
-const PHASES: readonly Phase[] = ['pick', 'card', 'over'];
+const PHASES: readonly Phase[] = ['pick', 'choosing', 'card', 'over'];
+const validIds = (x: unknown): x is string[] =>
+  Array.isArray(x) && x.length >= 1 && x.length <= CHOICE_OPTIONS && x.every((id) => typeof id === 'string' && CARD_BY_ID.get(id)?.kind === 'dare');
 const END_REASONS: readonly EndReason[] = ['rounds', 'ended', 'empty', 'left'];
 
 export function parseView(x: unknown): ToDView | null {
   if (!isObj(x) || !isObj(x.pub)) return null;
-  if (x.priv !== null && x.priv !== undefined) return null;
+  let priv: ToDPriv = null;
+  if (x.priv !== null && x.priv !== undefined) {
+    if (!isObj(x.priv) || !validIds(x.priv.options)) return null;
+    priv = { options: [...x.priv.options] };
+  }
   const p = x.pub;
   if (!isInt(p.round, 1, 100_000)) return null;
   if (p.rounds !== 10 && p.rounds !== 20 && p.rounds !== 30 && p.rounds !== 'endless') return null;
@@ -156,7 +186,9 @@ export function parseView(x: unknown): ToDView | null {
     if (c.kind !== 'truth' && c.kind !== 'dare') return null;
     if (!isInt(c.heat, 1, p.maxHeat)) return null;
     if (!(c.secs === null || isInt(c.secs, 1, 3600))) return null;
+    if (!(c.chosenBy === undefined || c.chosenBy === 0 || c.chosenBy === 1)) return null;
     card = { id: c.id, kind: c.kind, heat: c.heat as Heat, secs: c.secs as number | null };
+    if (c.chosenBy !== undefined) card.chosenBy = c.chosenBy as 0 | 1;
   }
 
   let timer: ToDPub['timer'] = null;
@@ -171,6 +203,11 @@ export function parseView(x: unknown): ToDView | null {
   if (!isIntArray(p.skipped, 2, 0, 100_000)) return null;
   if (!Array.isArray(p.gone) || p.gone.length !== 2 || !p.gone.every((v) => typeof v === 'boolean')) return null;
   if (!(p.endReason === null || END_REASONS.includes(p.endReason as EndReason))) return null;
+  const chooser = p.chooser === undefined ? null : p.chooser;
+  if (!(chooser === null || chooser === 0 || chooser === 1)) return null;
+  if ((p.phase === 'choosing') !== (chooser !== null)) return null;
+  const options = p.options === undefined ? null : p.options;
+  if (!(options === null || validIds(options))) return null;
 
   return {
     pub: {
@@ -187,8 +224,10 @@ export function parseView(x: unknown): ToDView | null {
       skipped: [p.skipped[0]!, p.skipped[1]!],
       gone: [p.gone[0]!, p.gone[1]!],
       endReason: p.endReason as EndReason | null,
+      chooser: chooser as 0 | 1 | null,
+      options: options ? [...(options as string[])] : null,
     },
-    priv: null,
+    priv,
   };
 }
 
@@ -215,6 +254,19 @@ function drawFromDeck(
   return undefined;
 }
 
+/** Up to CHOICE_OPTIONS distinct dares for the actor, nearest the current heat first. */
+function drawOptions(s: ToDState, rng: ReturnType<typeof makeRng>): string[] {
+  const avoid = [...s.usedIds];
+  const out: string[] = [];
+  for (let i = 0; i < CHOICE_OPTIONS; i++) {
+    const d = drawFromDeck(DARES, s.settings.couple, s.actor, s.heat, avoid, rng);
+    if (!d) break;
+    out.push(d.id);
+    avoid.push(d.id);
+  }
+  return out;
+}
+
 // ---- engine -----------------------------------------------------------------------------------
 
 function clampHeat(h: number, maxHeat: Heat): Heat {
@@ -237,10 +289,12 @@ function advanceTurn(s: ToDState): ToDState {
     phase: 'pick',
     heat,
     card: null,
+    chooser: null,
+    options: [],
   };
 }
 
-export function init(_players: PlayerInfo[], rawSettings: ToDSettings, seed: number, _now: number, _mode: PlayMode = 'online'): ToDState {
+export function init(_players: PlayerInfo[], rawSettings: ToDSettings, seed: number, _now: number, mode: PlayMode = 'online'): ToDState {
   const settings = parseSettings(rawSettings);
   const heat = scheduledHeat(1, settings.rounds, settings.couple.heat, settings.ramp);
   return {
@@ -259,6 +313,9 @@ export function init(_players: PlayerInfo[], rawSettings: ToDSettings, seed: num
     skipped: [0, 0],
     gone: [false, false],
     endReason: null,
+    chooser: null,
+    options: [],
+    mode,
   };
 }
 
@@ -319,10 +376,37 @@ export function apply(s: ToDState, seat: Seat, a: ToDAction, _now: number): ToDS
       const nextHeat = clampHeat(s.heat + a.delta, maxHeat);
       if (nextHeat === s.heat) return null;
       const base = scheduledHeat(s.round, s.settings.rounds, maxHeat, s.settings.ramp);
+      const t: ToDState = { ...s, heat: nextHeat, heatOffset: nextHeat - base };
+      if (s.phase !== 'choosing') return t;
+      // Choosing with a token: deal fresh options at the new heat.
+      const rng = makeRng(s.rng);
+      const options = drawOptions(t, rng);
+      return options.length ? { ...t, rng: rng.state(), options } : t;
+    }
+
+    case 'spend': {
+      // Only the partner (not the one whose turn it is), before the actor picks, with a token to spend.
+      if (s.phase !== 'pick' || seat === s.actor || s.forfeits[seat] < 1) return null;
+      const rng = makeRng(s.rng);
+      const options = drawOptions(s, rng);
+      if (!options.length) return null;
+      const forfeits: [number, number] = [s.forfeits[0], s.forfeits[1]];
+      forfeits[seat]--;
+      return { ...s, rng: rng.state(), phase: 'choosing', chooser: seat, options, forfeits };
+    }
+
+    case 'pickFor': {
+      if (s.phase !== 'choosing' || seat !== s.chooser || !s.options.includes(a.id)) return null;
+      const drawn = CARD_BY_ID.get(a.id)!;
+      const secs = drawn.secs ? cardSecs(drawn.secs, s.settings.couple) : null;
       return {
         ...s,
-        heat: nextHeat,
-        heatOffset: nextHeat - base,
+        phase: 'card',
+        card: { id: drawn.id, kind: drawn.kind, heat: drawn.heat, secs, chosenBy: seat },
+        timerN: secs ? s.timerN + 1 : s.timerN,
+        usedIds: [...s.usedIds, drawn.id],
+        chooser: null,
+        options: [],
       };
     }
 
@@ -348,7 +432,7 @@ export function summary(p: ToDPub): ViewSummary {
     const totalDone = p.completed[0] + p.completed[1];
     const outcome: Outcome = {
       winners: live,
-      text: `${totalDone} card${totalDone === 1 ? '' : 's'} completed · Partner's choice tokens: ${p.forfeits[0]} / ${p.forfeits[1]}`,
+      text: `${totalDone} card${totalDone === 1 ? '' : 's'} completed${p.forfeits[0] + p.forfeits[1] ? ' · leftover tokens become favours to claim tonight' : ''}`,
     };
     return { toAct: [], passTo: null, status: 'Game over', scores, outcome };
   }
@@ -356,7 +440,7 @@ export function summary(p: ToDPub): ViewSummary {
   const roundText = p.rounds === 'endless' ? `Round ${p.round}` : `Round ${p.round} / ${p.rounds}`;
   const heatLabel = HEATS[p.heat].label;
   const status = `${roundText} · ${heatLabel}`;
-  const toAct = p.phase === 'pick' ? [p.actor] : live;
+  const toAct = p.phase === 'pick' ? [p.actor] : p.phase === 'choosing' && p.chooser !== null ? [p.chooser] : live;
 
   return { toAct, passTo: null, status, scores, outcome: null };
 }
