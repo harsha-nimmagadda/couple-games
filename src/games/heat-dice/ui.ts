@@ -1,12 +1,12 @@
-import { fill } from '../../couple/content';
+import { cardSecs, fill } from '../../couple/content';
 import { HEATS, type Heat } from '../../couple/setup';
 import { CardView, heatBadge, skipButton, Timer } from '../../couple/ui';
 import { avatar, bigButton, injectStyle, note, PartyScreen, revealList } from '../../party/kit';
 import { h, svgEl } from '../../ui/dom';
 import type { GameUI, Seat, UICtx } from '../types';
 import { ACTION_BY_ID, formatDiceSentence, TIME_BY_ID, WHERE_BY_ID } from './dice';
-import type { HeatDiceAction, HeatDicePriv, HeatDicePub, HeatDiceSettings, HeatDiceView } from './engine';
-import { WHEEL_BY_ID, WHEEL_SIZE, wheelText } from './wheel';
+import { parseDiceKey, type HeatDiceAction, HeatDicePriv, HeatDicePub, HeatDiceSettings, HeatDiceView } from './engine';
+import { WHEEL_BY_ID, WHEEL_SIZE, wheelSecs, wheelText } from './wheel';
 
 const DICE_ANIM_MS = 900;
 const WHEEL_ANIM_MS = 2600;
@@ -30,6 +30,15 @@ const CSS = `
 .hd .hd-token-pill {
   padding: 4px 10px; border-radius: 999px; background: rgba(245, 194, 107, .12); border: 1px solid rgba(245, 194, 107, .3);
 }
+.hd .hd-token-hint { flex-basis: 100%; text-align: center; font-weight: 600; color: var(--dim); }
+.hd .hd-options { display: grid; gap: 10px; }
+.hd .hd-option {
+  display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 16px; cursor: pointer;
+  background: var(--panel); border: 1.5px solid var(--border-soft); color: var(--text); font: inherit; font-weight: 700;
+}
+.hd .hd-option:hover, .hd .hd-option:focus-visible { border-color: var(--accent); outline: none; }
+.hd .hd-option .hd-option-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .78rem; color: var(--dim); }
+.hd .hd-favours { text-align: center; font-weight: 800; color: var(--gold); margin-top: 10px; }
 
 /* ---- Three chunky dice ---- */
 .hd .hd-dice-tray {
@@ -273,6 +282,7 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
           ? h('span', { class: 'hd-token-pill', text: `🎟️ ${ctx.players[s]?.name ?? `Partner ${s + 1}`}: ${pub.forfeits[s]} Partner's choice` })
           : null,
       ),
+      h('span', { class: 'hd-token-hint', text: "Spend one on your partner's turn to pick their card" }),
     );
   }
 
@@ -297,6 +307,39 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
       { class: 'hd-heat-bar' },
       h('div', { class: 'hd-heat-info' }, h('span', { text: 'Current heat:' }), heatBadge(pub.heat)),
       h('div', { class: 'hd-heat-btns' }, down, up),
+    );
+  }
+
+  function chosenText(by: 0 | 1 | undefined): string {
+    return by === undefined ? '' : ` · 🎟️ Chosen by ${ctx.players[by]?.name ?? ctx.settings.couple.partners[by].name}`;
+  }
+
+  function optionButton(pub: HeatDicePub, id: string, chooser: Seat): HTMLElement {
+    const couple = ctx.settings.couple;
+    let heat: Heat = pub.heat;
+    let secs: number | null = null;
+    let text = id;
+    const k = parseDiceKey(id);
+    if (pub.mode === 'dice' && k) {
+      const act = ACTION_BY_ID.get(k.a)!;
+      const wh = WHERE_BY_ID.get(k.w)!;
+      const tm = TIME_BY_ID.get(k.t)!;
+      heat = Math.max(act.heat, wh.heat, tm.heat) as Heat;
+      secs = cardSecs(tm.secs, couple);
+      text = formatDiceSentence(act, wh, tm, couple, pub.actor);
+    } else {
+      const card = WHEEL_BY_ID.get(id);
+      if (card) {
+        heat = card.heat;
+        secs = wheelSecs(card, couple);
+        text = fill(wheelText(card, couple), couple, pub.actor);
+      }
+    }
+    return h(
+      'button',
+      { class: 'hd-option', attrs: { type: 'button' }, on: { click: () => (ctx.sound('flip'), actAs({ t: 'pickFor', id }, chooser)) } },
+      h('span', { class: 'hd-option-meta' }, heatBadge(heat), secs ? h('span', { text: `${secs}s` }) : null),
+      h('span', { text }),
     );
   }
 
@@ -327,7 +370,7 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
       heat: d.heat,
       label: `Heat Dice · ${actorName}`,
       text: animating ? 'Rolling the dice…' : sentence,
-      sub: animating ? undefined : `${d.secs}-second turn`,
+      sub: animating ? undefined : `${d.secs}-second turn${chosenText(d.chosenBy)}`,
     });
   }
 
@@ -348,7 +391,7 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
       heat: pick.heat,
       label: animating ? `Spinning · ${actorName}` : `${title} · ${actorName}`,
       text: animating ? 'Spinning the wheel…' : text,
-      sub: !animating && pick.secs ? `${pick.secs}-second round` : undefined,
+      sub: animating ? undefined : `${pick.secs ? `${pick.secs}-second round` : ''}${chosenText(pick.chosenBy)}`.replace(/^ · /, '') || undefined,
     });
   }
 
@@ -375,11 +418,15 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
           h('div', { class: 'pk-prompt-sub', text: `${pub.completed[0] + pub.completed[1]} turns completed` }),
         ),
       );
+      const favours = ([0, 1] as const)
+        .filter((q) => pub.forfeits[q] > 0)
+        .map((q) => h('p', { class: 'hd-favours', text: `🎟️ ${ctx.players[q]?.name ?? `Partner ${q + 1}`} can claim ${pub.forfeits[q]} favour${pub.forfeits[q] === 1 ? '' : 's'} tonight` }));
       scr.setBody(
         revealList(ctx.players, [
           { label: `${ctx.players[0]?.name ?? 'Partner 1'}`, value: `${pub.completed[0]} done · ${pub.forfeits[0]} 🎟️`, seat: 0 },
           { label: `${ctx.players[1]?.name ?? 'Partner 2'}`, value: `${pub.completed[1]} done · ${pub.forfeits[1]} 🎟️`, seat: 1 },
         ]),
+        ...favours,
       );
       scr.setFooter();
       return;
@@ -397,7 +444,9 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
             ? pub.mode === 'dice'
               ? 'Ready to roll'
               : 'Ready to spin'
-            : couple.apart
+            : pub.phase === 'choosing'
+              ? `${partnerName} is choosing`
+              : couple.apart
               ? 'Your remote turn'
               : `With ${partnerName}`,
       }),
@@ -455,6 +504,27 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
       } else {
         scr.setFooter(endBtn);
       }
+      return;
+    }
+
+    if (pub.phase === 'choosing') {
+      clearAnimTimer();
+      timer.sync(null, 0);
+      scr.setHeader(roundText, "Partner's choice");
+      scr.setPrompt(turnBanner);
+      const chooser: Seat = pub.chooser ?? partnerSeat;
+      const options = pub.options ?? view.priv?.options ?? null;
+      if (ctx.localSeats.includes(chooser) && options) {
+        const chooserName = ctx.players[chooser]?.name ?? couple.partners[chooser].name;
+        scr.setBody(
+          note(`🎟️ ${chooserName}, pick what ${actorName} has to do:`),
+          h('div', { class: 'hd-options' }, ...options.map((id) => optionButton(pub, id, chooser))),
+          heatControlBar(pub),
+        );
+      } else {
+        scr.setBody(note(`🎟️ ${partnerName} spent a Partner's choice token and is picking your card…`, { pulse: true }), heatControlBar(pub), tokenStrip(pub));
+      }
+      scr.setFooter();
       return;
     }
 
@@ -519,12 +589,23 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
     const canSkip = ctx.localSeats.includes(pub.actor);
     const doneSeat = ctx.mode === 'pass' ? partnerSeat : (lastViewer ?? anyLocalSeat());
 
+    const chosen = (pub.dice ?? pub.wheelPick)?.chosenBy !== undefined;
+    const spendBtn =
+      !chosen && ctx.localSeats.includes(partnerSeat) && pub.forfeits[partnerSeat] > 0
+        ? bigButton(
+            `🎟️ ${ctx.mode === 'pass' ? `${partnerName}: use` : 'Use'} Partner's choice (${pub.forfeits[partnerSeat]} left)`,
+            () => (ctx.sound('shuffle'), actAs({ t: 'spend' }, partnerSeat)),
+            { variant: 'ghost' },
+          )
+        : null;
+
     scr.setFooter(
+      spendBtn,
       bigButton('Done', () => (ctx.sound('claim'), actAs({ t: 'done' }, doneSeat)), { variant: 'good' }),
       canSkip
         ? skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, pub.actor)), {
             label: 'Skip',
-            sub: `Gives ${partnerName} a "Partner's choice" token`,
+            sub: chosen ? `${partnerName} gets the token back` : `Gives ${partnerName} a "Partner's choice" token`,
           })
         : null,
     );

@@ -2,8 +2,9 @@ import { DEFAULT_COUPLE, HEATS, parseCouple, type CoupleSetup, type Heat } from 
 import { makeRng } from '../rng';
 import type { GameEngine, Outcome, PartyView, PlayerInfo, PlayMode, Seat, ViewSummary } from '../types';
 import { bool, isInt, isIntArray, isObj, isStr, pick } from '../util';
-import { ACTION_BY_ID, rollDice, TIME_BY_ID, WHERE_BY_ID } from './dice';
-import { buildWheelWedges, WHEEL_BY_ID, WHEEL_SIZE, wheelSecs } from './wheel';
+import { eligible, pickCard } from '../../couple/content';
+import { ACTION_BY_ID, isValidCombo, rollDice, TIME_BY_ID, WHERE_BY_ID } from './dice';
+import { buildWheelWedges, WHEEL_BY_ID, WHEEL_CARDS, WHEEL_SIZE, wheelSecs } from './wheel';
 import { cardSecs } from '../../couple/content';
 
 // ---- settings ---------------------------------------------------------------------------------
@@ -47,7 +48,10 @@ export function scheduledHeat(round: number, rounds: RoundsOpt, maxHeat: Heat, r
 
 // ---- state & actions --------------------------------------------------------------------------
 
-export type Phase = 'ready' | 'result' | 'over';
+/** 'choosing' = the partner spent a Partner's choice token and is picking the actor's card from 3 options. */
+export type Phase = 'ready' | 'result' | 'choosing' | 'over';
+/** How many alternatives a Partner's choice token offers. */
+export const CHOICE_OPTIONS = 3;
 export type EndReason = 'rounds' | 'ended' | 'empty' | 'left';
 
 export interface DiceRollView {
@@ -56,6 +60,8 @@ export interface DiceRollView {
   timeId: string;
   heat: Heat;
   secs: number;
+  /** Set when the partner picked this roll with a Partner's choice token. */
+  chosenBy?: 0 | 1;
 }
 
 export interface WheelPickView {
@@ -63,6 +69,7 @@ export interface WheelPickView {
   id: string;
   heat: Heat;
   secs: number | null;
+  chosenBy?: 0 | 1;
 }
 
 export interface HeatDiceState {
@@ -85,6 +92,10 @@ export interface HeatDiceState {
   skipped: [number, number];
   gone: [boolean, boolean];
   endReason: EndReason | null;
+  mode: PlayMode;
+  chooser: 0 | 1 | null;
+  /** Dice: `action|where|time` ids; wheel: wheel card ids. Public only on one shared phone. */
+  options: string[];
 }
 
 export type HeatDiceAction =
@@ -92,7 +103,19 @@ export type HeatDiceAction =
   | { t: 'done' }
   | { t: 'skip' }
   | { t: 'heat'; delta: 1 | -1 }
+  | { t: 'spend' }
+  /** The token spender picks one of the offered options (dice: `action|where|time`, wheel: card id). */
+  | { t: 'pickFor'; id: string }
   | { t: 'end' };
+
+/** `action|where|time` for a dice option. */
+export const diceKey = (a: string, w: string, t: string): string => `${a}|${w}|${t}`;
+export function parseDiceKey(id: string): { a: string; w: string; t: string } | null {
+  const [a, w, t, ...rest] = id.split('|');
+  if (!a || !w || !t || rest.length) return null;
+  return ACTION_BY_ID.has(a) && WHERE_BY_ID.has(w) && TIME_BY_ID.has(t) ? { a, w, t } : null;
+}
+const validOptionId = (id: string): boolean => WHEEL_BY_ID.has(id) || parseDiceKey(id) !== null;
 
 export function parseAction(x: unknown): HeatDiceAction | null {
   if (!isObj(x) || typeof x.t !== 'string') return null;
@@ -101,7 +124,10 @@ export function parseAction(x: unknown): HeatDiceAction | null {
     case 'done':
     case 'skip':
     case 'end':
+    case 'spend':
       return { t: x.t };
+    case 'pickFor':
+      return isStr(x.id, 200) && validOptionId(x.id) ? { t: 'pickFor', id: x.id } : null;
     case 'heat':
       return x.delta === 1 || x.delta === -1 ? { t: 'heat', delta: x.delta } : null;
     default:
@@ -129,9 +155,12 @@ export interface HeatDicePub {
   skipped: [number, number];
   gone: [boolean, boolean];
   endReason: EndReason | null;
+  chooser: 0 | 1 | null;
+  /** Only filled on one shared phone; online the options are in the chooser's private view. */
+  options: string[] | null;
 }
 
-export type HeatDicePriv = null;
+export type HeatDicePriv = { options: string[] } | null;
 export type HeatDiceView = PartyView<HeatDicePub, HeatDicePriv>;
 
 export function publicView(s: HeatDiceState): HeatDicePub {
@@ -154,19 +183,21 @@ export function publicView(s: HeatDiceState): HeatDicePub {
     skipped: [s.skipped[0], s.skipped[1]],
     gone: [s.gone[0], s.gone[1]],
     endReason: s.endReason,
+    chooser: s.phase === 'choosing' ? s.chooser : null,
+    options: s.phase === 'choosing' && s.mode === 'pass' ? [...s.options] : null,
   };
 }
 
-export function privateView(): HeatDicePriv {
+export function privateView(s: HeatDiceState, seat: Seat): HeatDicePriv {
+  if (s.phase === 'choosing' && s.mode !== 'pass' && seat === s.chooser) return { options: [...s.options] };
   return null;
 }
 
-const PHASES: readonly Phase[] = ['ready', 'result', 'over'];
+const PHASES: readonly Phase[] = ['ready', 'result', 'choosing', 'over'];
 const END_REASONS: readonly EndReason[] = ['rounds', 'ended', 'empty', 'left'];
 
 export function parseView(x: unknown): HeatDiceView | null {
   if (!isObj(x) || !isObj(x.pub)) return null;
-  if (x.priv !== null && x.priv !== undefined) return null;
   const p = x.pub;
   if (!isInt(p.round, 1, 100_000)) return null;
   if (p.rounds !== 10 && p.rounds !== 20 && p.rounds !== 'endless') return null;
@@ -192,7 +223,9 @@ export function parseView(x: unknown): HeatDiceView | null {
     ) {
       return null;
     }
+    if (!(d.chosenBy === undefined || d.chosenBy === 0 || d.chosenBy === 1)) return null;
     dice = { actionId: d.actionId, whereId: d.whereId, timeId: d.timeId, heat: d.heat as Heat, secs: d.secs };
+    if (d.chosenBy !== undefined) dice.chosenBy = d.chosenBy as 0 | 1;
   }
 
   let wheelWedges: string[] | null = null;
@@ -221,12 +254,14 @@ export function parseView(x: unknown): HeatDiceView | null {
       return null;
     }
     if (!wheelWedges || wheelWedges[w.index] !== w.id) return null;
+    if (!(w.chosenBy === undefined || w.chosenBy === 0 || w.chosenBy === 1)) return null;
     wheelPick = { index: w.index, id: w.id, heat: w.heat as Heat, secs: w.secs as number | null };
+    if (w.chosenBy !== undefined) wheelPick.chosenBy = w.chosenBy as 0 | 1;
   }
 
   if (p.mode === 'dice' && (wheelWedges !== null || wheelPick !== null)) return null;
   if (p.mode === 'wheel' && dice !== null) return null;
-  if (p.phase === 'result') {
+  if (p.phase === 'result' || p.phase === 'choosing') {
     if (p.mode === 'dice' && !dice) return null;
     if (p.mode === 'wheel' && (!wheelWedges || !wheelPick)) return null;
   }
@@ -243,6 +278,28 @@ export function parseView(x: unknown): HeatDiceView | null {
   if (!isIntArray(p.skipped, 2, 0, 100_000)) return null;
   if (!Array.isArray(p.gone) || p.gone.length !== 2 || !p.gone.every((v) => typeof v === 'boolean')) return null;
   if (!(p.endReason === null || END_REASONS.includes(p.endReason as EndReason))) return null;
+
+  let chooser: 0 | 1 | null = null;
+  let options: string[] | null = null;
+  const validOpts = (v: unknown): v is string[] =>
+    Array.isArray(v) &&
+    v.length >= 1 &&
+    v.length <= CHOICE_OPTIONS &&
+    v.every((id) => isStr(id, 200) && (p.mode === 'dice' ? parseDiceKey(id) !== null : WHEEL_BY_ID.has(id)));
+  if (p.chooser !== null && p.chooser !== 0 && p.chooser !== 1) return null;
+  if (p.phase === 'choosing') {
+    if (p.chooser === null || p.chooser === p.actor) return null;
+    chooser = p.chooser;
+  } else if (p.chooser !== null) return null;
+  if (p.options !== null) {
+    if (p.phase !== 'choosing' || !validOpts(p.options)) return null;
+    options = [...p.options];
+  }
+  let priv: HeatDicePriv = null;
+  if (x.priv !== null && x.priv !== undefined) {
+    if (!isObj(x.priv) || p.phase !== 'choosing' || options !== null || !validOpts(x.priv.options)) return null;
+    priv = { options: [...x.priv.options] };
+  }
 
   return {
     pub: {
@@ -263,8 +320,10 @@ export function parseView(x: unknown): HeatDiceView | null {
       skipped: [p.skipped[0]!, p.skipped[1]!],
       gone: [p.gone[0]!, p.gone[1]!],
       endReason: p.endReason as EndReason | null,
+      chooser,
+      options,
     },
-    priv: null,
+    priv,
   };
 }
 
@@ -292,6 +351,7 @@ function advanceTurn(s: HeatDiceState): HeatDiceState {
     return { ...s, phase: 'over', dice: null, wheelWedges: null, wheelPick: null, endReason: 'rounds' };
   }
   const nextRound = s.round + 1;
+  s = { ...s, chooser: null, options: [] };
   const nextActor: 0 | 1 = s.actor === 0 ? 1 : 0;
   const maxHeat = s.settings.couple.heat;
   const base = scheduledHeat(nextRound, s.settings.rounds, maxHeat, s.settings.ramp);
@@ -327,9 +387,39 @@ function advanceTurn(s: HeatDiceState): HeatDiceState {
   };
 }
 
+/** Up to CHOICE_OPTIONS alternatives for the actor's current card, drawn with the usual filters at the current heat. */
+function dealOptions(s: HeatDiceState, rng: ReturnType<typeof makeRng>): string[] {
+  const couple = s.settings.couple;
+  const out: string[] = [];
+  if (s.settings.mode === 'dice') {
+    const cur = s.dice;
+    const seen = new Set<string>(cur ? [`${cur.actionId}|${cur.whereId}`] : []);
+    const recent = [...s.recentCombos];
+    for (let i = 0; i < 40 && out.length < CHOICE_OPTIONS; i++) {
+      const res = rollDice(rng, couple, s.actor, s.heat, [...recent, ...seen]);
+      if (!res || !isValidCombo(res.action, res.where, res.time, couple, s.actor)) continue;
+      const pair = `${res.action.id}|${res.where.id}`;
+      if (seen.has(pair)) continue;
+      seen.add(pair);
+      out.push(diceKey(res.action.id, res.where.id, res.time.id));
+    }
+    return out;
+  }
+  const avoid = new Set<string>(s.usedWheelIds);
+  if (s.wheelPick) avoid.add(s.wheelPick.id);
+  const pool = eligible(WHEEL_CARDS, couple, s.actor, { heat: s.heat });
+  for (let i = 0; i < CHOICE_OPTIONS; i++) {
+    const c = pickCard(rng, pool, avoid, { couple, actor: s.actor });
+    if (!c) break;
+    avoid.add(c.id);
+    out.push(c.id);
+  }
+  return out;
+}
+
 // ---- engine -----------------------------------------------------------------------------------
 
-export function init(_players: PlayerInfo[], rawSettings: HeatDiceSettings, seed: number, _now: number, _mode: PlayMode = 'online'): HeatDiceState {
+export function init(_players: PlayerInfo[], rawSettings: HeatDiceSettings, seed: number, _now: number, mode: PlayMode = 'online'): HeatDiceState {
   const settings = parseSettings(rawSettings);
   const heat = scheduledHeat(1, settings.rounds, settings.couple.heat, settings.ramp);
   let rng = seed >>> 0;
@@ -367,6 +457,9 @@ export function init(_players: PlayerInfo[], rawSettings: HeatDiceSettings, seed
     skipped: [0, 0],
     gone: [false, false],
     endReason,
+    mode,
+    chooser: null,
+    options: [],
   };
 }
 
@@ -456,12 +549,61 @@ export function apply(s: HeatDiceState, seat: Seat, a: HeatDiceAction, _now: num
         rng = built.rng;
         if (built.wedges) wheelWedges = built.wedges;
       }
+      const t: HeatDiceState = { ...s, rng, heat: nextHeat, heatOffset: nextHeat - base, wheelWedges };
+      if (s.phase !== 'choosing') return t;
+      // Choosing with a token: deal fresh options at the new heat.
+      const r2 = makeRng(t.rng);
+      const options = dealOptions(t, r2);
+      return options.length ? { ...t, rng: r2.state(), options } : t;
+    }
+
+    case 'spend': {
+      // Only the partner, while the actor's rolled card is showing and unspent, with a token to spend.
+      if (s.phase !== 'result' || seat === s.actor || s.forfeits[seat] < 1) return null;
+      if ((s.dice ?? s.wheelPick)?.chosenBy !== undefined) return null;
+      const rng = makeRng(s.rng);
+      const options = dealOptions(s, rng);
+      if (!options.length) return null;
+      const forfeits: [number, number] = [s.forfeits[0], s.forfeits[1]];
+      forfeits[seat]--;
+      return { ...s, rng: rng.state(), phase: 'choosing', chooser: seat, options, forfeits };
+    }
+
+    case 'pickFor': {
+      if (s.phase !== 'choosing' || seat !== s.chooser || !s.options.includes(a.id)) return null;
+      const couple = s.settings.couple;
+      const base = { ...s, phase: 'result' as const, chooser: null, options: [] as string[] };
+      if (s.settings.mode === 'dice') {
+        const k = parseDiceKey(a.id)!;
+        const act = ACTION_BY_ID.get(k.a)!;
+        const wh = WHERE_BY_ID.get(k.w)!;
+        const tm = TIME_BY_ID.get(k.t)!;
+        const comboKey = `${act.id}|${wh.id}`;
+        return {
+          ...base,
+          dice: {
+            actionId: act.id,
+            whereId: wh.id,
+            timeId: tm.id,
+            heat: Math.max(act.heat, wh.heat, tm.heat) as Heat,
+            secs: cardSecs(tm.secs, couple),
+            chosenBy: seat,
+          },
+          timerN: s.timerN + 1,
+          recentCombos: [...s.recentCombos.slice(-7), comboKey],
+        };
+      }
+      const card = WHEEL_BY_ID.get(a.id)!;
+      const old = s.wheelPick!;
+      const secs = wheelSecs(card, couple);
+      const wedges = [...(s.wheelWedges ?? [])];
+      wedges[old.index] = card.id;
       return {
-        ...s,
-        rng,
-        heat: nextHeat,
-        heatOffset: nextHeat - base,
-        wheelWedges,
+        ...base,
+        wheelWedges: wedges,
+        wheelPick: { index: old.index, id: card.id, heat: card.heat, secs, chosenBy: seat },
+        timerN: secs ? s.timerN + 1 : s.timerN,
+        usedWheelIds: [...s.usedWheelIds.slice(-35), card.id],
       };
     }
 
@@ -487,7 +629,7 @@ export function summary(p: HeatDicePub): ViewSummary {
     const totalDone = p.completed[0] + p.completed[1];
     const outcome: Outcome = {
       winners: live,
-      text: `${totalDone} turn${totalDone === 1 ? '' : 's'} completed · Partner's choice tokens: ${p.forfeits[0]} / ${p.forfeits[1]}`,
+      text: `${totalDone} turn${totalDone === 1 ? '' : 's'} completed · Partner's choice tokens: ${p.forfeits[0]} / ${p.forfeits[1]}${p.forfeits[0] + p.forfeits[1] ? ' · leftover tokens become favours to claim tonight' : ''}`,
     };
     return { toAct: [], passTo: null, status: 'Game over', scores, outcome };
   }
@@ -495,7 +637,7 @@ export function summary(p: HeatDicePub): ViewSummary {
   const roundText = p.rounds === 'endless' ? `Round ${p.round}` : `Round ${p.round} / ${p.rounds}`;
   const heatLabel = HEATS[p.heat].label;
   const status = `${roundText} · ${heatLabel}`;
-  const toAct = p.phase === 'ready' ? [p.actor] : live;
+  const toAct = p.phase === 'ready' ? [p.actor] : p.phase === 'choosing' && p.chooser !== null ? [p.chooser] : live;
 
   return { toAct, passTo: null, status, scores, outcome: null };
 }

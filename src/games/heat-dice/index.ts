@@ -40,6 +40,8 @@ const game: GameDef<HeatDiceState, HeatDiceAction, HeatDicePub, HeatDicePriv, He
     'Switch to Wheel mode in settings to spin a 12-wedge wheel of wild challenges.',
     'Heat ramps gently toward your max heat, or use Turn up / Cool down anytime.',
     'Skipping is always okay: your partner simply earns a "Partner\'s choice" token.',
+    'On your partner\'s turn, once their roll or spin shows, spend one token to pick their card from 3 alternatives (once, before they tap Done or Skip).',
+    'If they skip a card you chose, you get the token back. Leftover tokens become favours to claim tonight.',
   ],
   minPlayers: 2,
   maxPlayers: 2,
