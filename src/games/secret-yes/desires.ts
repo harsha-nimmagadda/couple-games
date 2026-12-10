@@ -1,4 +1,4 @@
-import type { Card } from '../../couple/content';
+import type { Card, Need } from '../../couple/content';
 import { isDirTag, type DirTag, type Heat } from '../../couple/setup';
 import type { Dir } from '../../couple/content';
 
@@ -71,6 +71,22 @@ const sym = (id: string, category: DesireCategory, heat: Heat, text: string, ext
   ...withDir(extra.tags, extra.dir, 'mutual'),
 });
 
+/** The receive half of a pair is answered from the other seat, so a's needs / access become b's and vice versa. */
+function mirrorAccess(needs: Card['needs'], forAccess: Card['forAccess']): Pick<Card, 'needs' | 'forAccess'> {
+  const out: Pick<Card, 'needs' | 'forAccess'> = {};
+  if (needs) {
+    out.needs = {};
+    if (needs.a) out.needs.b = needs.a;
+    if (needs.b) out.needs.a = needs.b;
+  }
+  if (forAccess) {
+    out.forAccess = {};
+    if (forAccess.a) out.forAccess.b = forAccess.a;
+    if (forAccess.b) out.forAccess.a = forAccess.b;
+  }
+  return out;
+}
+
 const pair = (
   pairId: string,
   category: DesireCategory,
@@ -86,6 +102,7 @@ const pair = (
   const recvDir: Pick<DesireItem, 'dir'> = giveDir.dir
     ? { dir: Object.fromEntries(Object.entries(giveDir.dir).map(([k, v]) => [k, flip(v)])) as Partial<Record<DirTag, Dir>> }
     : {};
+  const recvAccess = mirrorAccess(rest.needs, rest.forAccess);
   return [
     {
       id: `${pairId}g`,
@@ -109,6 +126,7 @@ const pair = (
       matchText,
       ...(recvBody ? { body: recvBody } : {}),
       ...rest,
+      ...recvAccess,
       ...recvDir,
     },
   ];
@@ -1105,7 +1123,98 @@ const KINKY_MORE: DesireItem[] = [
     '{a} narrating self-touch to {b} on video', { tags: ['dirty-talk', 'nudity', 'climax'], where: 'apart' }),
 ];
 
-export const DESIRES: readonly DesireItem[] = [
+// ============================================================================
+// PHYSICAL NEEDS (keyed by item id, or by pairId for give/receive pairs; written from the giver's point of view and
+// mirrored onto the receive half). For symmetric items both partners are checked, so `a` alone covers both.
+// ============================================================================
+type NeedSpec = { a?: Need[]; b?: Need[] };
+const NEEDS_TABLE: Record<string, NeedSpec> = {
+  r01: { a: ['move'] },
+  r09: { a: ['stand'] },
+  r16: { a: ['move'] },
+  r19: { a: ['stand'] },
+  r24: { a: ['move'] },
+  r29: { a: ['stand'] },
+  s01: { a: ['hands', 'long'] },
+  s06: { a: ['stand', 'hands'], b: ['stand'] },
+  s07: { a: ['hands'], b: ['feel-lower'] },
+  s08: { a: ['hands'] },
+  s20: { a: ['hands'] },
+  f02: { a: ['feel-lower'] },
+  f04: { a: ['hands'] },
+  f05: { a: ['stand'] },
+  f06: { a: ['hands', 'feel-lower'] },
+  f07: { a: ['hands', 'feel-lower'] },
+  f08: { a: ['hands'], b: ['feel-lower'] },
+  f09: { a: ['hands'], b: ['feel-lower'] },
+  f11: { a: ['hands'], b: ['feel-lower'] },
+  f12: { a: ['hands'], b: ['feel-lower'] },
+  f19: { a: ['hands'] },
+  f21: { a: ['hands'] },
+  f22: { a: ['feel-lower'] },
+  o01: { b: ['feel-lower'] },
+  o02: { b: ['feel-lower'] },
+  o03: { b: ['feel-lower'] },
+  o04: { a: ['long'], b: ['feel-lower'] },
+  o05: { b: ['feel-lower'] },
+  o06: { b: ['feel-lower'] },
+  o07: { b: ['feel-lower'] },
+  o08: { a: ['kneel'], b: ['feel-lower'] },
+  o09: { a: ['feel-lower'] },
+  o17: { a: ['kneel', 'stand'], b: ['stand', 'feel-lower'] },
+  o18: { a: ['long', 'feel-lower'] },
+  o19: { a: ['hands'], b: ['feel-lower'] },
+  p01: { a: ['penetration'] },
+  p02: { a: ['straddle', 'penetration'] },
+  p03: { a: ['kneel', 'penetration'] },
+  p04: { a: ['penetration'] },
+  p05: { a: ['stand', 'penetration'] },
+  p06: { a: ['penetration', 'feel-lower'] },
+  p07: { a: ['feel-lower'] },
+  p08: { a: ['straddle', 'penetration'] },
+  p09: { a: ['stand', 'penetration'] },
+  p13: { a: ['straddle', 'penetration'], b: ['penetration'] },
+  p14: { a: ['straddle', 'penetration', 'long'] },
+  p18: { a: ['straddle'] },
+  p19: { a: ['straddle'] },
+  p20: { a: ['straddle'] },
+  p21: { a: ['stand'] },
+  t02: { a: ['hands'] },
+  t03: { a: ['feel-lower'] },
+  t04: { a: ['penetration'] },
+  t08: { a: ['penetration'] },
+  t12: { a: ['hands'] },
+  w02: { a: ['hands'] },
+  w04: { a: ['hands'] },
+  rp02: { a: ['hands'] },
+  rp05: { a: ['hands'] },
+  l02: { a: ['stand'] },
+  l03: { a: ['stand'] },
+  l06: { a: ['move'] },
+  l20: { a: ['move'] },
+  k02: { a: ['hands'] },
+  k04: { a: ['hands', 'penetration'], b: ['penetration'] },
+  k05: { a: ['hands'], b: ['feel-lower'] },
+  k06: { a: ['penetration'] },
+  k08: { a: ['feel-lower'] },
+  k09: { a: ['long'] },
+  k10: { a: ['feel-lower'] },
+  k11: { a: ['hands'] },
+  k18: { a: ['move'] },
+  t25: { a: ['hands'] },
+  t26: { a: ['hands'] },
+};
+
+function applyNeeds(items: DesireItem[]): DesireItem[] {
+  return items.map((d) => {
+    const spec = NEEDS_TABLE[d.pairId ?? d.id];
+    if (!spec || d.needs) return d;
+    const needs = d.role === 'receive' ? mirrorAccess(spec, undefined).needs : spec;
+    return { ...d, needs };
+  });
+}
+
+export const DESIRES: readonly DesireItem[] = applyNeeds([
   ...ROMANCE,
   ...ROMANCE_MORE,
   ...SENSUAL,
@@ -1128,7 +1237,7 @@ export const DESIRES: readonly DesireItem[] = [
   ...TALK_MORE,
   ...KINKY,
   ...KINKY_MORE,
-];
+]);
 
 export const DESIRE_BY_ID: ReadonlyMap<string, DesireItem> = new Map(DESIRES.map((d) => [d.id, d]));
 
