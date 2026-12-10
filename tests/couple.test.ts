@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_COUPLE,
   accessWeight,
+  hasAccess,
+  touchedZones,
   cardSecs,
   eligible,
   fill,
@@ -276,7 +278,7 @@ describe('physical access', () => {
   });
   it('weights lower-body cards down for reduced sensation, and caps timers for low stamina', () => {
     const c = mk([], ['sensation']);
-    expect(accessWeight({ needs: { b: ['feel-lower'] } }, c, 0)).toBe(0.25);
+    expect(accessWeight({ needs: { b: ['feel-lower'] } }, c, 0)).toBeCloseTo(0.3);
     expect(accessWeight({ needs: { a: ['feel-lower'] } }, c, 0)).toBe(1);
     expect(cardSecs(90, mk(['stamina']))).toBe(45);
     expect(cardSecs(30, mk(['stamina']))).toBe(20);
@@ -284,5 +286,45 @@ describe('physical access', () => {
   });
   it('parses access flags and drops junk', () => {
     expect(parseCouple({ partners: [{ name: 'A', access: ['mobility', 'x', 'mobility', 'hands'] }] }).partners[0].access).toEqual(['mobility', 'hands']);
+  });
+});
+
+describe('body map', () => {
+  const couple = (feel1: Record<string, string>) =>
+    parseCouple({ heat: 4, partners: [{ name: 'Sam', body: 'penis', feel: {} }, { name: 'Alex', body: 'penis', feel: feel1 }] });
+  const cards: Card[] = [
+    { id: 'hand', heat: 4, text: 'Stroke {b:their} {b:genitals} slowly for 60 seconds.' },
+    { id: 'tagged', heat: 4, text: 'Pleasure {b} however {b:they} like.', needs: { b: ['feel-lower'] } },
+    { id: 'thigh', heat: 3, text: 'Kiss {b:their} inner thighs.' },
+    { id: 'feet', heat: 1, text: 'Massage {b}’s feet.' },
+    { id: 'neck', heat: 2, text: 'Kiss {b:their} neck and ears.' },
+    { id: 'own', heat: 4, text: 'Touch your own {a:genitals} while {b} watches.' },
+    { id: 'between', heat: 4, text: 'Slide a hand between {b:their} legs.' },
+  ];
+  const ids = (c: CoupleSetup, actor: 0 | 1 = 0) => eligible(cards, c, actor).map((x) => x.id);
+  it('works out which areas a card touches, per role', () => {
+    expect([...touchedZones(cards[0]!).b]).toEqual(['genitals']);
+    expect([...touchedZones(cards[2]!).b]).toEqual(['thighs']);
+    expect([...touchedZones(cards[3]!).b]).toEqual(['feet']);
+    expect([...touchedZones(cards[5]!).a]).toEqual(['genitals']);
+    expect([...touchedZones(cards[6]!).b]).toEqual(['genitals']);
+  });
+  it('hides cards centred on an area with no feeling, for that partner only', () => {
+    const c = couple({ genitals: 'none', feet: 'none' });
+    expect(ids(c, 0)).toEqual(['thigh', 'neck', 'own']); // Sam acts on Alex: no genital or feet cards for Alex
+    expect(ids(c, 1)).toEqual(['hand', 'tagged', 'thigh', 'feet', 'neck', 'between']); // Alex acts on Sam: all fine, but not Alex's own genitals
+  });
+  it('reduced feeling only lowers the odds', () => {
+    const c = couple({ genitals: 'reduced' });
+    expect(ids(c, 0)).toHaveLength(7);
+    expect(accessWeight(cards[0]!, c, 0)).toBeCloseTo(0.3);
+    expect(accessWeight(cards[4]!, c, 0)).toBe(1);
+  });
+  it('migrates the old switch and counts the map as sensation', () => {
+    const p = parseCouple({ partners: [{ name: 'A', access: ['sensation', 'hands'] }] }).partners[0];
+    expect(p.access).toEqual(['hands']);
+    expect(p.feel).toEqual({ genitals: 'reduced', bum: 'reduced', thighs: 'reduced', legs: 'reduced', feet: 'reduced' });
+    expect(hasAccess(p, 'sensation')).toBe(true);
+    expect(parseCouple({ partners: [{ name: 'A', feel: { chest: 'none', nose: 'none', legs: 'meh' } }] }).partners[0].feel).toEqual({ chest: 'none' });
   });
 });

@@ -1,5 +1,5 @@
 import type { Rng } from '../games/types';
-import { canGive, canReceive, hasAccess, isDirTag, prefOf, type AccessFlag, type Body, type CoupleSetup, type DirTag, type Heat, type LimitTag, type Partner, type Pronoun, type PropTag, type Words } from './setup';
+import { canGive, canReceive, feelOf, hasAccess, isDirTag, prefOf, type AccessFlag, type Zone, type Body, type CoupleSetup, type DirTag, type Heat, type LimitTag, type Partner, type Pronoun, type PropTag, type Words } from './setup';
 
 export interface Card {
   id: string;
@@ -43,22 +43,73 @@ function roleCan(p: Partner, needs: readonly Need[] | undefined, other: Partner)
   return true;
 }
 
+/** Anything with optional text, needs and access marks (cards, dice faces, desires). */
+export type AccessItem = Pick<Card, 'needs' | 'forAccess'> & { text?: string; steps?: readonly string[]; touch?: { a?: Zone[]; b?: Zone[] } };
+
+const ZONE_WORDS: [RegExp, Zone][] = [
+  [/^(lips?|mouth|face|cheek|jaw|chin|eyelids?|forehead|nose)$/, 'face'],
+  [/^(neck|ears?|earlobes?|nape|throat|collarbones?)$/, 'neck'],
+  [/^(chest|nipples?|breasts?|tits|pecs)$/, 'chest'],
+  [/^(arms?|wrists?|shoulders?|elbows?|forearms?)$/, 'arms'],
+  [/^(hands?|fingers?|fingertips|palms?)$/, 'hands'],
+  [/^(stomach|belly|navel|abs|waist|tummy)$/, 'belly'],
+  [/^(back|spine|shoulder-blades)$/, 'back'],
+  [/^(bum|butt|ass|backside|buttocks)$/, 'bum'],
+  [/^(thighs?|hips?|hipbones?|groin)$/, 'thighs'],
+  [/^(legs?|knees?|calves|calf|ankles?|shins?)$/, 'legs'],
+  [/^(feet|foot|toes|soles|arches)$/, 'feet'],
+];
+const TOUCH_CACHE = new WeakMap<object, { a: Set<Zone>; b: Set<Zone> }>();
+
+/**
+ * Body areas where each role is touched or pleasured by this item: explicit `touch`, 'feel-lower' needs (genitals),
+ * anatomy tokens ({b:genitals}, {b:clit}, {b:chest}) and body-part words right after "{b:their}" / "{b}'s".
+ */
+export function touchedZones(c: AccessItem): { a: Set<Zone>; b: Set<Zone> } {
+  const hit = TOUCH_CACHE.get(c);
+  if (hit) return hit;
+  const out = { a: new Set<Zone>(c.touch?.a ?? []), b: new Set<Zone>(c.touch?.b ?? []) };
+  for (const r of ['a', 'b'] as const) if (c.needs?.[r]?.includes('feel-lower')) out[r].add('genitals');
+  const text = [c.text ?? '', ...(c.steps ?? [])].join(' ');
+  for (const m of text.matchAll(/\{([ab]):(genitals|clit|chest)\}/g)) out[m[1] as 'a' | 'b'].add(m[2] === 'chest' ? 'chest' : 'genitals');
+  for (const m of text.matchAll(/\{([ab])(?::their)?\}(?:['’]s)?((?:\s+(?:bare|inner|outer|lower|upper|soft|sensitive|warm|left|right|own|whole|tender))*)\s+([a-z-]+)/gi)) {
+    const w = m[3]!.toLowerCase();
+    if (/between\s*$/i.test(text.slice(Math.max(0, m.index! - 9), m.index))) continue; // "between {b:their} legs" = genitals
+    if (/inner/i.test(m[2] ?? '') && /^thighs?$/.test(w)) { out[m[1] as 'a' | 'b'].add('thighs'); continue; }
+    for (const [re, z] of ZONE_WORDS) if (re.test(w)) { out[m[1] as 'a' | 'b'].add(z); break; }
+  }
+  for (const m of text.matchAll(/between \{([ab]):their\} (?:legs|thighs)/g)) out[m[1] as 'a' | 'b'].add('genitals');
+  TOUCH_CACHE.set(c, out);
+  return out;
+}
+
 /** True when both partners can physically do their part of the card, and access-specific cards match. */
-export function accessAllowed(c: Pick<Card, 'needs' | 'forAccess'>, couple: CoupleSetup, actor: 0 | 1): boolean {
+export function accessAllowed(c: AccessItem, couple: CoupleSetup, actor: 0 | 1): boolean {
   const a = couple.partners[actor];
   const b = couple.partners[actor === 0 ? 1 : 0];
   if (c.forAccess?.a && !hasAccess(a, c.forAccess.a)) return false;
   if (c.forAccess?.b && !hasAccess(b, c.forAccess.b)) return false;
-  return roleCan(a, c.needs?.a, b) && roleCan(b, c.needs?.b, a);
+  if (!roleCan(a, c.needs?.a, b) || !roleCan(b, c.needs?.b, a)) return false;
+  // Body map: never centre a card on an area the touched partner has no feeling in.
+  if (a.feel || b.feel) {
+    const z = touchedZones(c);
+    for (const zone of z.a) if (feelOf(a, zone) === 'none') return false;
+    for (const zone of z.b) if (feelOf(b, zone) === 'none') return false;
+  }
+  return true;
 }
 
 /** Relative draw weight: cards whose pleasure relies on lower-body feeling for a partner with reduced sensation come up less. */
-export function accessWeight(c: Pick<Card, 'needs' | 'forAccess'>, couple: CoupleSetup, actor: 0 | 1): number {
+export function accessWeight(c: AccessItem, couple: CoupleSetup, actor: 0 | 1): number {
   const a = couple.partners[actor];
   const b = couple.partners[actor === 0 ? 1 : 0];
   let w = 1;
-  if (c.needs?.a?.includes('feel-lower') && hasAccess(a, 'sensation')) w *= 0.25;
-  if (c.needs?.b?.includes('feel-lower') && hasAccess(b, 'sensation')) w *= 0.25;
+  if (a.feel || b.feel) {
+    // Reduced feeling in an area the card centres on: draw it less often.
+    const z = touchedZones(c);
+    if ([...z.a].some((zone) => feelOf(a, zone) === 'reduced')) w *= 0.3;
+    if ([...z.b].some((zone) => feelOf(b, zone) === 'reduced')) w *= 0.3;
+  }
   if (c.forAccess) w *= 2; // written for you: show it a bit more
   return w;
 }

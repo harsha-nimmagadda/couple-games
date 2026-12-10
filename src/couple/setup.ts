@@ -33,6 +33,27 @@ export const ACCESS: readonly { id: AccessFlag; label: string; desc: string; emo
   { id: 'noPenetration', label: 'No penetration', desc: 'Not possible or not wanted', emoji: '🚫' },
 ];
 
+/** Body areas a partner can mark on the body map. */
+export type Zone = 'face' | 'neck' | 'chest' | 'arms' | 'hands' | 'belly' | 'back' | 'bum' | 'genitals' | 'thighs' | 'legs' | 'feet';
+export type Feel = 'reduced' | 'none';
+export const ZONES: readonly { id: Zone; label: string }[] = [
+  { id: 'face', label: 'Lips & face' },
+  { id: 'neck', label: 'Neck & ears' },
+  { id: 'chest', label: 'Chest' },
+  { id: 'arms', label: 'Arms & shoulders' },
+  { id: 'hands', label: 'Hands' },
+  { id: 'belly', label: 'Belly' },
+  { id: 'back', label: 'Back' },
+  { id: 'bum', label: 'Bum' },
+  { id: 'genitals', label: 'Genitals' },
+  { id: 'thighs', label: 'Hips & inner thighs' },
+  { id: 'legs', label: 'Legs' },
+  { id: 'feet', label: 'Feet' },
+];
+const ZONE_IDS = new Set<string>(ZONES.map((z) => z.id));
+/** How much feeling a partner has in a zone (missing = full). */
+export const feelOf = (p: Partner, z: Zone): Feel | 'full' => p.feel?.[z] ?? 'full';
+
 export interface Partner {
   name: string;
   body: Body;
@@ -41,6 +62,8 @@ export interface Partner {
   prefs?: Partial<Record<DirTag, Pref>>;
   /** Physical access needs (omitted when none). */
   access?: AccessFlag[];
+  /** Body map: areas with reduced or no feeling (omitted = full feeling everywhere). */
+  feel?: Partial<Record<Zone, Feel>>;
 }
 
 export type LimitTag =
@@ -162,7 +185,9 @@ const STORAGE_KEY = 'ju.couple.v1';
 
 const DIR_SET = new Set<string>(DIR_TAGS);
 const ACCESS_SET = new Set<string>(ACCESS_FLAGS);
-export const hasAccess = (p: Partner, f: AccessFlag): boolean => !!p.access?.includes(f);
+/** 'sensation' is true when the partner marked any area on the body map (or set the old switch). */
+export const hasAccess = (p: Partner, f: AccessFlag): boolean =>
+  !!p.access?.includes(f) || (f === 'sensation' && !!p.feel && Object.keys(p.feel).length > 0);
 export const isDirTag = (t: string): t is DirTag => DIR_SET.has(t);
 
 function parsePrefs(x: unknown, legacyNo: readonly string[]): Partial<Record<DirTag, Pref>> | undefined {
@@ -184,8 +209,16 @@ function parsePartner(x: unknown, fallback: Partner, legacyNo: readonly string[]
   };
   const prefs = parsePrefs(o.prefs, legacyNo);
   if (prefs) p.prefs = prefs;
-  const access = dedupeTags<AccessFlag>(o.access, ACCESS_SET);
+  let access = dedupeTags<AccessFlag>(o.access, ACCESS_SET);
+  const feel: Partial<Record<Zone, Feel>> = {};
+  if (isObj(o.feel)) for (const [k, v] of Object.entries(o.feel)) if (ZONE_IDS.has(k) && (v === 'reduced' || v === 'none')) feel[k as Zone] = v;
+  // The old single switch meant "reduced sensation below the waist": carry it over onto the body map.
+  if (access.includes('sensation')) {
+    access = access.filter((f) => f !== 'sensation');
+    for (const z of ['genitals', 'bum', 'thighs', 'legs', 'feet'] as Zone[]) feel[z] ??= 'reduced';
+  }
   if (access.length) p.access = access;
+  if (Object.keys(feel).length) p.feel = feel;
   return p;
 }
 
