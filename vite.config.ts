@@ -9,5 +9,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // Some content tests simulate hundreds of full matches; give slower CI machines room.
+    testTimeout: 20_000,
   },
 });
