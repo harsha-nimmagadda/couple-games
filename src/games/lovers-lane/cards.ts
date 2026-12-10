@@ -795,12 +795,12 @@ export const TRUTH_CARDS: LaneCard[] = [
   tr('tr4-52', 4, 'What dirty memory of {b} do you replay when you are alone?', { tags: ['nudity'], where: 'apart' }),
   tr('tr4-53', 4, 'What would you want {b} to say in your ear while you touch yourself for {b:them}?', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'talk' }, where: 'apart' }),
   // Access cards
-  tr('tr1-48', 1, 'What would make a kiss at seated height feel like the best part of your day?', { forAccess: { b: 'mobility' }, where: 'together' }),
-  tr('tr2-48', 2, 'Which spots above the waist have you recently discovered feel amazing when {b} touches them?', { forAccess: { a: 'sensation' }, where: 'together' }),
-  tr('tr3-48', 3, 'What tells you that a touch is landing well for you, and how can {b} read it more easily?', { forAccess: { a: 'sensation' }, where: 'together' }),
-  tr('tr2-49', 2, 'How much help or guidance with your hands during touch feels sexy to you, and how much feels like too much?', { forAccess: { a: 'hands' }, where: 'together' }),
-  tr('tr3-49', 3, 'What kind of pacing and breaks make you feel sexy instead of tired during intimacy?', { forAccess: { a: 'stamina' }, where: 'together' }),
-  tr('tr4-54', 4, 'What is your favourite way of finishing a night together that has nothing to do with penetration?', { forAccess: { a: 'noPenetration' }, where: 'together' }),
+  tr('tr1-48', 1, 'What would make a kiss at seated height feel like the best part of your day?', { forAccess: { b: 'mobility' } }),
+  tr('tr2-48', 2, 'Which spots above the waist have you recently discovered feel amazing when {b} touches them?', { forAccess: { a: 'sensation' } }),
+  tr('tr3-48', 3, 'What tells you that a touch is landing well for you, and how can {b} read it more easily?', { forAccess: { a: 'sensation' } }),
+  tr('tr2-49', 2, 'How much help or guidance with your hands during touch feels sexy to you, and how much feels like too much?', { forAccess: { a: 'hands' } }),
+  tr('tr3-49', 3, 'What kind of pacing and breaks make you feel sexy instead of tired during intimacy?', { forAccess: { a: 'stamina' } }),
+  tr('tr4-54', 4, 'What is your favourite way of finishing a night together that has nothing to do with penetration?', { forAccess: { a: 'noPenetration' } }),
 ];
 
 // ============================================================================
@@ -1081,7 +1081,7 @@ export const STRIP_CARDS: LaneCard[] = [
   st('st3-65', 3, 'Lie on your side on the bed and have {b} peel your underwear and top away slowly, kissing each hip as it appears.', { forAccess: { a: 'stamina' }, needs: { b: ['hands'] }, where: 'together' }),
   st('st3-66', 3, 'Undress {b} down to underwear while {b} stays seated or lying down, taking your time with every layer.', { forAccess: { b: 'mobility' }, needs: { a: ['hands'] }, where: 'together' }),
   st('st3-67', 3, 'Take off one thing while {b} stays still and watches, then let {b} take off one thing of yours with {b:their} teeth or lips.', { forAccess: { b: 'hands' }, needs: { a: ['hands'] }, where: 'together' }),
-  st('st4-62', 4, 'Have {b} undress you completely while you sit or lie back, and ask for the layers to come off in the order you choose.', { forAccess: { a: 'mobility' }, tags: ['nudity'], needs: { b: ['hands'] }, where: 'together' }),
+  st('st4-66', 4, 'Have {b} undress you completely while you sit or lie back, and ask for the layers to come off in the order you choose.', { forAccess: { a: 'mobility' }, tags: ['nudity'], needs: { b: ['hands'] }, where: 'together' }),
   st('st4-63', 4, 'Lie back and let {b} peel away the last piece of your clothing while you guide {b:their} hands, then lie bare for 20 seconds while {b} looks.', { forAccess: { a: 'hands' }, tags: ['nudity'], needs: { b: ['hands'] }, secs: 20, where: 'together' }),
   st('st4-64', 4, 'Undress {b} completely at a calm pace while {b} stays lying down, pausing to kiss each new patch of skin.', { forAccess: { b: 'mobility' }, tags: ['nudity'], needs: { a: ['hands'] }, where: 'together' }),
   st('st4-65', 4, 'Strip as slowly as you can while lying on your side, with {b} narrating what {b:they} see and only touching where you say.', { forAccess: { a: 'stamina' }, tags: ['nudity'], needs: { a: ['hands'] }, where: 'together' }),
@@ -1366,7 +1366,7 @@ export const WILD_CARDS: LaneCard[] = [
   w('w3-64', 3, 'Wild Moment! Narrate in voice what you see {b} do to your body in 30 seconds of touch, and say which spots you most want touched next.', { forAccess: { a: 'sensation' }, secs: 30, where: 'together' }),
   w('w3-65', 3, 'Wild Moment! Let {b} guide your hands over {b:their} body for 30 seconds, and just follow along.', { forAccess: { a: 'hands' }, secs: 30, where: 'together' }),
   w('w3-66', 3, 'Wild Moment! With the chair braked, {b} sits on your lap facing you for a slow 30-second make-out, if it is safe and wanted.', { forAccess: { a: 'mobility' }, needs: { b: ['straddle'] }, secs: 30, where: 'together' }),
-  w('w4-62', 4, 'Wild Moment! Try a position with outer-only friction: hips together, no penetration, for 45 seconds.', { forAccess: { a: 'noPenetration' }, secs: 45, where: 'together' }),
+  w('w4-65', 4, 'Wild Moment! Try a position with outer-only friction: hips together, no penetration, for 45 seconds.', { forAccess: { a: 'noPenetration' }, secs: 45, where: 'together' }),
   w('w4-63', 4, 'Wild Moment! Use a hands-free toy or pillow-pressed vibrator on {b} for 40 seconds while you whisper in {b:their} ear.', { forAccess: { b: 'hands' }, tags: ['toys'], dir: { toys: 'ab' }, props: ['vibrator'], needs: { b: ['feel-lower'] }, secs: 40, where: 'together' }),
   w('w4-64', 4, 'Wild Moment! Lie side by side and use slow breath and eye contact for 45 seconds before any touch, then add one stroke at a time.', { forAccess: { b: 'sensation' }, secs: 45, where: 'together' }),
 ];

@@ -1,4 +1,4 @@
-import { eligible, pickCard } from '../../couple/content';
+import { cardSecs, eligible, pickCard } from '../../couple/content';
 import { DEFAULT_COUPLE, HEATS, parseCouple, type CoupleSetup, type Heat } from '../../couple/setup';
 import { makeRng } from '../rng';
 import type { GameEngine, Outcome, PartyView, PlayerInfo, PlayMode, Seat, ViewSummary } from '../types';
@@ -433,8 +433,8 @@ export function parseView(x: unknown): LoversLaneView | null {
 
 // ---- card picking -----------------------------------------------------------------------------
 
-function toActiveCard(c: LaneCard): ActiveCard {
-  return { id: c.id, deck: c.deck, heat: c.heat, secs: c.secs ?? null };
+function toActiveCard(c: LaneCard, couple: CoupleSetup): ActiveCard {
+  return { id: c.id, deck: c.deck, heat: c.heat, secs: c.secs ? cardSecs(c.secs, couple) : null };
 }
 
 function drawFromDeck(
@@ -457,14 +457,14 @@ function drawFromDeck(
   // First pass: avoid already-used cards.
   for (const h of order) {
     const pool = eligible(deck, couple, actor, { minHeat: h, heat: h });
-    const picked = pickCard(rng, pool, usedIds);
+    const picked = pickCard(rng, pool, usedIds, { couple, actor });
     if (picked) return picked;
   }
 
   // Second pass if deck was exhausted: allow repeats, still strictly respecting maxHeat and all filters.
   for (const h of order) {
     const pool = eligible(deck, couple, actor, { minHeat: h, heat: h });
-    const picked = pickCard(rng, pool);
+    const picked = pickCard(rng, pool, [], { couple, actor });
     if (picked) return picked;
   }
 
@@ -484,10 +484,10 @@ function drawFinaleChoices(
   for (let h = couple.heat; h >= 1 && picked.length < 3; h--) {
     const pool = eligible(FINALE_CARDS, couple, actor, { minHeat: h as Heat, heat: h as Heat });
     while (picked.length < 3) {
-      const card = pickCard(rng, pool, avoid);
+      const card = pickCard(rng, pool, avoid, { couple, actor });
       if (!card) break;
       avoid.add(card.id);
-      picked.push(toActiveCard(card));
+      picked.push(toActiveCard(card, couple));
     }
   }
 
@@ -497,10 +497,10 @@ function drawFinaleChoices(
     for (let h = couple.heat; h >= 1 && picked.length < 3; h--) {
       const pool = eligible(FINALE_CARDS, couple, actor, { minHeat: h as Heat, heat: h as Heat });
       while (picked.length < 3) {
-        const card = pickCard(rng, pool, pickedIds);
+        const card = pickCard(rng, pool, pickedIds, { couple, actor });
         if (!card) break;
         pickedIds.add(card.id);
-        picked.push(toActiveCard(card));
+        picked.push(toActiveCard(card, couple));
       }
     }
   }
@@ -522,7 +522,7 @@ function resolveCardForSquare(
   const zoneMax = squareZoneMaxHeat(squarePos, s.settings.boardLength, s.settings.couple.heat);
   const target = squareTargetHeat(squarePos, s.settings.boardLength, s.settings.couple.heat);
   const drawn = drawFromDeck(deckKind, s.settings.couple, s.actor, target, zoneMax, s.usedIds, rng);
-  const active = drawn ? toActiveCard(drawn) : null;
+  const active = drawn ? toActiveCard(drawn, s.settings.couple) : null;
   const usedIds = drawn ? [...s.usedIds, drawn.id] : s.usedIds;
   const timerN = active?.secs ? s.timerN + 1 : s.timerN;
 
