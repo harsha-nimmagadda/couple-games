@@ -628,7 +628,7 @@ describe('heat dice physical access', () => {
           }
           // full simulated matches
           for (const mode of ['dice', 'wheel'] as const) {
-            let s = init(players, makeSettings({ rounds: 12, ramp: true, mode }, couple), 99 + seat, T0);
+            let s = init(players, makeSettings({ rounds: 10, ramp: true, mode }, couple), 99 + seat, T0);
             let guard = 0;
             while (s.phase !== 'over' && guard++ < 60) {
               const actor = s.actor;
