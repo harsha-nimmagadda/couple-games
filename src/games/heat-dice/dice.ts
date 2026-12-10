@@ -71,7 +71,8 @@ const w = (
   ...extra,
 });
 
-const t = (id: string, heat: Heat, secs: number): TimeFace => ({
+const t = (id: string, heat: Heat, secs: number, extra: Partial<Card> = {}): TimeFace => ({
+  ...extra,
   id,
   heat,
   label: `${secs}s`,
@@ -98,8 +99,8 @@ const wBody = (
   const together = part.replace(/\{x\}/g, '{b}').replace(/\{x:/g, '{b:');
   const apartPart = part.replace(/\{x\}'s/g, 'your').replace(/\{x:their\}/g, 'your').replace(/\{x:/g, '{a:');
   return [
-    w(id, 4, label.replace(/\{x:/g, '{b:'), together, together, zone, { ...shared, body: { b: body }, where: 'together' }),
-    w(`${id}-ap`, 4, label.replace(/\{x:/g, '{a:'), apartPart, apartPart, zone, { ...shared, body: { a: body }, where: 'apart' }),
+    w(id, 4, label.replace(/\{x:/g, '{b:'), together, together, zone, { ...shared, body: { b: body }, where: 'together', ...(flags.torso ? {} : { needs: { b: ['feel-lower'] } }) }),
+    w(`${id}-ap`, 4, label.replace(/\{x:/g, '{a:'), apartPart, apartPart, zone, { ...shared, body: { a: body }, where: 'apart', ...(flags.torso ? {} : { needs: { a: ['feel-lower'] } }) }),
   ];
 };
 
@@ -120,6 +121,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     needsMassageable: true,
     minSecs: 20,
     where: 'together',
+    needs: { a: ['hands'] },
   }),
   a('act-fingertips', 1, 'Fingertips', 'Tease {where} with the lightest brush of your fingertips for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower', 'intimate'], {
     where: 'together',
@@ -131,6 +133,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-feather', 1, 'Feather', 'Glide a feather or soft fabric lightly across {where} for {secs} seconds.', ['upper', 'hands', 'torso', 'lower'], {
     props: ['feather'],
     where: 'together',
+    needs: { a: ['hands'] },
   }),
 
   // ---- Together: Heat 2 (Flirty) ----
@@ -160,12 +163,14 @@ export const ACTION_FACES: readonly ActionFace[] = [
     needsMassageable: true,
     minSecs: 20,
     where: 'together',
+    needs: { a: ['hands'] },
   }),
   a('act-ice', 2, 'Ice trace', 'Trace an ice cube lightly over {where} while kissing nearby skin for {secs} seconds.', ['upper', 'torso', 'lower'], {
     props: ['ice'],
     tags: ['temperature'],
     maxSecs: 45,
     where: 'together',
+    needs: { a: ['hands'] },
   }),
 
   // ---- Together: Heat 3 (Steamy) ----
@@ -212,11 +217,13 @@ export const ACTION_FACES: readonly ActionFace[] = [
     needsLickable: true,
     minSecs: 20,
     where: 'together',
+    needs: { b: ['feel-lower'] },
   }),
   a('act-deep-stroke', 4, 'Pleasure', 'Touch and pleasure {where} with steady, rhythmic strokes for {secs} seconds.', ['intimate'], {
     tags: ['nudity'],
     minSecs: 20,
     where: 'together',
+    needs: { b: ['feel-lower'] },
   }),
   a('act-vibrator', 4, 'Vibrator', 'Hold the vibrator against {where} and watch {b} react for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     props: ['vibrator'],
@@ -224,6 +231,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     dir: { toys: 'ab' },
     maxSecs: 60,
     where: 'together',
+    needs: { a: ['hands'], b: ['feel-lower'] },
   }),
   a('act-dirty-touch', 4, 'Talk dirty', 'Tell {b} explicitly what you love doing to {where} while touching {b:them} for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dirty-talk'],
@@ -234,6 +242,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['climax', 'nudity'],
     minSecs: 30,
     where: 'together',
+    needs: { b: ['feel-lower'] },
   }),
 
   // ---- Apart: Heat 1 (Sweet) ----
@@ -270,6 +279,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['temperature'],
     maxSecs: 45,
     where: 'apart',
+    needs: { a: ['hands'] },
   }),
 
   // ---- Apart: Heat 3 (Steamy) ----
@@ -300,6 +310,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     needsMassageable: true,
     minSecs: 20,
     where: 'apart',
+    needs: { a: ['hands'] },
   }),
 
   // ---- Apart: Heat 4 (Explicit) ----
@@ -307,6 +318,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['nudity'],
     minSecs: 20,
     where: 'apart',
+    needs: { a: ['feel-lower'] },
   }),
   a('act-apart-cam-close', 4, 'Close-up cam', 'Show {b} a close-up of {where} on camera while you touch yourself for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['photos', 'nudity'],
@@ -324,11 +336,13 @@ export const ACTION_FACES: readonly ActionFace[] = [
     dir: { toys: 'talk' },
     maxSecs: 60,
     where: 'apart',
+    needs: { a: ['hands', 'feel-lower'] },
   }),
   a('act-apart-edge', 4, 'Edge yourself', 'Tease {where} right up to the edge without finishing while {b} listens for {secs} seconds.', ['intimate'], {
     tags: ['climax', 'nudity'],
     minSecs: 30,
     where: 'apart',
+    needs: { a: ['feel-lower'] },
   }),
 
   // ---- Together: Heat 1 (Sweet), more ----
@@ -348,6 +362,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-squeeze', 1, 'Gentle squeeze', 'Give {where} slow, affectionate squeezes for {secs} seconds.', ['upper', 'hands', 'torso', 'lower', 'feet'], {
     needsMassageable: true,
     where: 'together',
+    needs: { a: ['hands'] },
   }),
   a('act-tickle', 1, 'Tickle', 'Tickle {where} lightly and see if you can get a giggle for {secs} seconds.', ['upper', 'hands', 'torso', 'lower', 'feet'], {
     maxSecs: 30,
@@ -380,6 +395,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     needsMassageable: true,
     minSecs: 20,
     where: 'together',
+    needs: { a: ['hands'] },
   }),
   a('act-scratch', 2, 'Light scratch', 'Drag your fingernails lightly over {where} until the goosebumps rise for {secs} seconds.', ['upper', 'hands', 'torso', 'lower'], {
     where: 'together',
@@ -398,6 +414,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['dominance'],
     dir: { dominance: 'ab' },
     where: 'together',
+    needs: { a: ['hands'] },
   }),
   a('act-through-fabric', 2, 'Through fabric', 'Kiss {where} right through {b:their} clothes, leaving warm breath behind, for {secs} seconds.', ['upper', 'torso', 'lower'], {
     mouth: true,
@@ -411,6 +428,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-pull-close', 2, 'Pull close', 'Pull {b} against you by {where} and hold {b:them} there while you kiss {b:their} lips for {secs} seconds.', ['upper', 'torso', 'lower'], {
     where: 'together',
+    needs: { a: ['hands'] },
   }),
   a('act-hand-under', 2, 'Hand under', 'Slip one hand just under the clothing covering {where} and rest it there warmly for {secs} seconds.', ['upper', 'torso', 'lower'], {
     where: 'together',
@@ -426,6 +444,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-press-release', 2, 'Press & release', 'Press your thumb into {where} slowly, hold, then release, again and again, for {secs} seconds.', ['upper', 'hands', 'torso', 'lower', 'feet'], {
     needsMassageable: true,
     where: 'together',
+    needs: { a: ['hands'] },
   }),
 
   // ---- Together: Heat 3 (Steamy), more ----
@@ -437,6 +456,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['dominance', 'restraint'],
     dir: { dominance: 'ab', restraint: 'ab' },
     where: 'together',
+    needs: { a: ['hands'] },
   }),
   a('act-love-bite', 3, 'Gentle bite', 'Bite {where} gently, then soothe it with a soft kiss, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
     mouth: true,
@@ -447,6 +467,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-cup-squeeze', 3, 'Cup & squeeze', 'Cup {where} firmly in your hands and squeeze slowly for {secs} seconds.', ['upper', 'torso', 'lower'], {
     needsMassageable: true,
     where: 'together',
+    needs: { a: ['hands'] },
   }),
   a('act-nail-trail', 3, 'Nail trail', 'Drag your nails slowly over {where} while kissing the skin beside it for {secs} seconds.', ['upper', 'torso', 'lower'], {
     mouth: true,
@@ -479,6 +500,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['dominance'],
     dir: { dominance: 'ab' },
     where: 'together',
+    needs: { a: ['hands'] },
   }),
   a('act-kiss-all-the-way', 3, 'Kiss all the way', 'Kiss slowly all the way along {where}, never rushing, for {secs} seconds.', ['upper', 'torso', 'lower', 'feet'], {
     mouth: true,
@@ -496,6 +518,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     dir: { dominance: 'ab' },
     minSecs: 20,
     where: 'together',
+    needs: { a: ['hands'] },
   }),
 
   // ---- Together: Heat 4 (Explicit), more ----
@@ -503,6 +526,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['nudity'],
     minSecs: 20,
     where: 'together',
+    needs: { a: ['straddle'] },
   }),
   a('act-slow-fingers', 4, 'Slow fingers', 'Slide your fingers slowly over and around {where}, finding what makes {b} shudder, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['nudity'],
@@ -516,6 +540,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     needsLickable: true,
     minSecs: 20,
     where: 'together',
+    needs: { b: ['feel-lower'] },
   }),
   a('act-soft-suck', 4, 'Soft suck', 'Take {where} gently into your mouth and suck softly for {secs} seconds.', ['intimate'], {
     mouth: true,
@@ -524,6 +549,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     needsSuckable: true,
     minSecs: 20,
     where: 'together',
+    needs: { b: ['feel-lower'] },
   }),
   a('act-spank-rub', 4, 'Spank & rub', 'Alternate firm spanks and slow, soothing rubs on {where} for {secs} seconds.', ['lower'], {
     tags: ['spanking', 'nudity'],
@@ -541,10 +567,12 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['dominance', 'nudity'],
     dir: { dominance: 'ab' },
     where: 'together',
+    needs: { a: ['hands'], b: ['feel-lower'] },
   }),
   a('act-both-hands', 4, 'Both hands', 'Use both hands on {where} at once, one soft and one firm, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['nudity'],
     where: 'together',
+    needs: { a: ['hands'], b: ['feel-lower'] },
   }),
   a('act-kiss-and-touch', 4, 'Kiss & touch', 'Kiss {b:their} mouth deeply while one hand explores {where} for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['nudity'],
@@ -554,6 +582,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['climax', 'nudity'],
     minSecs: 30,
     where: 'together',
+    needs: { b: ['feel-lower'] },
   }),
   a('act-hum-lick', 4, 'Hum & lick', 'Lick {where} while humming so {b} feels the vibration for {secs} seconds.', ['lower', 'intimate'], {
     mouth: true,
@@ -562,10 +591,12 @@ export const ACTION_FACES: readonly ActionFace[] = [
     needsLickable: true,
     maxSecs: 60,
     where: 'together',
+    needs: { b: ['feel-lower'] },
   }),
   a('act-lap-stroke', 4, 'On your lap', 'Pull {b} onto your lap, bare skin to skin, and stroke {where} between kisses for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['nudity'],
     where: 'together',
+    needs: { a: ['carry'], b: ['straddle'] },
   }),
   a('act-praise-stroke', 4, 'Praise', 'Tell {b} aloud how good {where} feels under your hands while you stroke it for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dirty-talk', 'nudity'],
@@ -656,6 +687,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-apart-peel-layer', 3, 'Peel a layer', 'Peel off one layer and show {b} {where} bare on camera for {secs} seconds.', ['upper', 'torso', 'lower'], {
     tags: ['nudity', 'photos'],
     where: 'apart',
+    needs: { a: ['hands'] },
   }),
   a('act-apart-mouth-fantasy', 3, 'Kiss-down fantasy', 'Describe how you would kiss your way down {b:their} body toward {b:their} hips while you touch {where}, for {secs} seconds.', ['upper', 'torso', 'lower'], {
     tags: ['dirty-talk', 'oral'],
@@ -665,6 +697,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-apart-squeeze-count', 3, 'Squeeze & count', 'Squeeze and rub {where} firmly while {b} counts out loud for {secs} seconds.', ['upper', 'torso', 'lower'], {
     needsMassageable: true,
     where: 'apart',
+    needs: { a: ['hands'] },
   }),
   a('act-apart-camera-slide', 3, 'Camera slide', 'Angle the camera so {b} can see you slowly slide a hand over {where} for {secs} seconds.', ['upper', 'torso', 'lower'], {
     tags: ['photos'],
@@ -683,6 +716,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-apart-both-hands', 4, 'Both hands', 'Use both hands on {where} while {b} counts your breaths for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['nudity'],
     where: 'apart',
+    needs: { a: ['hands'] },
   }),
   a('act-apart-beg', 4, 'Beg a little', 'Tell {b} what you need while you stroke {where}, begging a little if you want to, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dirty-talk', 'nudity'],
@@ -707,11 +741,13 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-apart-pillow-grind', 4, 'Pillow grind', 'Grind against a pillow while one hand works {where} for {secs} seconds.', ['lower', 'intimate'], {
     tags: ['nudity'],
     where: 'apart',
+    needs: { a: ['feel-lower'] },
   }),
   a('act-apart-stop-start', 4, 'Stop & start', 'Touch {where} until you are close, stop for five seconds, then start again for {secs} seconds.', ['lower', 'intimate'], {
     tags: ['climax', 'nudity'],
     minSecs: 30,
     where: 'apart',
+    needs: { a: ['feel-lower'] },
   }),
   a('act-apart-mouth-wish', 4, 'Mouth wish', 'Describe exactly what you would do with your mouth to {b} if {b:they} were here while you stroke {where}, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dirty-talk', 'oral', 'nudity'],
@@ -756,6 +792,7 @@ export const WHERE_FACES: readonly WhereFace[] = [
 
   // ---- Heat 3 (Steamy) ----
   w('wh-inner-thighs', 3, 'Inner thighs', "{b}'s inner thighs", 'your inner thighs', 'lower', {
+    needs: { b: ['feel-lower'] }, // receiver; rollDice flips this to the actor when apart
     belowWaist: true,
     lickable: true,
     suckable: true,
@@ -1083,7 +1120,7 @@ export const TIME_FACES: readonly TimeFace[] = [
   t('tm-30', 1, 30),
   t('tm-45', 2, 45),
   t('tm-60', 3, 60),
-  t('tm-90', 4, 90),
+  t('tm-90', 4, 90, { needs: { a: ['long'] } }),
 ];
 
 export const ACTION_BY_ID = new Map<string, ActionFace>(ACTION_FACES.map((f) => [f.id, f]));
