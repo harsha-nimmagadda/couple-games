@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_COUPLE,
+  DIR_TAGS,
+  dirAllowed,
   eligible,
+  parseCouple,
   type Card,
   LIMITS,
   PROPS,
@@ -484,5 +487,114 @@ describe('scene-maker views, parsing, and runner', () => {
     expect(game.passAndPlay).toBe(true);
     expect(game.hiddenInfo).toBe(true);
     expect(game.settings.parse({ mode: 'bogus', sceneLength: 99, couple: null })).toEqual(game.settings.defaults);
+  });
+});
+
+describe('scene-maker give/receive directions', () => {
+  const pools: Record<string, { pool: readonly Card[]; actorFor: (seat: 0 | 1) => 0 | 1 }> = {
+    reels: { pool: ALL_REEL_CARDS, actorFor: () => 0 },
+    escalations: { pool: ESCALATIONS, actorFor: () => 0 },
+    date: { pool: ALL_DATE_STEPS, actorFor: () => 0 },
+    motives: { pool: MOTIVES, actorFor: (s) => s },
+  };
+  const allCards = Object.values(pools).flatMap((p) => p.pool);
+  const VALID = ['ab', 'ba', 'mutual', 'talk'];
+
+  it('gives every directional tag an explicit, valid dir', () => {
+    for (const c of allCards) {
+      for (const t of c.tags ?? []) {
+        if (!(DIR_TAGS as readonly string[]).includes(t)) continue;
+        const d = (c.dir as Record<string, string> | undefined)?.[t];
+        expect(d, `${c.id} ${t}`).toBeDefined();
+        expect(VALID, `${c.id} ${t}`).toContain(d);
+      }
+      for (const t of Object.keys(c.dir ?? {})) expect(c.tags, `${c.id} dir for untagged ${t}`).toContain(t);
+    }
+  });
+
+  const couple = (actor: 0 | 1, pa: string, pb: string, tag: string, base = DEFAULT_COUPLE): CoupleSetup => {
+    const prefs = (p: string) => ({ [tag]: p });
+    const [p0, p1] = base.partners;
+    const mk = (me: typeof p0, p: string) => ({ ...me, prefs: prefs(p) });
+    return parseCouple({
+      ...base,
+      heat: 4,
+      partners: actor === 0 ? [mk(p0, pa), mk(p1, pb)] : [mk(p0, pb), mk(p1, pa)],
+    });
+  };
+
+  it('eligible items always pass dirAllowed for the real actor, over seats and prefs', () => {
+    const combos: [string, string][] = [['give', 'receive'], ['receive', 'give'], ['none', 'both'], ['both', 'none'], ['give', 'give'], ['receive', 'receive']];
+    for (const tag of DIR_TAGS) {
+      for (const [name, { pool, actorFor }] of Object.entries(pools)) {
+        for (const seat of [0, 1] as const) {
+          const actor = actorFor(seat);
+          for (const [pa, pb] of combos) {
+            for (const apart of [false, true]) {
+              const c = { ...couple(actor, pa, pb, tag), apart };
+              const a = c.partners[actor];
+              const b = c.partners[actor === 0 ? 1 : 0];
+              for (const card of eligible(pool, c, actor)) {
+                const d = (card.dir as Record<string, 'ab' | 'ba' | 'mutual' | 'talk'> | undefined)?.[tag];
+                if (!d) continue;
+                expect(dirAllowed(tag, d, a, b), `${name} ${card.id} ${tag}=${d} ${pa}/${pb}`).toBe(true);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('directional items are filtered by direction (give/receive pair splits ab and ba)', () => {
+    const ids = (pool: readonly Card[], c: CoupleSetup, actor: 0 | 1) => new Set(eligible(pool, c, actor).map((x) => x.id));
+    const g = ids(MOTIVES, couple(0, 'give', 'receive', 'dominance'), 0);
+    const r = ids(MOTIVES, couple(0, 'receive', 'give', 'dominance'), 0);
+    for (const m of MOTIVES) {
+      const d = (m.dir as Record<string, string> | undefined)?.dominance;
+      if (d === 'ab') {
+        expect(g.has(m.id)).toBe(true);
+        expect(r.has(m.id)).toBe(false);
+      }
+      if (d === 'ba') {
+        expect(g.has(m.id)).toBe(false);
+        expect(r.has(m.id)).toBe(true);
+      }
+      if (d === 'mutual') expect(g.has(m.id) || r.has(m.id)).toBe(false);
+    }
+  });
+
+  it('engine draws pass dirAllowed for the actor used to fill them, across seeds', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      for (const tag of DIR_TAGS) {
+        for (const [pa, pb] of [['give', 'receive'], ['receive', 'give'], ['none', 'both']] as const) {
+          const c = couple(0, pa, pb, tag);
+          const check = (card: Card | undefined, actor: 0 | 1, what: string): void => {
+            if (!card) return;
+            const d = (card.dir as Record<string, 'ab' | 'ba' | 'mutual' | 'talk'> | undefined)?.[tag];
+            if (!d) return;
+            expect(dirAllowed(tag, d, c.partners[actor], c.partners[actor === 0 ? 1 : 0]), `${what} ${card.id} seed ${seed}`).toBe(true);
+          };
+          let s = init(players, makeSettings({}, c), seed, T0);
+          if (s.phase === 'build') {
+            for (const k of REEL_KEYS) check(REEL_BY_ID.get(s.reels![k]), 0, 'reel');
+            s = must(s, 0, { t: 'lock' });
+            if (s.motives) {
+              check(MOTIVE_BY_ID.get(s.motives[0]), 0, 'motive0');
+              check(MOTIVE_BY_ID.get(s.motives[1]), 1, 'motive1');
+              s = must(must(s, 0, { t: 'ackMotive' }), 1, { t: 'ackMotive' });
+              for (let i = 0; i < 6; i++) {
+                const n = apply(s, 0, { t: 'nextPrompt' }, T0);
+                if (!n) break;
+                s = n;
+                check(s.escalationPrompt ? ESCALATION_BY_ID.get(s.escalationPrompt) : undefined, 0, 'escalation');
+              }
+            }
+          }
+          const d = init(players, makeSettings({ mode: 'datenight' }, c), seed, T0);
+          if (d.plan) for (const k of DATE_SLOT_KEYS) check(DATE_BY_ID.get(d.plan[k]), 0, 'date');
+        }
+      }
+    }
   });
 });
