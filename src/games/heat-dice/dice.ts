@@ -1,4 +1,4 @@
-import { dirAllowed, eligible, fill, type Card } from '../../couple/content';
+import { accessWeight, cardSecs, dirAllowed, eligible, fill, pickCard, type Card } from '../../couple/content';
 import type { Body, CoupleSetup, Heat, LimitTag } from '../../couple/setup';
 import type { Rng } from '../types';
 
@@ -1328,6 +1328,23 @@ export function isValidCombo(
   return true;
 }
 
+/**
+ * Weighted where-face draw. A where face's `needs.b` describes whoever receives the touch, so when apart the
+ * actor touches themself and that need is read for the actor instead.
+ */
+function pickWhere(rng: Rng, wheres: readonly WhereFace[], couple: CoupleSetup, actor: 0 | 1): WhereFace {
+  const ws = wheres.map((f) => {
+    const needs = couple.apart && f.needs?.b ? { a: f.needs.b } : f.needs;
+    return accessWeight({ needs, forAccess: f.forAccess }, couple, actor);
+  });
+  let r = rng.next() * ws.reduce((x, y) => x + y, 0);
+  for (let i = 0; i < wheres.length; i++) {
+    r -= ws[i]!;
+    if (r < 0) return wheres[i]!;
+  }
+  return wheres[wheres.length - 1]!;
+}
+
 export interface DiceRollResult {
   action: ActionFace;
   where: WhereFace;
@@ -1347,6 +1364,7 @@ export function rollDice(
   recentCombos: readonly string[] = [],
 ): DiceRollResult | null {
   const recent = new Set(recentCombos);
+  const weighting = { couple, actor };
 
   // Build search heat windows: prefer items <= targetHeat (with bias toward targetHeat), then allow up to couple.heat.
   const heatOrder: Heat[] = [targetHeat];
@@ -1362,9 +1380,9 @@ export function rollDice(
 
     // 1) Fast deterministic reroll loop
     for (let attempt = 0; attempt < 48; attempt++) {
-      const act = actions[rng.int(actions.length)]!;
-      const wh = wheres[rng.int(wheres.length)]!;
-      const tm = times[rng.int(times.length)]!;
+      const act = pickCard(rng, actions, [], weighting)!;
+      const wh = pickWhere(rng, wheres, couple, actor);
+      const tm = pickCard(rng, times, [], weighting)!;
       if (!isValidCombo(act, wh, tm, couple, actor)) continue;
       if (attempt < 36 && recent.has(`${act.id}|${wh.id}`)) continue;
       const heat = Math.max(act.heat, wh.heat, tm.heat) as Heat;
@@ -1424,6 +1442,6 @@ export function formatDiceSentence(
   actor: 0 | 1,
 ): string {
   const wherePhrase = couple.apart ? where.phraseApart : where.phraseTogether;
-  const raw = action.template.replace('{where}', wherePhrase).replace('{secs}', String(time.secs));
+  const raw = action.template.replace('{where}', wherePhrase).replace('{secs}', String(cardSecs(time.secs, couple)));
   return fill(raw, couple, actor);
 }

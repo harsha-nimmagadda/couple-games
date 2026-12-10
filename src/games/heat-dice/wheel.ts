@@ -1,4 +1,4 @@
-import { eligible, pickCard, type Card } from '../../couple/content';
+import { cardSecs, eligible, pickCard, type Card } from '../../couple/content';
 import type { CoupleSetup, Heat } from '../../couple/setup';
 import { shuffle } from '../rng';
 import type { Rng } from '../types';
@@ -468,6 +468,28 @@ export const WHEEL_BY_ID = new Map<string, WheelCard>(WHEEL_CARDS.map((c) => [c.
 
 export const WHEEL_SIZE = 12;
 
+/** Timer length for a wheel card, shortened for low stamina. */
+export const wheelSecs = (card: WheelCard, couple: CoupleSetup): number | null => (card.secs ? cardSecs(card.secs, couple) : null);
+
+/** Card text with its own timer length restated for low-stamina couples (other numbers stay as written). */
+export function wheelText(card: WheelCard, couple: CoupleSetup): string {
+  const secs = wheelSecs(card, couple);
+  if (!card.secs || secs === card.secs) return card.text;
+  return card.text.replace(/\b(\d+)( full)? seconds/g, (m, n: string, full: string | undefined) => (Number(n) === card.secs ? `${secs}${full ?? ''} seconds` : m));
+}
+
+/** Weighted random ordering (access weighting: lower-body-feeling cards later, cards written for you earlier). */
+function weightedOrder(rng: Rng, pool: readonly WheelCard[], couple: CoupleSetup, actor: 0 | 1): WheelCard[] {
+  const left = [...pool];
+  const out: WheelCard[] = [];
+  while (left.length) {
+    const c = pickCard(rng, left, [], { couple, actor })!;
+    out.push(c);
+    left.splice(left.indexOf(c), 1);
+  }
+  return out;
+}
+
 /**
  * Deterministically select 12 eligible wedges for the wheel at `targetHeat` (expanding across heats <= couple.heat
  * and repeating only if < 12 unique eligible cards exist under tight limits).
@@ -491,7 +513,7 @@ export function buildWheelWedges(
   // Pass 1: fresh cards (not recently used)
   for (const h of heatOrder) {
     if (picked.length >= WHEEL_SIZE) break;
-    const pool = shuffle(eligible(WHEEL_CARDS, couple, actor, { heat: h, minHeat: h }), rng);
+    const pool = weightedOrder(rng, eligible(WHEEL_CARDS, couple, actor, { heat: h, minHeat: h }), couple, actor);
     for (const c of pool) {
       if (picked.length >= WHEEL_SIZE) break;
       if (!used.has(c.id) && !pickedIds.has(c.id)) {
@@ -504,7 +526,7 @@ export function buildWheelWedges(
   // Pass 2: allow previously used cards if needed to reach 12 unique wedges
   for (const h of heatOrder) {
     if (picked.length >= WHEEL_SIZE) break;
-    const pool = shuffle(eligible(WHEEL_CARDS, couple, actor, { heat: h, minHeat: h }), rng);
+    const pool = weightedOrder(rng, eligible(WHEEL_CARDS, couple, actor, { heat: h, minHeat: h }), couple, actor);
     for (const c of pool) {
       if (picked.length >= WHEEL_SIZE) break;
       if (!pickedIds.has(c.id)) {
@@ -518,7 +540,7 @@ export function buildWheelWedges(
   if (picked.length > 0 && picked.length < WHEEL_SIZE) {
     const allElig = eligible(WHEEL_CARDS, couple, actor);
     while (picked.length < WHEEL_SIZE) {
-      const next = pickCard(rng, allElig) ?? picked[picked.length % picked.length]!;
+      const next = pickCard(rng, allElig, [], { couple, actor }) ?? picked[picked.length % picked.length]!;
       picked.push(next);
     }
   }
