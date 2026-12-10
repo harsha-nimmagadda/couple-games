@@ -6,6 +6,12 @@ import {
   TOKENS,
   type Body,
   type CoupleSetup,
+  type Dir,
+  type DirTag,
+  type Pref,
+  dirAllowed,
+  isDirTag,
+  parseCouple,
   type Heat,
   type LimitTag,
   type Pronoun,
@@ -295,4 +301,77 @@ describe('truth-or-dare views, parsing, and runner', () => {
     expect(game.hiddenInfo).toBe(false);
     expect(game.settings.parse({ rounds: 99, ramp: 'nope', couple: null })).toEqual(game.settings.defaults);
   });
+});
+
+describe('truth-or-dare give/receive direction', () => {
+  const DIR_TAG_LIST: DirTag[] = ['oral', 'anal', 'toys', 'restraint', 'spanking', 'dominance', 'dirty-talk'];
+  const VALID: Dir[] = ['ab', 'ba', 'mutual', 'talk'];
+
+  it('every directional tag has an explicit, valid dir', () => {
+    for (const c of CARDS) {
+      const dts = (c.tags ?? []).filter(isDirTag);
+      for (const t of dts) expect(VALID, `${c.id} ${t}`).toContain(c.dir?.[t]);
+      for (const k of Object.keys(c.dir ?? {})) expect(dts, `${c.id} dir for untagged ${k}`).toContain(k);
+    }
+  });
+
+  it('truths are talk unless the talking is the act', () => {
+    for (const c of TRUTHS) for (const t of (c.tags ?? []).filter(isDirTag)) {
+      if (t !== 'dirty-talk') expect(c.dir?.[t], c.id).toBe('talk');
+    }
+  });
+
+  function coupleWith(a: Pref, b: Pref, tag: DirTag, apart: boolean): CoupleSetup {
+    return parseCouple({
+      heat: 4,
+      apart,
+      props: [...PROPS],
+      partners: [
+        { ...DEFAULT_COUPLE.partners[0], prefs: { [tag]: a } },
+        { ...DEFAULT_COUPLE.partners[1], prefs: { [tag]: b } },
+      ],
+    });
+  }
+
+  const scenarios: [Pref, Pref][] = [
+    ['give', 'receive'],
+    ['receive', 'give'],
+    ['none', 'both'],
+    ['both', 'none'],
+    ['give', 'give'],
+    ['receive', 'receive'],
+  ];
+
+  for (const tag of DIR_TAG_LIST) {
+    it(`eligible and drawn cards respect ${tag} direction for the real actor`, () => {
+      for (const apart of [false, true]) {
+        for (const [pa, pb] of scenarios) {
+          const couple = coupleWith(pa, pb, tag, apart);
+          for (const actor of [0, 1] as const) {
+            const a = couple.partners[actor];
+            const b = couple.partners[actor === 0 ? 1 : 0];
+            for (const c of eligible(CARDS, couple, actor)) {
+              for (const t of (c.tags ?? []).filter(isDirTag)) {
+                if (t === tag) expect(dirAllowed(t, c.dir?.[t] ?? 'ab', a, b), `${c.id} ${t} actor ${actor} ${pa}/${pb}`).toBe(true);
+              }
+            }
+          }
+          for (let seed = 1; seed <= 12; seed++) {
+            let s = init(players, makeSettings({}, couple), seed, T0);
+            for (let i = 0; i < 12 && s.phase === 'pick'; i++) {
+              const n = apply(s, s.actor, { t: 'choose', kind: 'random' }, T0);
+              if (!n || n.phase !== 'card') break;
+              const card = CARD_BY_ID.get(n.card!.id)!;
+              const a = n.settings.couple.partners[n.actor];
+              const b = n.settings.couple.partners[n.actor === 0 ? 1 : 0];
+              for (const t of (card.tags ?? []).filter(isDirTag)) {
+                if (t === tag) expect(dirAllowed(t, card.dir?.[t] ?? 'ab', a, b), `${card.id} ${t} seed ${seed}`).toBe(true);
+              }
+              s = must(n, n.actor, { t: 'done' });
+            }
+          }
+        }
+      }
+    });
+  }
 });
