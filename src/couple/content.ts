@@ -18,7 +18,7 @@ export interface Card {
   dir?: Partial<Record<DirTag, Dir>>;
   /**
    * What each role physically needs: a = the actor, b = the partner. Mobility needs (kneel, stand, straddle, carry,
-   * move) are hidden for a partner with 'mobility'; 'hands' for 'hands'; 'long' (sustained effort, holds) for
+   * move, roll) are hidden for a partner with 'mobility'; 'hands' for 'hands'; 'long' (sustained effort, holds) for
    * 'stamina'; 'penetration' if either partner has 'noPenetration'. 'feel-lower' (that role's pleasure relies on
    * feeling below the waist) is not hidden but drawn less often for a partner with 'sensation'.
    */
@@ -27,9 +27,10 @@ export interface Card {
   forAccess?: { a?: AccessFlag; b?: AccessFlag };
 }
 
-export type Need = 'kneel' | 'stand' | 'straddle' | 'carry' | 'move' | 'hands' | 'long' | 'feel-lower' | 'penetration';
-export const NEEDS: readonly Need[] = ['kneel', 'stand', 'straddle', 'carry', 'move', 'hands', 'long', 'feel-lower', 'penetration'];
-const MOBILITY_NEEDS: readonly Need[] = ['kneel', 'stand', 'straddle', 'carry', 'move'];
+export type Need = 'kneel' | 'stand' | 'straddle' | 'carry' | 'move' | 'roll' | 'hands' | 'long' | 'feel-lower' | 'penetration';
+export const NEEDS: readonly Need[] = ['kneel', 'stand', 'straddle', 'carry', 'move', 'roll', 'hands', 'long', 'feel-lower', 'penetration'];
+/** 'roll' = rolling over, turning onto the front, lying face-down, or quick position changes in bed. */
+const MOBILITY_NEEDS: readonly Need[] = ['kneel', 'stand', 'straddle', 'carry', 'move', 'roll'];
 
 function roleCan(p: Partner, needs: readonly Need[] | undefined, other: Partner): boolean {
   if (!needs) return true;
