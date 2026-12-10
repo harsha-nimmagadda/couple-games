@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_COUPLE,
+  DIR_TAGS,
+  dirAllowed,
   eligible,
+  isDirTag,
+  parseCouple,
+  type Pref,
   LIMITS,
   PROPS,
   TOKENS,
@@ -481,5 +486,84 @@ describe('slow-burn views, parsing, and runner', () => {
       roundTypes: ['statue', 'massage'],
       ramp: false,
     });
+  });
+});
+
+// ---- give / receive direction tags -------------------------------------------------------------
+
+describe('direction tags', () => {
+  const VALID_DIRS = ['ab', 'ba', 'mutual', 'talk'];
+
+  it('every directional tag on every card has an explicit, valid dir', () => {
+    for (const c of CARDS) {
+      for (const t of (c.tags ?? []).filter(isDirTag)) {
+        expect(VALID_DIRS, `${c.id} dir for ${t}`).toContain(c.dir?.[t]);
+      }
+      for (const k of Object.keys(c.dir ?? {})) {
+        expect(c.tags ?? [], `${c.id} has dir for untagged ${k}`).toContain(k);
+      }
+    }
+  });
+
+  function coupleWith(t: (typeof DIR_TAGS)[number], p0: Pref, p1: Pref): CoupleSetup {
+    return parseCouple({
+      ...DEFAULT_COUPLE,
+      heat: 4,
+      partners: [
+        { ...DEFAULT_COUPLE.partners[0], prefs: { [t]: p0 } },
+        { ...DEFAULT_COUPLE.partners[1], prefs: { [t]: p1 } },
+      ],
+    });
+  }
+
+  const PREF_PAIRS: [Pref, Pref][] = [
+    ['give', 'receive'],
+    ['receive', 'give'],
+    ['none', 'both'],
+    ['both', 'none'],
+  ];
+
+  it('eligible cards pass dirAllowed for the real actor, for both seats', () => {
+    for (const t of DIR_TAGS) {
+      for (const [p0, p1] of PREF_PAIRS) {
+        const couple = coupleWith(t, p0, p1);
+        for (const actor of [0, 1] as const) {
+          const a = couple.partners[actor];
+          const b = couple.partners[actor === 0 ? 1 : 0];
+          for (const c of eligible(CARDS, couple, actor)) {
+            for (const tag of (c.tags ?? []).filter(isDirTag)) {
+              if (tag !== t) continue;
+              expect(dirAllowed(tag, c.dir?.[tag] ?? 'ab', a, b), `${c.id} ${t} ${p0}/${p1} actor ${actor}`).toBe(true);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('drawn round and reward cards respect directions for the teaser / the winner', () => {
+    for (const t of DIR_TAGS) {
+      for (const [p0, p1] of PREF_PAIRS) {
+        const couple = coupleWith(t, p0, p1);
+        for (let seed = 1; seed <= 12; seed++) {
+          let st = init(players, makeSettings({ couple, rounds: 6 }), seed, T0);
+          const check = (id: string, actor: 0 | 1) => {
+            const c = CARD_BY_ID.get(id)!;
+            const a = couple.partners[actor];
+            const b = couple.partners[actor === 0 ? 1 : 0];
+            for (const tag of (c.tags ?? []).filter(isDirTag)) {
+              expect(dirAllowed(tag, c.dir?.[tag] ?? 'ab', a, b), `${id} ${t} ${p0}/${p1} actor ${actor} seed ${seed}`).toBe(true);
+            }
+          };
+          for (let guard = 0; guard < 40 && st.phase !== 'over' && st.phase !== 'reward'; guard++) {
+            if (st.card) check(st.card.id, st.actor);
+            if (st.phase === 'ready') st = must(st, 0, { t: 'start' });
+            else if (st.phase === 'active') st = must(st, st.actor === 0 ? 1 : 0, { t: 'broke' });
+            else if (st.phase === 'resolved') st = must(st, 0, { t: 'next' });
+          }
+          if (st.phase === 'reward' && st.rewardCard) check(st.rewardCard.id, st.rewardActor);
+        }
+      }
+    }
   });
 });
