@@ -9,6 +9,7 @@ import {
   type LimitTag,
   type Pronoun,
 } from '../src/couple';
+import { dirAllowed, eligible, DIR_TAGS, isDirTag, parseCouple, type DirTag, type Pref } from '../src/couple';
 import { makeRng } from '../src/games/rng';
 import type { PlayerInfo } from '../src/games/types';
 import { jsonSize } from '../src/games/util';
@@ -601,5 +602,76 @@ describe('secret-yes localStorage overlap history (ju.secretyes.v1)', () => {
 
     clearSavedOverlaps();
     expect(loadSavedOverlaps()).toBeNull();
+  });
+});
+
+describe('secret-yes give/receive direction tags', () => {
+  const VALID = new Set(['ab', 'ba', 'mutual', 'talk']);
+  const PREF_CASES: [Pref, Pref][] = [['give', 'receive'], ['receive', 'give'], ['none', 'both'], ['both', 'none'], ['both', 'both']];
+
+  function coupleWith(t: DirTag, p0: Pref, p1: Pref, heat: Heat = 4): CoupleSetup {
+    return parseCouple({
+      ...DEFAULT_COUPLE,
+      heat,
+      partners: [
+        { ...DEFAULT_COUPLE.partners[0], prefs: { [t]: p0 } },
+        { ...DEFAULT_COUPLE.partners[1], prefs: { [t]: p1 } },
+      ],
+    });
+  }
+
+  it('every directional tag on every item has an explicit valid dir; pairs are mirrored', () => {
+    for (const d of DESIRES) {
+      for (const t of d.tags ?? []) {
+        if (!isDirTag(t)) continue;
+        expect(VALID.has(d.dir?.[t] as string), `${d.id} ${t}`).toBe(true);
+      }
+      for (const k of Object.keys(d.dir ?? {})) expect(d.tags).toContain(k);
+    }
+    for (const pr of PAIRS_BY_ID.values()) {
+      for (const t of DIR_TAGS) {
+        const g = pr.give.dir?.[t];
+        const r = pr.receive.dir?.[t];
+        expect(r, pr.pairId).toBe(g === 'ab' ? 'ba' : g === 'ba' ? 'ab' : g);
+      }
+    }
+  });
+
+  for (const t of DIR_TAGS) {
+    it(`${t}: deck entries and eligibility respect give/receive for the real actor`, () => {
+      for (const [p0, p1] of PREF_CASES) {
+        const couple = coupleWith(t, p0, p1);
+        for (const seat of [0, 1] as const) {
+          for (const d of eligible(DESIRES, couple, seat)) {
+            if (d.tags?.includes(t)) {
+              expect(dirAllowed(t, d.dir![t]!, couple.partners[seat], couple.partners[seat === 0 ? 1 : 0]), `${d.id} ${p0}/${p1}`).toBe(true);
+            }
+          }
+        }
+        for (let seed = 1; seed <= 15; seed++) {
+          const { entries } = buildDeck(couple, ALL_CATEGORIES, 'all', seed);
+          for (const e of entries) {
+            for (const seat of [0, 1] as const) {
+              const item = DESIRE_BY_ID.get(e.itemIds[seat])!;
+              if (!item.tags?.includes(t)) continue;
+              expect(
+                dirAllowed(t, item.dir![t]!, couple.partners[seat], couple.partners[seat === 0 ? 1 : 0]),
+                `${item.id} seat ${seat} ${p0}/${p1}`,
+              ).toBe(true);
+            }
+          }
+        }
+      }
+    });
+  }
+
+  it('give/receive pairs go to the right partner', () => {
+    const couple = coupleWith('oral', 'give', 'receive');
+    const { entries } = buildDeck(couple, ALL_CATEGORIES, 'all', 3);
+    const oral = entries.filter((e) => e.kind === 'dir' && DESIRE_BY_ID.get(e.itemIds[0])!.tags?.includes('oral'));
+    expect(oral.length).toBeGreaterThan(0);
+    for (const e of oral) expect(e.giver).toBe(0);
+    // sym oral-act items (mutual) need both partners fully 'both'
+    expect(entries.some((e) => e.key === 'o09')).toBe(false);
   });
 });
