@@ -104,6 +104,23 @@ const CSS = `
   font-family: var(--font-display); font-size: 1.18rem; font-weight: 800; line-height: 1.3; color: var(--text);
 }
 
+.sb .sb-tokens {
+  display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: .86rem; font-weight: 800; color: var(--gold);
+}
+.sb .sb-token-pill {
+  padding: 4px 10px; border-radius: 999px; background: rgba(245, 194, 107, .12); border: 1px solid rgba(245, 194, 107, .3);
+}
+.sb .sb-token-hint { width: 100%; text-align: center; font-size: .8rem; font-weight: 600; color: var(--dim); }
+.sb .sb-options { display: grid; gap: 10px; }
+.sb .sb-option {
+  display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 18px; cursor: pointer;
+  background: var(--panel); border: 2px solid var(--border-soft); color: var(--text); font: inherit; font-size: 1rem; font-weight: 700;
+  line-height: 1.35;
+}
+.sb .sb-option:hover, .sb .sb-option:focus-visible { border-color: var(--accent); outline: none; }
+.sb .sb-option .sb-option-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .78rem; color: var(--dim); }
+.sb .sb-favours { text-align: center; font-weight: 800; color: var(--gold); margin-top: 10px; }
+
 @media (max-width: 400px) {
   .sb .sb-timer-stage .cu-timer { width: 134px; height: 134px; }
   .sb .sb-timer-stage .cu-timer-text { font-size: 1.75rem; }
@@ -153,6 +170,20 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
           h('span', { text: `${nameOf(s)} ${pub.scores[s]}` }),
         ),
       ),
+    );
+  }
+
+  function tokenStrip(pub: SlowBurnPub): HTMLElement | null {
+    if (pub.forfeits[0] === 0 && pub.forfeits[1] === 0) return null;
+    return h(
+      'div',
+      { class: 'sb-tokens' },
+      ...([0, 1] as const).map((s) =>
+        pub.forfeits[s] > 0
+          ? h('span', { class: 'sb-token-pill', text: `🎟️ ${nameOf(s)}: ${pub.forfeits[s]} Partner's choice` })
+          : null,
+      ),
+      h('span', { class: 'sb-token-hint', text: "Spend one on your partner's turn to pick their card" }),
     );
   }
 
@@ -276,8 +307,14 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
           h('div', { class: 'pk-prompt-sub', text: `Willpower: ${pub.scores[0]} – ${pub.scores[1]}` }),
         ),
       );
+      const favours = ([0, 1] as const)
+        .filter((s) => pub.forfeits[s] > 0)
+        .map((s) =>
+          h('p', { class: 'sb-favours', text: `🎟️ ${nameOf(s)} can claim ${pub.forfeits[s]} favour${pub.forfeits[s] === 1 ? '' : 's'} tonight` }),
+        );
       scr.setBody(
         pub.rewardCard ? rewardView.el : null,
+        ...favours,
         revealList(ctx.players, [
           { label: nameOf(0), value: `${pub.scores[0]} Willpower`, seat: 0, highlight: pub.scores[0] >= pub.scores[1] },
           { label: nameOf(1), value: `${pub.scores[1]} Willpower`, seat: 1, highlight: pub.scores[1] >= pub.scores[0] },
@@ -315,6 +352,41 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
     scr.setHeader(roundText, meta.label);
     scr.setPrompt(topBanner);
 
+    if (pub.phase === 'choosing') {
+      timer.sync(null, 0);
+      scr.setHeader(roundText, "Partner's choice");
+      const chooser = pub.chooser ?? resister;
+      const options = pub.options ?? view.priv?.options ?? null;
+      if (ctx.localSeats.includes(chooser) && options) {
+        const list = h(
+          'div',
+          { class: 'sb-options' },
+          ...options.map((id) => {
+            const c = CARD_BY_ID.get(id);
+            return h(
+              'button',
+              {
+                class: 'sb-option',
+                attrs: { type: 'button' },
+                on: { click: () => (ctx.sound('flip'), actAs({ t: 'pickFor', id }, chooser)) },
+              },
+              h('span', { class: 'sb-option-meta' }, c ? heatBadge(c.heat) : null, c?.secs ? h('span', { text: formatSecs(c.secs) }) : null),
+              h('span', { text: c ? fill(c.text, couple, pub.actor) : id }),
+            );
+          }),
+        );
+        scr.setBody(note(`🎟️ ${nameOf(chooser)}, pick the card ${actorName} has to do:`), list, heatControlBar(pub));
+      } else {
+        scr.setBody(
+          note(`🎟️ ${nameOf(chooser)} spent a Partner's choice token and is picking your card…`, { pulse: true }),
+          heatControlBar(pub),
+          tokenStrip(pub),
+        );
+      }
+      scr.setFooter();
+      return;
+    }
+
     if (pub.phase === 'ready') {
       timer.sync(null, 0);
       cardView.set({
@@ -322,10 +394,14 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
         heat: active.heat,
         label: `${meta.icon} ${meta.label}`,
         text: filledText,
-        sub:
+        sub: [
+          active.chosenBy !== undefined ? `🎟️ Chosen by ${nameOf(active.chosenBy)}` : '',
           active.stepsCount > 0
             ? `${active.stepsCount} guided steps · ${formatSecs(active.secs)}`
             : `${formatSecs(active.secs)} timed round`,
+        ]
+          .filter(Boolean)
+          .join(' · '),
       });
 
       const timerStage = h(
@@ -340,15 +416,29 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
         ),
       );
 
-      scr.setBody(timerStage, cardView.el, heatControlBar(pub));
+      // The resister may spend a Partner's choice token now to pick the teaser's card.
+      const spendBtn =
+        ctx.localSeats.includes(resister) && pub.forfeits[resister] > 0
+          ? bigButton(
+              `🎟️ ${ctx.mode === 'pass' ? `${resisterName}: use` : 'Use'} Partner's choice (${pub.forfeits[resister]} left)`,
+              () => (ctx.sound('shuffle'), actAs({ t: 'spend' }, resister)),
+            )
+          : null;
+      const skipSeatReady: Seat = ctx.localSeats.includes(pub.actor) ? pub.actor : anyLocalSeat();
+
+      scr.setBody(timerStage, cardView.el, heatControlBar(pub), tokenStrip(pub));
       scr.setFooter(
         bigButton('Start timer', () => (ctx.sound('start'), actAs({ t: 'start' }, anyLocalSeat())), {
           variant: 'primary',
           sub: `${formatSecs(active.secs)} · ${resisterName} holds`,
         }),
-        skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, anyLocalSeat())), {
+        spendBtn,
+        skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, skipSeatReady)), {
           label: 'Skip',
-          sub: 'No points, move to next round',
+          sub:
+            active.chosenBy !== undefined
+              ? `${nameOf(active.chosenBy)} gets the token back`
+              : `No points · gives ${nameOf(skipSeatReady === 0 ? 1 : 0)} a "Partner's choice" token`,
         }),
       );
       return;
@@ -387,7 +477,7 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
       scr.setBody(timerStage, stepsEl, cardView.el);
 
       const canBreak = ctx.localSeats.includes(resister);
-      const skipSeat = canBreak ? resister : anyLocalSeat();
+      const skipSeat: Seat = ctx.localSeats.includes(pub.actor) ? pub.actor : canBreak ? resister : anyLocalSeat();
 
       scr.setFooter(
         canBreak
@@ -398,7 +488,10 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
           : note(`Tease ${resisterName}! Waiting for timer or if ${resisterName} breaks…`, { pulse: true }),
         skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, skipSeat)), {
           label: 'Skip',
-          sub: 'Stop anytime — no points',
+          sub:
+            active.chosenBy !== undefined
+              ? `Stop anytime — ${nameOf(active.chosenBy)} gets the token back`
+              : `Stop anytime — no points · gives ${nameOf(skipSeat === 0 ? 1 : 0)} a token`,
         }),
       );
       return;

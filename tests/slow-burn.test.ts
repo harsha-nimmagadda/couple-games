@@ -413,7 +413,7 @@ describe('slow-burn views, parsing, and runner', () => {
 
     let s = init(players, makeSettings({ roundTypes: ['massage'] }), 1, T0);
     s = must(s, 0, { t: 'start' }, T0);
-    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView() }));
+    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView(s, 0) }));
     expect(parseView(good)).toEqual(good);
     expect(jsonSize(good.pub)).toBeLessThanOrEqual(24 * 1024);
 
