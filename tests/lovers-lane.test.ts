@@ -734,6 +734,18 @@ describe('physical access', () => {
     if (process.env.ACCESS_COUNTS) console.log(counts.join('\n'));
   });
 
+  it('strip deck stays usable when the actor has limited hands', () => {
+    for (const seat of [0, 1] as const) {
+      for (const h of [1, 2, 3, 4] as const) {
+        for (const apart of [false, true]) {
+          const cp = mkAccess('hands', seat, { heat: h, apart });
+          const n = eligible(STRIP_CARDS, cp, seat, { minHeat: h }).length;
+          expect(n, `strip h${h} ${apart ? 'apart' : 'together'} seat${seat}`).toBeGreaterThanOrEqual(apart ? 12 : 20);
+        }
+      }
+    }
+  });
+
   it('timers shrink for low stamina', () => {
     const cp = mkAccess('stamina', 0, { props: allProps });
     let s = init(players, makeSettings({ boardLength: 24, strip: true }, cp), 3, T0);
