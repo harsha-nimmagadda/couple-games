@@ -87,6 +87,25 @@ export const SETTINGS: readonly ReelCard[] = [
   { id: 'sm-set-72', reel: 'setting', heat: 4, tags: ['roleplay', 'nudity'], text: 'A midnight skinny-dip cove where the only witnesses are stars' },
   { id: 'sm-set-73', reel: 'setting', heat: 4, tags: ['roleplay'], where: 'apart', text: 'Two laptops, two dim bedrooms and one very private video room with the lock engaged' },
   { id: 'sm-set-74', reel: 'setting', heat: 3, tags: ['roleplay'], text: 'A sauna-warm cabin loft with a skylight full of stars and rain on the glass' },
+  // Access-friendly additions (forAccess)
+  { id: 'sm-set-75', reel: 'setting', heat: 1, tags: ['roleplay'], forAccess: { a: 'mobility' }, text: 'A step-free boutique hotel with a wide lift, a roll-in shower and a bed at an easy transfer height' },
+  { id: 'sm-set-76', reel: 'setting', heat: 1, tags: ['roleplay'], forAccess: { b: 'mobility' }, text: 'A step-free boutique hotel with a wide lift, a roll-in shower and a bed at an easy transfer height' },
+  { id: 'sm-set-77', reel: 'setting', heat: 3, tags: ['roleplay'], forAccess: { a: 'mobility' }, text: 'An accessible spa suite with an adjustable bed, warm towels within reach and room to turn a chair on every side' },
+  { id: 'sm-set-78', reel: 'setting', heat: 3, tags: ['roleplay'], forAccess: { b: 'mobility' }, text: 'An accessible spa suite with an adjustable bed, warm towels within reach and room to turn a chair on every side' },
+  { id: 'sm-set-79', reel: 'setting', heat: 4, tags: ['roleplay'], forAccess: { a: 'mobility' }, text: 'A private ground-floor villa where every door is wide, the bed is low and nothing stands between you and the whole night' },
+  { id: 'sm-set-80', reel: 'setting', heat: 4, tags: ['roleplay'], forAccess: { b: 'mobility' }, text: 'A private ground-floor villa where every door is wide, the bed is low and nothing stands between you and the whole night' },
+  { id: 'sm-set-81', reel: 'setting', heat: 2, tags: ['roleplay'], where: 'apart', forAccess: { a: 'mobility' }, text: 'Two cosy video calls from two comfortable chairs, each tucked up with a blanket, a lamp and a cup of something warm' },
+  { id: 'sm-set-82', reel: 'setting', heat: 2, tags: ['roleplay'], where: 'apart', forAccess: { b: 'mobility' }, text: 'Two cosy video calls from two comfortable chairs, each tucked up with a blanket, a lamp and a cup of something warm' },
+  { id: 'sm-set-83', reel: 'setting', heat: 1, tags: ['roleplay'], forAccess: { a: 'stamina' }, text: 'A quiet cabin with a deep sofa, a mountain of cushions and absolutely nowhere to be' },
+  { id: 'sm-set-84', reel: 'setting', heat: 1, tags: ['roleplay'], forAccess: { b: 'stamina' }, text: 'A quiet cabin with a deep sofa, a mountain of cushions and absolutely nowhere to be' },
+  { id: 'sm-set-85', reel: 'setting', heat: 3, tags: ['roleplay'], forAccess: { a: 'stamina' }, text: 'A bed piled with pillows where the whole evening happens lying down, slowly, with a pause whenever you like' },
+  { id: 'sm-set-86', reel: 'setting', heat: 3, tags: ['roleplay'], forAccess: { b: 'stamina' }, text: 'A bed piled with pillows where the whole evening happens lying down, slowly, with a pause whenever you like' },
+  { id: 'sm-set-87', reel: 'setting', heat: 2, tags: ['roleplay'], forAccess: { a: 'hands' }, text: 'A lamp-lit suite where the music and the lights obey your voice, so nobody has to fumble with a single switch' },
+  { id: 'sm-set-88', reel: 'setting', heat: 2, tags: ['roleplay'], forAccess: { b: 'hands' }, text: 'A lamp-lit suite where the music and the lights obey your voice, so nobody has to fumble with a single switch' },
+  { id: 'sm-set-89', reel: 'setting', heat: 2, tags: ['roleplay'], forAccess: { a: 'sensation' }, text: 'A warm, dim room full of textures, scents and sounds, velvet, spice and a slow playlist, where pleasure is far more than skin deep' },
+  { id: 'sm-set-90', reel: 'setting', heat: 2, tags: ['roleplay'], forAccess: { b: 'sensation' }, text: 'A warm, dim room full of textures, scents and sounds, velvet, spice and a slow playlist, where pleasure is far more than skin deep' },
+  { id: 'sm-set-91', reel: 'setting', heat: 3, tags: ['roleplay'], forAccess: { a: 'noPenetration' }, text: 'A lazy late-morning bedroom where the whole plan is long, slow, clothes-optional closeness and nothing more' },
+  { id: 'sm-set-92', reel: 'setting', heat: 3, tags: ['roleplay'], forAccess: { b: 'noPenetration' }, text: 'A lazy late-morning bedroom where the whole plan is long, slow, clothes-optional closeness and nothing more' },
 ];
 
 /**
@@ -167,6 +186,17 @@ export const CHARACTERS: readonly ReelCard[] = [
   { id: 'sm-chr-71', reel: 'characters', heat: 4, tags: ['roleplay'], text: 'Two travelling magicians whose best trick is making their clothes disappear' },
   { id: 'sm-chr-72', reel: 'characters', heat: 4, tags: ['roleplay'], text: '{a} is the smooth-talking concierge of a fantasy hotel; {b} is the guest who asked for ‘anything at all’' },
   { id: 'sm-chr-73', reel: 'characters', heat: 4, tags: ['roleplay'], where: 'apart', text: 'Two strangers on an adults-only video chat roulette who both stop swiping at the same time' },
+  // Access-friendly additions (forAccess)
+  { id: 'sm-chr-74', reel: 'characters', heat: 2, tags: ['roleplay'], forAccess: { a: 'mobility' }, text: 'Two regulars at a hotel bar who always claim the corner table with extra room and always leave last' },
+  { id: 'sm-chr-75', reel: 'characters', heat: 2, tags: ['roleplay'], forAccess: { b: 'mobility' }, text: 'Two regulars at a hotel bar who always claim the corner table with extra room and always leave last' },
+  { id: 'sm-chr-76', reel: 'characters', heat: 2, tags: ['roleplay'], forAccess: { a: 'stamina' }, text: 'Two night-shift colleagues who finally get a slow, quiet hour together on the break-room sofa' },
+  { id: 'sm-chr-77', reel: 'characters', heat: 2, tags: ['roleplay'], forAccess: { b: 'stamina' }, text: 'Two night-shift colleagues who finally get a slow, quiet hour together on the break-room sofa' },
+  { id: 'sm-chr-78', reel: 'characters', heat: 3, tags: ['roleplay'], forAccess: { a: 'hands' }, text: 'Two voice actors recording a love scene who must do all of the acting with eyes, breath and voice' },
+  { id: 'sm-chr-79', reel: 'characters', heat: 3, tags: ['roleplay'], forAccess: { b: 'hands' }, text: 'Two voice actors recording a love scene who must do all of the acting with eyes, breath and voice' },
+  { id: 'sm-chr-80', reel: 'characters', heat: 3, tags: ['roleplay'], forAccess: { a: 'sensation' }, text: 'Two perfumers who judge everything by scent, sound and whisper, and who treat the neck, ears and lips as the main event' },
+  { id: 'sm-chr-81', reel: 'characters', heat: 3, tags: ['roleplay'], forAccess: { b: 'sensation' }, text: 'Two perfumers who judge everything by scent, sound and whisper, and who treat the neck, ears and lips as the main event' },
+  { id: 'sm-chr-82', reel: 'characters', heat: 3, tags: ['roleplay'], forAccess: { a: 'noPenetration' }, text: 'Two dance partners in a slow, close routine that heats up as far as they choose and no further' },
+  { id: 'sm-chr-83', reel: 'characters', heat: 3, tags: ['roleplay'], forAccess: { b: 'noPenetration' }, text: 'Two dance partners in a slow, close routine that heats up as far as they choose and no further' },
 ];
 
 /**
@@ -249,6 +279,19 @@ export const MOODS: readonly ReelCard[] = [
   { id: 'sm-mod-73', reel: 'mood', heat: 4, tags: ['roleplay'], text: 'Fierce devotion — intense eye contact and total, unashamed need' },
   { id: 'sm-mod-74', reel: 'mood', heat: 4, tags: ['roleplay'], where: 'apart', text: 'Camera-lit confession — saying the filthy-sweet thing out loud, eyes locked on the lens' },
   { id: 'sm-mod-75', reel: 'mood', heat: 4, tags: ['roleplay', 'dirty-talk'], dir: { 'dirty-talk': 'mutual' }, where: 'apart', text: 'Whispered long-distance — describing your hands to a partner who cannot reach you' },
+  // Access-friendly additions (forAccess)
+  { id: 'sm-mod-76', reel: 'mood', heat: 2, tags: ['roleplay'], forAccess: { a: 'mobility' }, text: 'Seated-height intimacy — close eyes, close faces and all the heat at kissing distance' },
+  { id: 'sm-mod-77', reel: 'mood', heat: 2, tags: ['roleplay'], forAccess: { b: 'mobility' }, text: 'Seated-height intimacy — close eyes, close faces and all the heat at kissing distance' },
+  { id: 'sm-mod-78', reel: 'mood', heat: 1, tags: ['roleplay'], forAccess: { a: 'stamina' }, text: 'Sleepy tenderness — slow breath, soft murmurs and a long pause after every touch' },
+  { id: 'sm-mod-79', reel: 'mood', heat: 1, tags: ['roleplay'], forAccess: { b: 'stamina' }, text: 'Sleepy tenderness — slow breath, soft murmurs and a long pause after every touch' },
+  { id: 'sm-mod-80', reel: 'mood', heat: 2, tags: ['roleplay'], forAccess: { a: 'stamina' }, text: 'Lazy heat — everything within arm’s reach and nothing rushed' },
+  { id: 'sm-mod-81', reel: 'mood', heat: 2, tags: ['roleplay'], forAccess: { b: 'stamina' }, text: 'Lazy heat — everything within arm’s reach and nothing rushed' },
+  { id: 'sm-mod-82', reel: 'mood', heat: 2, tags: ['roleplay'], forAccess: { a: 'hands' }, text: 'Voice-led desire — telling your partner exactly where to touch and where to look' },
+  { id: 'sm-mod-83', reel: 'mood', heat: 2, tags: ['roleplay'], forAccess: { b: 'hands' }, text: 'Voice-led desire — telling your partner exactly where to touch and where to look' },
+  { id: 'sm-mod-84', reel: 'mood', heat: 3, tags: ['roleplay'], forAccess: { a: 'sensation' }, text: 'Whole-body attention — lips, breath, ears and neck treated as the main event' },
+  { id: 'sm-mod-85', reel: 'mood', heat: 3, tags: ['roleplay'], forAccess: { b: 'sensation' }, text: 'Whole-body attention — lips, breath, ears and neck treated as the main event' },
+  { id: 'sm-mod-86', reel: 'mood', heat: 4, tags: ['roleplay'], forAccess: { a: 'noPenetration' }, text: 'Outercourse abandon — grinding, kissing and roaming hands, with nothing needed beyond that' },
+  { id: 'sm-mod-87', reel: 'mood', heat: 4, tags: ['roleplay'], forAccess: { b: 'noPenetration' }, text: 'Outercourse abandon — grinding, kissing and roaming hands, with nothing needed beyond that' },
 ];
 
 /**
@@ -342,6 +385,19 @@ export const TWISTS: readonly ReelCard[] = [
   { id: 'sm-tws-84', reel: 'twist', heat: 4, tags: ['roleplay'], where: 'apart', text: 'Each of you describes your current favourite sensation in exact detail and then the other copies it' },
   { id: 'sm-tws-85', reel: 'twist', heat: 4, tags: ['roleplay'], where: 'apart', text: 'Keep eye contact with the camera and narrate your next three moves in advance' },
   { id: 'sm-tws-86', reel: 'twist', heat: 4, tags: ['roleplay', 'dirty-talk'], dir: { 'dirty-talk': 'mutual' }, where: 'apart', text: 'Trade a running explicit commentary, one sentence each, without pausing' },
+  // Access-friendly additions (forAccess)
+  { id: 'sm-tws-87', reel: 'twist', heat: 2, tags: ['roleplay'], where: 'together', forAccess: { a: 'mobility' }, text: 'The whole scene happens where you are now — bring everything to the chair, sofa or bed edge and don’t go far' },
+  { id: 'sm-tws-88', reel: 'twist', heat: 2, tags: ['roleplay'], where: 'together', forAccess: { b: 'mobility' }, text: 'The whole scene happens where you are now — bring everything to the chair, sofa or bed edge and don’t go far' },
+  { id: 'sm-tws-89', reel: 'twist', heat: 2, tags: ['roleplay'], forAccess: { a: 'stamina' }, text: 'Take one slow breath together after every exchange before anyone moves or speaks again' },
+  { id: 'sm-tws-90', reel: 'twist', heat: 2, tags: ['roleplay'], forAccess: { b: 'stamina' }, text: 'Take one slow breath together after every exchange before anyone moves or speaks again' },
+  { id: 'sm-tws-91', reel: 'twist', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { a: 'hands' }, text: 'Use only mouths, cheeks, hair and breath for the first few minutes — hands are on hold' },
+  { id: 'sm-tws-92', reel: 'twist', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { b: 'hands' }, text: 'Use only mouths, cheeks, hair and breath for the first few minutes — hands are on hold' },
+  { id: 'sm-tws-93', reel: 'twist', heat: 2, tags: ['roleplay'], where: 'together', forAccess: { a: 'sensation' }, text: 'End each exchange by naming one spot that lights you up while the other maps it' },
+  { id: 'sm-tws-94', reel: 'twist', heat: 2, tags: ['roleplay'], where: 'together', forAccess: { b: 'sensation' }, text: 'End each exchange by naming one spot that lights you up while the other maps it' },
+  { id: 'sm-tws-95', reel: 'twist', heat: 4, tags: ['roleplay'], where: 'together', forAccess: { a: 'noPenetration' }, text: 'Keep everything outside: grinding, thighs, hands and mouths only' },
+  { id: 'sm-tws-96', reel: 'twist', heat: 4, tags: ['roleplay'], where: 'together', forAccess: { b: 'noPenetration' }, text: 'Keep everything outside: grinding, thighs, hands and mouths only' },
+  { id: 'sm-tws-97', reel: 'twist', heat: 2, tags: ['roleplay'], where: 'apart', forAccess: { a: 'stamina' }, text: 'Lie back comfortably on camera and let every line sink in with a long pause before the answer' },
+  { id: 'sm-tws-98', reel: 'twist', heat: 2, tags: ['roleplay'], where: 'apart', forAccess: { b: 'stamina' }, text: 'Lie back comfortably on camera and let every line sink in with a long pause before the answer' },
 ];
 
 /**
@@ -486,6 +542,17 @@ export const MOTIVES: readonly Card[] = [
   { id: 'sm-mot-133', heat: 4, tags: ['roleplay'], where: 'apart', text: 'Get {b} to match your pace, breath for breath, across the screen' },
   { id: 'sm-mot-134', heat: 4, tags: ['roleplay', 'dirty-talk'], dir: { 'dirty-talk': 'ba' }, where: 'apart', text: 'Get {b} to ask you out loud for the thing {b:they} have been thinking about all night' },
   { id: 'sm-mot-135', heat: 4, tags: ['roleplay'], where: 'apart', text: 'Describe in detail the first thing you would do in person, and get {b} to answer in kind' },
+  // Access-friendly additions (forAccess)
+  { id: 'sm-mot-136', heat: 2, tags: ['roleplay'], where: 'together', forAccess: { a: 'mobility' }, text: 'Get {b} to bring the whole scene to you: a drink, a blanket, a kiss, all within arm’s reach of where you sit' },
+  { id: 'sm-mot-137', heat: 3, tags: ['roleplay'], where: 'together', needs: { b: ['straddle'] }, forAccess: { a: 'mobility' }, text: 'Get {b} to settle on your lap and kiss you at eye level' },
+  { id: 'sm-mot-138', heat: 1, tags: ['roleplay'], forAccess: { a: 'stamina' }, text: 'Keep the pace slow enough that you both end the scene breathing easily and smiling' },
+  { id: 'sm-mot-139', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { a: 'stamina' }, text: 'Get {b} to curl up behind you in a spoon and murmur the next line into your neck' },
+  { id: 'sm-mot-140', heat: 2, tags: ['roleplay'], where: 'together', forAccess: { a: 'hands' }, text: 'Get {b} to place your hands for you, one at a time, and narrate where they went' },
+  { id: 'sm-mot-141', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { a: 'hands' }, text: 'Use only lips, cheek and breath to draw a gasp from {b}’s neck and ear' },
+  { id: 'sm-mot-142', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { a: 'sensation' }, text: 'Get {b} to find three new places above the waist where you feel everything, and make you say so out loud' },
+  { id: 'sm-mot-143', heat: 4, tags: ['roleplay'], forAccess: { a: 'sensation' }, text: 'Make {b} describe your reaction in vivid detail until you can feel every word' },
+  { id: 'sm-mot-144', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { a: 'noPenetration' }, text: 'Get {b} to kiss slowly along your thighs and hips, then back up to your lips, and to love the detour' },
+  { id: 'sm-mot-145', heat: 4, tags: ['roleplay'], where: 'together', forAccess: { a: 'noPenetration' }, text: 'Get {b} to grind slowly against you until you are both breathless, with everything else staying outside' },
 ];
 
 /**
@@ -585,6 +652,25 @@ export const ESCALATIONS: readonly Card[] = [
   { id: 'sm-esc-83', heat: 4, tags: ['roleplay'], where: 'apart', text: 'Describe the moment as it feels in real time and keep the narration going for a full minute.' },
   { id: 'sm-esc-84', heat: 4, tags: ['roleplay', 'dirty-talk'], dir: { 'dirty-talk': 'mutual' }, where: 'apart', text: 'Give your partner an explicit, step-by-step guide to what you want to do to them.' },
   { id: 'sm-esc-85', heat: 4, tags: ['roleplay', 'climax'], where: 'apart', text: 'Agree on a countdown together and finish side by side, voices and eyes in sync.' },
+  // Access-friendly additions (forAccess)
+  { id: 'sm-esc-86', heat: 2, tags: ['roleplay'], where: 'together', forAccess: { a: 'mobility' }, text: 'Bring everything to the edge of the bed or the chair: sit facing each other at the same height and kiss slowly.' },
+  { id: 'sm-esc-87', heat: 2, tags: ['roleplay'], where: 'together', forAccess: { b: 'mobility' }, text: 'Bring everything to the edge of the bed or the chair: sit facing each other at the same height and kiss slowly.' },
+  { id: 'sm-esc-88', heat: 3, tags: ['roleplay'], where: 'together', needs: { b: ['straddle'] }, forAccess: { a: 'mobility' }, text: 'Let {b} slide onto {a}’s lap, brakes on, and kiss at eye level for a full minute.' },
+  { id: 'sm-esc-89', heat: 3, tags: ['roleplay'], where: 'together', needs: { a: ['straddle'] }, forAccess: { b: 'mobility' }, text: 'Let {a} slide onto {b}’s lap, brakes on, and kiss at eye level for a full minute.' },
+  { id: 'sm-esc-90', heat: 2, tags: ['roleplay'], where: 'together', forAccess: { a: 'stamina' }, text: 'Lie down facing each other, close enough to feel breath, and trade slow kisses for two minutes with a pause between each.' },
+  { id: 'sm-esc-91', heat: 2, tags: ['roleplay'], where: 'together', forAccess: { b: 'stamina' }, text: 'Lie down facing each other, close enough to feel breath, and trade slow kisses for two minutes with a pause between each.' },
+  { id: 'sm-esc-92', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { a: 'stamina' }, text: 'Spoon on your sides with a pillow between your knees and let your hands wander lazily.' },
+  { id: 'sm-esc-93', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { b: 'stamina' }, text: 'Spoon on your sides with a pillow between your knees and let your hands wander lazily.' },
+  { id: 'sm-esc-94', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { a: 'hands' }, text: 'Put hands out of play: use lips, cheeks, hair and breath on each other’s neck and shoulders.' },
+  { id: 'sm-esc-95', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { b: 'hands' }, text: 'Put hands out of play: use lips, cheeks, hair and breath on each other’s neck and shoulders.' },
+  { id: 'sm-esc-96', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { a: 'sensation' }, text: 'Trade slow breath and light kisses along the neck, ears and collarbone, and say which spots feel brightest.' },
+  { id: 'sm-esc-97', heat: 3, tags: ['roleplay'], where: 'together', forAccess: { b: 'sensation' }, text: 'Trade slow breath and light kisses along the neck, ears and collarbone, and say which spots feel brightest.' },
+  { id: 'sm-esc-98', heat: 4, tags: ['roleplay'], where: 'together', forAccess: { a: 'noPenetration' }, text: 'Press close and grind slowly, hip to hip or thigh to thigh, until you are both breathless.' },
+  { id: 'sm-esc-99', heat: 4, tags: ['roleplay'], where: 'together', forAccess: { b: 'noPenetration' }, text: 'Press close and grind slowly, hip to hip or thigh to thigh, until you are both breathless.' },
+  { id: 'sm-esc-100', heat: 2, tags: ['roleplay'], where: 'apart', forAccess: { a: 'stamina' }, text: 'Settle back on the pillows on camera and let your partner narrate the next minute while you only breathe and listen.' },
+  { id: 'sm-esc-101', heat: 2, tags: ['roleplay'], where: 'apart', forAccess: { b: 'stamina' }, text: 'Settle back on the pillows on camera and let your partner narrate the next minute while you only breathe and listen.' },
+  { id: 'sm-esc-102', heat: 4, tags: ['roleplay'], where: 'apart', forAccess: { a: 'sensation' }, text: 'Tell your partner which spots above the waist feel the most right now, and ask them to describe touching each one.' },
+  { id: 'sm-esc-103', heat: 4, tags: ['roleplay'], where: 'apart', forAccess: { b: 'sensation' }, text: 'Tell your partner which spots above the waist feel the most right now, and ask them to describe touching each one.' },
 ];
 
 export const REEL_POOLS: Record<ReelKey, readonly ReelCard[]> = {
