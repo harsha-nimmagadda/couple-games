@@ -6,10 +6,28 @@ export type Pronoun = 'he' | 'she' | 'they';
 export type Heat = 1 | 2 | 3 | 4;
 export type Words = 'tasteful' | 'dirty';
 
+/** Acts with a giver and a receiver: each partner says whether they give, receive, both, or neither. */
+export type DirTag = 'oral' | 'anal' | 'toys' | 'restraint' | 'spanking' | 'dominance' | 'dirty-talk';
+export type Pref = 'both' | 'give' | 'receive' | 'none';
+export const DIR_TAGS: readonly DirTag[] = ['oral', 'anal', 'toys', 'restraint', 'spanking', 'dominance', 'dirty-talk'];
+export const PREFS: readonly Pref[] = ['both', 'give', 'receive', 'none'];
+/** How each side of a directional act is worded in the Us screen. */
+export const DIR_WORDS: Record<DirTag, { give: string; receive: string }> = {
+  oral: { give: 'Give', receive: 'Receive' },
+  anal: { give: 'Give', receive: 'Receive' },
+  toys: { give: 'On partner', receive: 'On me' },
+  restraint: { give: 'Hold / tie', receive: 'Be held' },
+  spanking: { give: 'Spank', receive: 'Be spanked' },
+  dominance: { give: 'Lead', receive: 'Follow' },
+  'dirty-talk': { give: 'Say it', receive: 'Hear it' },
+};
+
 export interface Partner {
   name: string;
   body: Body;
   pronoun: Pronoun;
+  /** Give/receive comfort per directional act; a missing entry means 'both'. */
+  prefs?: Partial<Record<DirTag, Pref>>;
 }
 
 export type LimitTag =
@@ -46,6 +64,7 @@ export interface CoupleSetup {
   partners: [Partner, Partner];
   heat: Heat;
   words: Words;
+  /** Shared hard no's for acts without a giver/receiver (photos, food, nudity...). Directional acts live in partner prefs. */
   limits: LimitTag[];
   props: PropTag[];
   apart: boolean;
@@ -128,14 +147,37 @@ export const DEFAULT_COUPLE: CoupleSetup = {
 
 const STORAGE_KEY = 'ju.couple.v1';
 
-function parsePartner(x: unknown, fallback: Partner): Partner {
+const DIR_SET = new Set<string>(DIR_TAGS);
+export const isDirTag = (t: string): t is DirTag => DIR_SET.has(t);
+
+function parsePrefs(x: unknown, legacyNo: readonly string[]): Partial<Record<DirTag, Pref>> | undefined {
   const o = isObj(x) ? x : {};
-  return {
+  const out: Partial<Record<DirTag, Pref>> = {};
+  for (const t of DIR_TAGS) {
+    const v = legacyNo.includes(t) ? 'none' : pick(o[t], PREFS, 'both');
+    if (v !== 'both') out[t] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function parsePartner(x: unknown, fallback: Partner, legacyNo: readonly string[]): Partner {
+  const o = isObj(x) ? x : {};
+  const p: Partner = {
     name: cleanText(o.name, 20) ?? fallback.name,
     body: pick(o.body, BODIES, fallback.body),
     pronoun: pick(o.pronoun, PRONOUNS, fallback.pronoun),
   };
+  const prefs = parsePrefs(o.prefs, legacyNo);
+  if (prefs) p.prefs = prefs;
+  return p;
 }
+
+/** A partner's comfort with a directional act. */
+export function prefOf(p: Partner, t: DirTag): Pref {
+  return p.prefs?.[t] ?? 'both';
+}
+export const canGive = (p: Pref) => p === 'both' || p === 'give';
+export const canReceive = (p: Pref) => p === 'both' || p === 'receive';
 
 function dedupeTags<T extends string>(x: unknown, valid: Set<string>): T[] {
   if (!Array.isArray(x)) return [];
@@ -154,14 +196,17 @@ function dedupeTags<T extends string>(x: unknown, valid: Set<string>): T[] {
 export function parseCouple(x: unknown): CoupleSetup {
   const o = isObj(x) ? x : {};
   const rawPartners = Array.isArray(o.partners) ? o.partners : [];
+  // Older saves listed directional acts as shared limits: that meant "neither of us", so it becomes 'none' for both.
+  const allLimits = dedupeTags<LimitTag>(o.limits, LIMIT_SET);
+  const legacyNo = allLimits.filter((t) => isDirTag(t));
   return {
     partners: [
-      parsePartner(rawPartners[0], DEFAULT_COUPLE.partners[0]),
-      parsePartner(rawPartners[1], DEFAULT_COUPLE.partners[1]),
+      parsePartner(rawPartners[0], DEFAULT_COUPLE.partners[0], legacyNo),
+      parsePartner(rawPartners[1], DEFAULT_COUPLE.partners[1], legacyNo),
     ],
     heat: clampInt(o.heat, 1, 4, DEFAULT_COUPLE.heat) as Heat,
     words: pick(o.words, WORDS_OPTS, DEFAULT_COUPLE.words),
-    limits: dedupeTags<LimitTag>(o.limits, LIMIT_SET),
+    limits: allLimits.filter((t) => !isDirTag(t)),
     props: dedupeTags<PropTag>(o.props, PROP_SET),
     apart: bool(o.apart, DEFAULT_COUPLE.apart),
     safeword: cleanText(o.safeword, 20) ?? DEFAULT_COUPLE.safeword,
@@ -197,6 +242,7 @@ export function mergeOnline(host: CoupleSetup, guest: CoupleSetup, apart: boolea
   const limits = [...new Set([...h.limits, ...g.limits])];
   const props = [...new Set([...h.props, ...g.props])];
   return {
+    // Each device brings its own "me", including that partner's give/receive comfort.
     partners: [{ ...h.partners[0] }, { ...g.partners[0] }],
     heat: Math.min(h.heat, g.heat) as Heat,
     words: h.words,
@@ -208,9 +254,10 @@ export function mergeOnline(host: CoupleSetup, guest: CoupleSetup, apart: boolea
 }
 
 export function coupleSummary(c: CoupleSetup): string {
+  const n = c.limits.length + c.partners.reduce((k, p) => k + Object.keys(p.prefs ?? {}).length, 0);
   const parts = [
     `Heat: ${HEATS[c.heat].label}`,
-    `${c.limits.length} limit${c.limits.length === 1 ? '' : 's'}`,
+    `${n} limit${n === 1 ? '' : 's'}`,
     `${c.props.length} prop${c.props.length === 1 ? '' : 's'}`,
   ];
   if (c.apart) parts.push('apart');

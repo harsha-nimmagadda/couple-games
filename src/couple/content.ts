@@ -1,5 +1,5 @@
 import type { Rng } from '../games/types';
-import type { Body, CoupleSetup, Heat, LimitTag, Partner, Pronoun, PropTag, Words } from './setup';
+import { canGive, canReceive, isDirTag, prefOf, type Body, type CoupleSetup, type DirTag, type Heat, type LimitTag, type Partner, type Pronoun, type PropTag, type Words } from './setup';
 
 export interface Card {
   id: string;
@@ -10,6 +10,44 @@ export interface Card {
   where?: 'together' | 'apart';
   body?: { a?: Body; b?: Body };
   secs?: number;
+  /**
+   * Who gives and who receives each directional act in `tags` (oral, anal, toys, restraint, spanking, dominance,
+   * dirty-talk). 'ab' = the actor does it to the partner (the default when omitted), 'ba' = the partner does it to the
+   * actor, 'mutual' = both give and receive at once (e.g. 69), 'talk' = only talking or asking about it.
+   */
+  dir?: Partial<Record<DirTag, Dir>>;
+}
+
+export type Dir = 'ab' | 'ba' | 'mutual' | 'talk';
+
+/** May `a` (actor) and `b` do directional act `t` in direction `d`, given each partner's give/receive comfort? */
+export function dirAllowed(t: DirTag, d: Dir, a: Partner, b: Partner): boolean {
+  const pa = prefOf(a, t);
+  const pb = prefOf(b, t);
+  switch (d) {
+    case 'ab':
+      return canGive(pa) && canReceive(pb);
+    case 'ba':
+      return canGive(pb) && canReceive(pa);
+    case 'mutual':
+      return pa === 'both' && pb === 'both';
+    case 'talk':
+      return pa !== 'none' && pb !== 'none';
+  }
+}
+
+/** True when a card's tags are fine for this couple: shared hard limits plus each directional act's give/receive. */
+export function tagsAllowed(tags: readonly LimitTag[] | undefined, dir: Card['dir'], couple: CoupleSetup, actor: 0 | 1): boolean {
+  if (!tags) return true;
+  const a = couple.partners[actor];
+  const b = couple.partners[actor === 0 ? 1 : 0];
+  for (const t of tags) {
+    if (couple.limits.includes(t)) return false; // a shared limit (or a legacy one on a directional act) = neither of us
+    if (isDirTag(t)) {
+      if (!dirAllowed(t, dir?.[t] ?? 'ab', a, b)) return false;
+    }
+  }
+  return true;
 }
 
 export const TOKENS = [
@@ -117,12 +155,11 @@ export function eligible<T extends Card>(cards: readonly T[], couple: CoupleSetu
   const minHeat = opts?.minHeat ?? 1;
   const aBody = couple.partners[actor].body;
   const bBody = couple.partners[actor === 0 ? 1 : 0].body;
-  const limits = new Set(couple.limits);
   const props = new Set(couple.props);
 
   return cards.filter((c) => {
     if (c.heat < minHeat || c.heat > maxHeat) return false;
-    if (c.tags?.some((t) => limits.has(t))) return false;
+    if (!tagsAllowed(c.tags, c.dir, couple, actor)) return false;
     if (c.props?.some((p) => !props.has(p))) return false;
     if (couple.apart) {
       if (c.where === 'together') return false;

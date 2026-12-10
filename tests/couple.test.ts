@@ -10,6 +10,7 @@ import {
   type Body,
   type Card,
   type CoupleSetup,
+  type Pref,
   type Pronoun,
   type Words,
 } from '../src/couple';
@@ -35,11 +36,12 @@ describe('parseCouple', () => {
       apart: true,
       safeword: '  Peach\u0007  ',
     });
-    expect(c.partners[0]).toEqual({ name: 'Alex ' + 'x'.repeat(15), body: 'vulva', pronoun: 'they' });
-    expect(c.partners[1]).toEqual(DEFAULT_COUPLE.partners[1]);
+    // Legacy shared limits on directional acts become 'none' for both partners.
+    expect(c.partners[0]).toEqual({ name: 'Alex ' + 'x'.repeat(15), body: 'vulva', pronoun: 'they', prefs: { oral: 'none', anal: 'none' } });
+    expect(c.partners[1]).toEqual({ ...DEFAULT_COUPLE.partners[1], prefs: { oral: 'none', anal: 'none' } });
     expect(c.heat).toBe(4);
     expect(c.words).toBe('dirty');
-    expect(c.limits).toEqual(['oral', 'anal']);
+    expect(c.limits).toEqual([]); // moved into partner prefs
     expect(c.props).toEqual(['ice', 'oil']);
     expect(c.apart).toBe(true);
     expect(c.safeword).toBe('Peach');
@@ -80,12 +82,12 @@ describe('mergeOnline', () => {
     const merged = mergeOnline(host, guest, true);
     expect(merged).toEqual({
       partners: [
-        { name: 'Sam', body: 'penis', pronoun: 'he' },
-        { name: 'Riley', body: 'vulva', pronoun: 'they' },
+        { name: 'Sam', body: 'penis', pronoun: 'he', prefs: { anal: 'none' } },
+        { name: 'Riley', body: 'vulva', pronoun: 'they', prefs: { spanking: 'none' } },
       ],
       heat: 3,
       words: 'dirty',
-      limits: ['anal', 'photos', 'spanking'],
+      limits: ['photos'],
       props: ['oil', 'blindfold'],
       apart: true,
       safeword: 'Mango',
@@ -216,5 +218,29 @@ describe('fill: verb agreement after they-pronouns', () => {
     expect(fill('Whatever {b:they} touch, {b:they} watch, {b:they} carry, {b:they} kiss.', base, 0)).toBe('Whatever she touches, she watches, she carries, she kisses.');
     expect(fill('{b:they} would like, {b:they} did not, {b:they} trembled, {b:they} cannot.', base, 0)).toBe('she would like, she did not, she trembled, she cannot.');
     expect(fill('{b:they} always stays, {b:they} never know.', base, 0)).toBe('she always stays, she never knows.');
+  });
+});
+
+describe('give / receive preferences', () => {
+  const card = (id: string, dir?: Card['dir']): Card => ({ id, heat: 1, text: 'x', tags: ['oral'], dir });
+  const cards = [card('ab'), card('ba', { oral: 'ba' }), card('mutual', { oral: 'mutual' }), card('talk', { oral: 'talk' }), card('default')];
+  const ids = (prefs0: Pref, prefs1: Pref, actor: 0 | 1 = 0) =>
+    eligible(cards, parseCouple({ heat: 1, partners: [{ name: 'A', prefs: { oral: prefs0 } }, { name: 'B', prefs: { oral: prefs1 } }] }), actor).map((c) => c.id);
+  it('shows a card only when the giver may give and the receiver may receive', () => {
+    expect(ids('both', 'both')).toEqual(['ab', 'ba', 'mutual', 'talk', 'default']);
+    expect(ids('give', 'receive')).toEqual(['ab', 'talk', 'default']); // A gives, B receives
+    expect(ids('give', 'receive', 1)).toEqual(['ba', 'talk']); // actor B: only "A does it to B" cards
+    expect(ids('receive', 'give')).toEqual(['ba', 'talk']);
+    expect(ids('both', 'give')).toEqual(['ba', 'talk']);
+    expect(ids('none', 'both')).toEqual([]);
+    expect(ids('both', 'none')).toEqual([]);
+  });
+  it('legacy shared limits still block every direction', () => {
+    const c = { ...DEFAULT_COUPLE, heat: 4 as const, limits: ['oral' as const] };
+    expect(eligible(cards, c, 0)).toEqual([]);
+  });
+  it('parses prefs, drops junk, omits both', () => {
+    const c = parseCouple({ partners: [{ name: 'A', prefs: { oral: 'give', anal: 'both', spanking: 'nope', photos: 'none' } }] });
+    expect(c.partners[0].prefs).toEqual({ oral: 'give' });
   });
 });

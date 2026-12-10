@@ -48,12 +48,14 @@ type Body = 'penis' | 'vulva';
 type Pronoun = 'he' | 'she' | 'they';
 type Heat = 1 | 2 | 3 | 4;              // 1 Sweet, 2 Flirty, 3 Steamy, 4 Explicit
 type Words = 'tasteful' | 'dirty';      // vocabulary for {genitals:b} etc.
-interface Partner { name: string; body: Body; pronoun: Pronoun }
+type DirTag = 'oral' | 'anal' | 'toys' | 'restraint' | 'spanking' | 'dominance' | 'dirty-talk';
+type Pref = 'both' | 'give' | 'receive' | 'none';   // per partner, per directional act (missing = 'both')
+interface Partner { name: string; body: Body; pronoun: Pronoun; prefs?: Partial<Record<DirTag, Pref>> }
 interface CoupleSetup {
   partners: [Partner, Partner];         // seat 0, seat 1
   heat: Heat;                           // the MAX heat; games may ramp up to it
   words: Words;
-  limits: LimitTag[];                   // hard no's: cards with any of these tags never appear
+  limits: LimitTag[];                   // shared hard no's for NON-directional tags (photos, food, nudity...)
   props: PropTag[];                     // what you have tonight: cards needing other props never appear
   apart: boolean;                       // playing apart (online): 'together' cards are replaced by 'apart' cards
   safeword: string;                     // label of the pause button, default "Red"
@@ -72,7 +74,20 @@ interface Card {
   where?: 'together' | 'apart';   // omitted = works both ways
   body?: { a?: Body; b?: Body };  // a = the actor (whose turn), b = the partner
   secs?: number;              // timed dare / round length
+  dir?: Partial<Record<DirTag, Dir>>; // REQUIRED for every directional tag the card has (see below)
 }
+type Dir = 'ab' | 'ba' | 'mutual' | 'talk';
+```
+
+**Give / receive.** For each directional tag on a card, `dir` says who gives and who receives, relative to the actor
+`a` (the seat passed to `eligible` / `fill`) and the partner `b`: `'ab'` = a does it to b (a gives, b receives),
+`'ba'` = b does it to a, `'mutual'` = both at once (69, swapping), `'talk'` = only talking/asking about it (truths,
+questions, describing a fantasy without doing it). A card shows only if `dirAllowed` passes for every directional tag:
+ab needs a may give and b may receive; ba the reverse; mutual needs both 'both'; talk needs neither 'none'.
+For dominance give = lead, receive = follow; for dirty-talk give = say it, receive = hear it; for toys give = use on
+partner, receive = have used on me.
+
+```ts
 ```
 
 Templating (`fill`): `{a}` / `{b}` names; `{a:they}` `{a:them}` `{a:their}` `{a:theirs}` `{a:themself}` pronouns

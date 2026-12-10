@@ -2,7 +2,11 @@ import { h } from '../ui/dom';
 import { segmented } from '../ui/widgets';
 import {
   DEFAULT_COUPLE,
+  DIR_TAGS,
+  DIR_WORDS,
   HEAT_LEVELS,
+  isDirTag,
+  prefOf,
   HEATS,
   LIMITS,
   loadCouple,
@@ -13,6 +17,7 @@ import {
   type Heat,
   type LimitTag,
   type Partner,
+  type Pref,
   type Pronoun,
   type PropTag,
   type Words,
@@ -43,6 +48,7 @@ export function renderSetupScreen(mount: HTMLElement, opts: { onDone: (couple: C
       next[index].name = cleaned || DEFAULT_COUPLE.partners[index].name;
       couple = { ...couple, partners: next };
       persist();
+      renderPrefs();
     });
 
     const bodySeg = segmented<Body>(
@@ -129,10 +135,54 @@ export function renderSetupScreen(mount: HTMLElement, opts: { onDone: (couple: C
     },
   );
 
+  // Give & receive: each partner says, per act, whether they are happy to give it, receive it, both, or neither.
+  let prefFor: 0 | 1 = 0;
+  const prefsBox = h('div', { class: 'us-prefs' });
+  const renderPrefs = () => {
+    const who = segmented<'0' | '1'>(
+      'Whose answers',
+      [
+        { value: '0', text: couple.partners[0].name },
+        { value: '1', text: couple.partners[1].name },
+      ],
+      () => (prefFor === 0 ? '0' : '1'),
+      (v) => {
+        prefFor = v === '0' ? 0 : 1;
+        renderPrefs();
+      },
+    );
+    const rows = DIR_TAGS.map((t) => {
+      const meta = LIMITS.find((l) => l.id === t)!;
+      const w = DIR_WORDS[t];
+      return segmented<Pref>(
+        `${meta.emoji} ${meta.label}`,
+        [
+          { value: 'both', text: 'Both' },
+          { value: 'give', text: w.give },
+          { value: 'receive', text: w.receive },
+          { value: 'none', text: 'No' },
+        ],
+        () => prefOf(couple.partners[prefFor], t),
+        (v) => {
+          const next: [Partner, Partner] = [{ ...couple.partners[0] }, { ...couple.partners[1] }];
+          const prefs = { ...(next[prefFor].prefs ?? {}) };
+          if (v === 'both') delete prefs[t];
+          else prefs[t] = v;
+          next[prefFor] = { ...next[prefFor], prefs };
+          if (!Object.keys(prefs).length) delete next[prefFor].prefs;
+          couple = { ...couple, partners: next };
+          persist();
+        },
+      );
+    });
+    prefsBox.replaceChildren(who, ...rows);
+  };
+  renderPrefs();
+
   const limitsBox = h('div', { class: 'us-chips', attrs: { role: 'group', 'aria-label': 'Hard limits' } });
   const renderLimits = () => {
     limitsBox.replaceChildren(
-      ...LIMITS.map((item) => {
+      ...LIMITS.filter((item) => !isDirTag(item.id)).map((item) => {
         const on = couple.limits.includes(item.id);
         return h(
           'button',
@@ -216,6 +266,13 @@ export function renderSetupScreen(mount: HTMLElement, opts: { onDone: (couple: C
       h('p', { class: 'us-consent', text: 'Anyone can skip any card or hit the safe word at any time.' }),
       h('div', { class: 'us-partners' }, partnerCard(0), partnerCard(1)),
       h('section', { class: 'panel' }, h('h3', { class: 'sub', text: 'Max heat' }), heatGroup, wordsSeg),
+      h(
+        'section',
+        { class: 'panel' },
+        h('h3', { class: 'sub', text: 'Give & receive' }),
+        h('p', { class: 'dim us-safe-hint', text: 'Each of you answers for yourself. A card only appears if the one doing it is happy to give and the other is happy to receive.' }),
+        prefsBox,
+      ),
       h('section', { class: 'panel' }, h('h3', { class: 'sub', text: "Hard no's — never shown" }), limitsBox),
       h('section', { class: 'panel' }, h('h3', { class: 'sub', text: 'What we have tonight' }), propsBox),
       h(

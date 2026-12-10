@@ -1,4 +1,4 @@
-import { eligible, fill, type Card } from '../../couple/content';
+import { dirAllowed, eligible, fill, type Card } from '../../couple/content';
 import type { Body, CoupleSetup, Heat, LimitTag } from '../../couple/setup';
 import type { Rng } from '../types';
 
@@ -1065,7 +1065,7 @@ export function isValidCombo(
   if (action.minSecs !== undefined && time.secs < action.minSecs) return false;
 
   // Cross-die limit: oral limit blocks mouth/tongue actions below the waist (including feet & intimate parts).
-  if (action.mouth && where.belowWaist && couple.limits.includes('oral')) return false;
+  if (action.mouth && where.belowWaist && (couple.limits.includes('oral') || !dirAllowed('oral', 'ab', couple.partners[actor], couple.partners[actor === 0 ? 1 : 0]))) return false;
 
   // Note: apart bare-touch uses "your bare {where}", avoid doubling "bare" or awkwardness if needed — all apart zones are natural.
   return true;
