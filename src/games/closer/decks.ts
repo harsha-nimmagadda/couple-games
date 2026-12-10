@@ -230,7 +230,7 @@ export const US_CARDS: CloserCard[] = [
   card('us', 'us-81', 'deep', 1, 'What is a moment when {b} adapted something for us without making it a big deal, and how did that feel to you?', { forAccess: { a: 'mobility' } }),
   card('us', 'us-82', 'warm', 1, 'What has {b} figured out about your body that took you a while to put into words yourself?', { forAccess: { a: 'sensation' } }),
   card('us', 'us-83', 'deep', 1, 'When did you first feel completely at ease letting {b} help you, and what did {b:they} do that made that possible?', { forAccess: { a: 'hands' } }),
-  card('us', 'us-84', 'warm', 1, 'What is something about the way your body works that has actually made the two of you closer?', { forAccess: { b: 'stamina' } }),
+  card('us', 'us-84', 'warm', 1, 'What is something about the way your body works that has actually made the two of you closer?', { forAccess: { a: 'stamina' } }),
 ];
 
 // ============================================================================
