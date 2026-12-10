@@ -35,6 +35,7 @@ const game: GameDef<LoversLaneState, LoversLaneAction, LoversLanePub, LoversLane
     'Take turns rolling one die (1–6) and hopping square by square from Start to Bed.',
     'Heat climbs across the board: Sweet/Flirty early, Steamy in the middle, and up to your max heat near Bed.',
     'Land on your partner’s square for a Collision (a Kiss card for both), or hit Shortcuts, Slides, Swaps, and Rests.',
+    'Land on ★ Their pick and your partner chooses which deck you draw from.',
     'First partner to reach Bed (no exact roll needed) picks the Finale from 3 max-heat cards.',
     'Skipping is always okay: your partner simply earns a "Partner\'s choice" token 🎟️.',
     'Spend a token when your partner lands on a card square: you get 3 other cards from the same deck that fit them and choose which one they do. If they skip it, you get the token back.',

@@ -69,7 +69,7 @@ const LABELS: Record<SquareKind, string> = {
   rest: 'Rest',
   shortcut: 'Shortcut',
   slide: 'Slide',
-  choice: "Partner's choice",
+  choice: 'Their pick',
   bed: 'Bed',
 };
 
@@ -903,7 +903,7 @@ export function summary(p: LoversLanePub): ViewSummary {
     status = `Turn ${p.turn} · Roll`;
   } else if (p.phase === 'choice') {
     toAct = [partner];
-    status = `Turn ${p.turn} · Partner's choice`;
+    status = `Turn ${p.turn} · Their pick`;
   } else if (p.phase === 'choosing') {
     toAct = p.chooser !== null ? [p.chooser] : [];
     status = `Turn ${p.turn} · Partner's choice`;

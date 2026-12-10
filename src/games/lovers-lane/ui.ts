@@ -595,7 +595,7 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
         : pub.phase === 'roll'
           ? 'Roll'
           : pub.phase === 'choice'
-            ? "Partner's choice"
+            ? 'Their pick'
             : pub.phase === 'choosing'
               ? "Partner's choice"
               : pub.phase === 'finale'
@@ -662,7 +662,7 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
       return;
     }
 
-    // phase === 'choice' (Partner's choice square)
+    // phase === 'choice' (Their pick square: the partner picks the deck)
     if (pub.phase === 'choice') {
       timer.sync(null, 0);
       const canChoose = ctx.localSeats.includes(partnerSeat);
@@ -690,7 +690,7 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
       const banner = h(
         'div',
         { class: 'll-event-banner' },
-        h('div', { text: `★ Partner's Choice!` }),
+        h('div', { text: `★ Their Pick!` }),
         h('div', { class: 'll-event-sub', text: `${partnerName}, pick which deck ${actorName} draws from.` }),
       );
       scr.setBody(banner, grid, boardWrap, peekBar);
