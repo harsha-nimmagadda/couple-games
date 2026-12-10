@@ -186,6 +186,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-spank', 3, 'Spank', 'Give {where} playful smacks and rub the warmth in for {secs} seconds.', ['lower'], {
     tags: ['spanking'],
+    dir: { spanking: 'ab' },
     needsSpankable: true,
     maxSecs: 30,
     where: 'together',
@@ -207,6 +208,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-oral', 4, 'Oral', 'Use your mouth and tongue eagerly on {where} for {secs} seconds.', ['intimate'], {
     mouth: true,
     tags: ['oral', 'nudity'],
+    dir: { oral: 'ab' },
     needsLickable: true,
     minSecs: 20,
     where: 'together',
@@ -219,11 +221,13 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-vibrator', 4, 'Vibrator', 'Hold the vibrator against {where} and watch {b} react for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     props: ['vibrator'],
     tags: ['toys', 'nudity'],
+    dir: { toys: 'ab' },
     maxSecs: 60,
     where: 'together',
   }),
   a('act-dirty-touch', 4, 'Talk dirty', 'Tell {b} explicitly what you love doing to {where} while touching {b:them} for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dirty-talk'],
+    dir: { 'dirty-talk': 'ab' },
     where: 'together',
   }),
   a('act-edge', 4, 'Edge', 'Tease {where} steadily right toward the edge without letting {b} finish for {secs} seconds.', ['intimate'], {
@@ -274,7 +278,8 @@ export const ACTION_FACES: readonly ActionFace[] = [
     where: 'apart',
   }),
   a('act-apart-dirty-talk', 3, 'Talk dirty', 'Describe explicitly to {b} how you want {b:them} to taste {where} for {secs} seconds.', ['upper', 'torso', 'lower', 'intimate'], {
-    tags: ['dirty-talk'],
+    tags: ['dirty-talk', 'oral'],
+    dir: { 'dirty-talk': 'ab', oral: 'talk' },
     where: 'apart',
   }),
   a('act-apart-bare-touch', 3, 'Bare touch', 'Touch your bare {where} slowly while {b} watches or listens for {secs} seconds.', ['upper', 'torso', 'lower', 'intimate'], {
@@ -284,6 +289,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-apart-spank', 3, 'Spank', 'Give {where} a few playful smacks on mic or cam while {b} counts for {secs} seconds.', ['lower'], {
     tags: ['spanking'],
+    dir: { spanking: 'talk' },
     needsSpankable: true,
     maxSecs: 30,
     where: 'apart',
@@ -309,11 +315,13 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-apart-narrate', 4, 'Narrate', 'Describe in explicit detail what you are doing to {where} right now for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dirty-talk'],
+    dir: { 'dirty-talk': 'ab' },
     where: 'apart',
   }),
   a('act-apart-vibrator', 4, 'Vibrator', 'Use your vibrator on {where} while letting {b} watch or hear for {secs} seconds.', ['lower', 'intimate'], {
     props: ['vibrator'],
     tags: ['toys', 'nudity'],
+    dir: { toys: 'talk' },
     maxSecs: 60,
     where: 'apart',
   }),
@@ -388,6 +396,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-hands-up-kiss', 2, 'Hands up', 'Hold {b:their} hands gently above {b:their} head and kiss {where} for {secs} seconds.', ['face', 'upper', 'torso'], {
     mouth: true,
     tags: ['dominance'],
+    dir: { dominance: 'ab' },
     where: 'together',
   }),
   a('act-through-fabric', 2, 'Through fabric', 'Kiss {where} right through {b:their} clothes, leaving warm breath behind, for {secs} seconds.', ['upper', 'torso', 'lower'], {
@@ -426,6 +435,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-pin-kiss', 3, 'Pin & kiss', 'Pin {b:their} wrists lightly and kiss {where} for {secs} seconds.', ['face', 'upper', 'torso'], {
     mouth: true,
     tags: ['dominance', 'restraint'],
+    dir: { dominance: 'ab', restraint: 'ab' },
     where: 'together',
   }),
   a('act-love-bite', 3, 'Gentle bite', 'Bite {where} gently, then soothe it with a soft kiss, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
@@ -461,11 +471,13 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-whisper-wicked', 3, 'Whisper wicked', 'Whisper something wicked about {where} straight into {b:their} ear for {secs} seconds.', ['upper', 'torso', 'lower', 'intimate'], {
     tags: ['dirty-talk'],
+    dir: { 'dirty-talk': 'ab' },
     maxSecs: 45,
     where: 'together',
   }),
   a('act-hold-in-place', 3, 'Hold in place', 'Hold {b} firmly in place by {where} while you kiss {b:their} mouth for {secs} seconds.', ['torso', 'lower'], {
     tags: ['dominance'],
+    dir: { dominance: 'ab' },
     where: 'together',
   }),
   a('act-kiss-all-the-way', 3, 'Kiss all the way', 'Kiss slowly all the way along {where}, never rushing, for {secs} seconds.', ['upper', 'torso', 'lower', 'feet'], {
@@ -481,6 +493,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-take-control', 3, 'Take control', 'Roll {b} over and take charge, tracing {where} with your hands, then your lips, for {secs} seconds.', ['torso', 'lower'], {
     mouth: true,
     tags: ['dominance'],
+    dir: { dominance: 'ab' },
     minSecs: 20,
     where: 'together',
   }),
@@ -499,6 +512,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-long-licks', 4, 'Long licks', 'Run long, slow strokes of your tongue over {where} for {secs} seconds.', ['lower', 'intimate'], {
     mouth: true,
     tags: ['oral', 'nudity'],
+    dir: { oral: 'ab' },
     needsLickable: true,
     minSecs: 20,
     where: 'together',
@@ -506,22 +520,26 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-soft-suck', 4, 'Soft suck', 'Take {where} gently into your mouth and suck softly for {secs} seconds.', ['intimate'], {
     mouth: true,
     tags: ['oral', 'nudity'],
+    dir: { oral: 'ab' },
     needsSuckable: true,
     minSecs: 20,
     where: 'together',
   }),
   a('act-spank-rub', 4, 'Spank & rub', 'Alternate firm spanks and slow, soothing rubs on {where} for {secs} seconds.', ['lower'], {
     tags: ['spanking', 'nudity'],
+    dir: { spanking: 'ab' },
     needsSpankable: true,
     maxSecs: 45,
     where: 'together',
   }),
   a('act-ask-obey', 4, 'Ask & obey', 'Ask {b} in a low voice exactly how {b:they} want {where} touched, then do just that for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dirty-talk', 'nudity'],
+    dir: { 'dirty-talk': 'ab' },
     where: 'together',
   }),
   a('act-grip-guide', 4, 'Grip & guide', 'Grip {b:their} hips and guide {b:them} slowly against your hand on {where} for {secs} seconds.', ['lower', 'intimate'], {
     tags: ['dominance', 'nudity'],
+    dir: { dominance: 'ab' },
     where: 'together',
   }),
   a('act-both-hands', 4, 'Both hands', 'Use both hands on {where} at once, one soft and one firm, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
@@ -540,6 +558,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   a('act-hum-lick', 4, 'Hum & lick', 'Lick {where} while humming so {b} feels the vibration for {secs} seconds.', ['lower', 'intimate'], {
     mouth: true,
     tags: ['oral', 'nudity'],
+    dir: { oral: 'ab' },
     needsLickable: true,
     maxSecs: 60,
     where: 'together',
@@ -550,6 +569,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-praise-stroke', 4, 'Praise', 'Tell {b} aloud how good {where} feels under your hands while you stroke it for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dirty-talk', 'nudity'],
+    dir: { 'dirty-talk': 'ab' },
     where: 'together',
   }),
 
@@ -598,6 +618,8 @@ export const ACTION_FACES: readonly ActionFace[] = [
     where: 'apart',
   }),
   a('act-apart-guided', 2, 'Guided touch', 'Ask {b} how to touch {where} and obey every word for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    tags: ['dominance'],
+    dir: { dominance: 'ba' },
     where: 'apart',
   }),
   a('act-apart-flat-palm', 2, 'Flat palm', 'Press your whole palm flat over {where} and tell {b} how warm it feels for {secs} seconds.', ['upper', 'hands', 'torso', 'lower'], {
@@ -622,6 +644,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-apart-instruct', 3, 'Instruct', 'Tell {b} exactly how to move {b:their} own hand, while you stroke {where}, for {secs} seconds.', ['upper', 'torso', 'lower'], {
     tags: ['dominance'],
+    dir: { dominance: 'ab' },
     where: 'apart',
   }),
   a('act-apart-pillow-rock', 3, 'Pillow rock', 'Rock slowly against a pillow while your free hand grips {where} for {secs} seconds.', ['torso', 'lower'], {
@@ -636,6 +659,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-apart-mouth-fantasy', 3, 'Kiss-down fantasy', 'Describe how you would kiss your way down {b:their} body toward {b:their} hips while you touch {where}, for {secs} seconds.', ['upper', 'torso', 'lower'], {
     tags: ['dirty-talk', 'oral'],
+    dir: { 'dirty-talk': 'ab', oral: 'talk' },
     where: 'apart',
   }),
   a('act-apart-squeeze-count', 3, 'Squeeze & count', 'Squeeze and rub {where} firmly while {b} counts out loud for {secs} seconds.', ['upper', 'torso', 'lower'], {
@@ -651,6 +675,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-apart-one-word', 3, 'One-word orders', "Obey {b}'s one-word commands (slower, harder, stop) on {where} for {secs} seconds.", ['upper', 'torso', 'lower'], {
     tags: ['dominance'],
+    dir: { dominance: 'ba' },
     where: 'apart',
   }),
 
@@ -661,10 +686,12 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-apart-beg', 4, 'Beg a little', 'Tell {b} what you need while you stroke {where}, begging a little if you want to, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dirty-talk', 'nudity'],
+    dir: { 'dirty-talk': 'ab' },
     where: 'apart',
   }),
   a('act-apart-slow-start', 4, 'Slow start', 'Start impossibly slowly on {where}, speeding up only when {b} says so, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dominance', 'nudity'],
+    dir: { dominance: 'ba' },
     minSecs: 30,
     where: 'apart',
   }),
@@ -688,10 +715,12 @@ export const ACTION_FACES: readonly ActionFace[] = [
   }),
   a('act-apart-mouth-wish', 4, 'Mouth wish', 'Describe exactly what you would do with your mouth to {b} if {b:they} were here while you stroke {where}, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
     tags: ['dirty-talk', 'oral', 'nudity'],
+    dir: { 'dirty-talk': 'ab', oral: 'talk' },
     where: 'apart',
   }),
   a('act-apart-follow-voice', 4, 'Follow my voice', "Follow {b}'s voice (faster, slower, harder, softer) as you touch {where} for {secs} seconds.", ['torso', 'lower', 'intimate'], {
     tags: ['dominance', 'nudity'],
+    dir: { dominance: 'ba' },
     where: 'apart',
   }),
   a('act-apart-watch-self', 4, 'Watch yourself', 'Watch yourself in a mirror or on screen while you touch {where}, describing what you see to {b}, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
@@ -941,11 +970,22 @@ export const WHERE_FACES: readonly WhereFace[] = [
     massageable: true,
     spankable: true,
   }),
-  w('wh4-bum-crease', 4, 'Bum crease', "the crease of {b}'s bum", 'the crease of your bum', 'lower', {
+  w('wh4-bum-crease', 4, 'Bum crease', "the crease of {b}'s bum", "the crease of {b}'s bum", 'lower', {
     tags: ['nudity', 'anal'],
+    dir: { anal: 'ab' },
     belowWaist: true,
     lickable: true,
     massageable: true,
+    where: 'together',
+  }),
+  // Apart: the actor touches their own body, so anal is talk-level (neither partner may be 'none').
+  w('wh4-bum-crease-ap', 4, 'Bum crease', 'the crease of your bum', 'the crease of your bum', 'lower', {
+    tags: ['nudity', 'anal'],
+    dir: { anal: 'talk' },
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+    where: 'apart',
   }),
   w('wh4-thigh-crease', 4, 'Thigh crease', "the crease at the very top of {b}'s inner thighs", 'the crease at the very top of your inner thighs', 'intimate', {
     tags: ['nudity'],
@@ -960,11 +1000,22 @@ export const WHERE_FACES: readonly WhereFace[] = [
     lickable: true,
     massageable: true,
   }),
-  w('wh4-perineum', 4, 'The in-between', "the sensitive spot between {b}'s legs, behind the {b:genitals}", 'the sensitive spot between your legs, behind your {a:genitals}', 'intimate', {
+  w('wh4-perineum', 4, 'The in-between', "the sensitive spot between {b}'s legs, behind the {b:genitals}", "the sensitive spot between {b}'s legs, behind the {b:genitals}", 'intimate', {
     tags: ['nudity', 'anal'],
+    dir: { anal: 'ab' },
     belowWaist: true,
     lickable: true,
     massageable: true,
+    where: 'together',
+  }),
+  // Apart: the actor touches their own body, so anal is talk-level (neither partner may be 'none').
+  w('wh4-perineum-ap', 4, 'The in-between', 'the sensitive spot between your legs, behind your {a:genitals}', 'the sensitive spot between your legs, behind your {a:genitals}', 'intimate', {
+    tags: ['nudity', 'anal'],
+    dir: { anal: 'talk' },
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+    where: 'apart',
   }),
   w('wh4-mound-belly', 4, 'Just above', "the bare skin just above {b}'s {b:genitals}", 'the bare skin just above your {a:genitals}', 'intimate', {
     tags: ['nudity'],
