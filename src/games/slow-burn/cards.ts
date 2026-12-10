@@ -829,7 +829,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms1-04', 1, 75, 'Guide {b} through a slow, grounding upper-back massage.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['hands'] },
+    where: 'together', needs: { a: ['hands'], b: ['hands'] },
     steps: [
       'Rest flat, warm palms between {b:their} shoulder blades.',
       'Make wide, slow circles up toward the shoulders and back down.',
@@ -853,7 +853,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms1-07', 1, 75, 'Unwind {b:their} calves and lower legs slowly.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     steps: [
       'Begin with long, warm strokes from ankle up to the knee.',
       'Knead the back of {b:their} calves gently with alternating thumbs.',
@@ -869,7 +869,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms1-09', 1, 75, 'Give {b} a comforting full-back rhythm rub over {b:their} clothes.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     steps: [
       'Start at the shoulders with smooth, rhythmic palms.',
       'Glide slowly down the spine toward {b:their} lower back.',
@@ -885,7 +885,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms1-11', 1, 75, 'Offer {b} a warm-oil hand and wrist massage.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     props: ['oil'],
     steps: [
       'Warm a tiny drop of oil between your palms first.',
@@ -910,7 +910,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms1-14', 1, 75, 'Give {b} a slow seated back-and-head combo.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     steps: [
       'Have {b} lean back against your chest comfortably.',
       'Massage {b:their} shoulders slowly while rocking gently.',
@@ -950,7 +950,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms1-19', 1, 75, 'Walk {b} through a slow seated breath-and-shoulder unwind.', {
-    where: 'apart', needs: { b: ['hands', 'long'] },
+    where: 'apart', needs: { b: ['hands'] },
     steps: [
       'Count slow shared breaths together over voice or video.',
       'Guide {b} to roll {b:their} shoulders back while tracing {b:their} own neck.',
@@ -976,7 +976,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
 
   // Heat 2 (Flirty)
   ms('ms2-01', 2, 75, 'Give {b} a slow, teasing back massage that creeps lower.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     steps: [
       'Start at the shoulders with warm, unhurried thumbs.',
       'Trace slowly down along both sides of {b:their} spine.',
@@ -984,7 +984,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms2-02', 2, 75, 'Tease {b} with a light upper-thigh and hip rub.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     steps: [
       'Start just above {b:their} knees with smooth, warm palms.',
       'Work slowly upward along the outer and top curves of {b:their} thighs.',
@@ -1008,7 +1008,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms2-05', 2, 75, 'Give {b} a sensual oil shoulder-and-spine massage.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     props: ['oil'],
     steps: [
       'Drizzle a little warm oil across {b:their} shoulders.',
@@ -1025,7 +1025,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms2-07', 2, 75, 'Give {b} a lingering lower-back and glute rub over clothes.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     steps: [
       'Warm {b:their} lower back with wide circular motions.',
       'Squeeze gently down over the curve of {b:their} hips and glutes.',
@@ -1041,7 +1041,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms2-09', 2, 75, 'Give {b} a slow leg massage from ankles up toward {b:their} thighs.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     steps: [
       'Wrap warm hands around {b:their} calves and glide upward.',
       'Trace softly behind {b:their} knees with light fingertips.',
@@ -1057,7 +1057,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms2-11', 2, 75, 'Pair music with a smooth, rhythmic torso massage.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     props: ['music'],
     steps: [
       'Match your hand pressure to the beat on {b:their} shoulders.',
@@ -1083,7 +1083,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms2-14', 2, 75, 'Warm {b:their} lower back with gentle kneading and breath.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     steps: [
       'Knead the tight muscles along {b:their} lower spine.',
       'Slide your thumbs gently under the hem of {b:their} shirt.',
@@ -1099,7 +1099,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms2-16', 2, 75, 'Guide {b} through tracing {b:their} own waist and ribs slowly.', {
-    where: 'apart', needs: { b: ['hands', 'long'] },
+    where: 'apart', needs: { b: ['hands'] },
     steps: [
       'Have {b} rest warm hands along {b:their} ribcage.',
       'Direct {b:their} palms slowly down {b:their} waist to {b:their} hips.',
@@ -1107,7 +1107,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms2-17', 2, 75, 'Lead {b} in a slow thigh-and-knee rub over camera or voice.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     steps: [
       'Tell {b} to start with light fingertips right at {b:their} knees.',
       'Guide {b} slowly up the outside and top of {b:their} thighs.',
@@ -1131,7 +1131,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms2-20', 2, 75, 'Direct {b} to massage {b:their} own upper chest slowly.', {
-    where: 'apart', needs: { a: ['hands'], b: ['hands', 'long'] },
+    where: 'apart', needs: { a: ['hands'], b: ['hands'] },
     steps: [
       'Have {b} unbutton or loosen {b:their} collar slightly.',
       'Guide warm palms over {b:their} collarbone and upper chest.',
@@ -1139,7 +1139,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms2-21', 2, 75, 'Talk {b} through using lotion or oil on {b:their} own neck and arms.', {
-    where: 'apart', needs: { b: ['hands', 'long'] },
+    where: 'apart', needs: { b: ['hands'] },
     props: ['oil'],
     steps: [
       'Have {b} warm a drop of oil or lotion between {b:their} palms.',
@@ -1158,7 +1158,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-02', 3, 90, 'Give {b} a sensual oil massage across {b:their} chest and torso.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     props: ['oil'],
     steps: [
       'Warm oil in your hands and smooth it over {b:their} bare ribs and chest.',
@@ -1167,7 +1167,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-03', 3, 75, 'Tease {b:their} bare inner thighs with slow, building pressure.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     steps: [
       'Start near {b:their} knees with warm, full palms along {b:their} inner thighs.',
       'Work slowly higher with gentle squeezes and thumb circles.',
@@ -1175,7 +1175,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-04', 3, 90, 'Give {b} an unhurried {b:chest} and ribcage caress.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     steps: [
       'Trace warm palms up {b:their} bare sides and ribcage.',
       'Cup and gently knead {b:their} {b:chest} with unhurried, steady pressure.',
@@ -1183,7 +1183,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-05', 3, 90, 'Give {b} a slow lower-belly and hip-crease tease.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     steps: [
       'Trace warm fingertips around {b:their} navel and lower stomach.',
       'Glide along both hip creases right beside {b:their} underwear.',
@@ -1199,7 +1199,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-07', 3, 90, 'Use warm massage candle or oil along {b:their} bare spine and hips.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     props: ['oil'],
     steps: [
       'Pour a small pool of warm oil across {b:their} back.',
@@ -1208,7 +1208,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-08', 3, 75, 'Alternate soft hands and warm mouth along {b:their} bare torso.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     steps: [
       'Massage {b:their} shoulders and chest slowly with both hands.',
       'Lean down to trail slow kisses down {b:their} sternum to {b:their} navel.',
@@ -1216,7 +1216,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-09', 3, 90, 'Give {b} a sensual massage in lingerie or underwear.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     props: ['lingerie'],
     steps: [
       'Trace over the straps and edges of {b:their} lingerie slowly.',
@@ -1225,7 +1225,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-10', 3, 75, 'Tease {b:their} bare legs from ankles all the way to the top of {b:their} thighs.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     steps: [
       'Work slowly up {b:their} calves and behind {b:their} knees.',
       'Knead the backs and insides of {b:their} bare thighs.',
@@ -1249,7 +1249,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-13', 3, 90, 'Massage {b:their} shoulders, chest, and waist slowly in front of a mirror.', {
-    where: 'together', needs: { a: ['hands', 'long', 'stand'] },
+    where: 'together', needs: { a: ['hands', 'stand'] },
     props: ['mirror'],
     steps: [
       'Stand behind {b} facing the mirror and knead {b:their} bare shoulders.',
@@ -1258,7 +1258,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-14', 3, 75, 'Give {b} a teasing torso rub ending right at {b:their} waistband.', {
-    where: 'together', needs: { a: ['hands', 'long'] },
+    where: 'together', needs: { a: ['hands'] },
     steps: [
       'Warm {b:their} ribs and sternum with long, overlapping strokes.',
       'Circle gently around {b:their} navel with both thumbs.',
@@ -1266,7 +1266,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-15', 3, 75, 'Guide {b} through a bare-chest and stomach self-massage on video.', {
-    where: 'apart', needs: { a: ['hands'], b: ['hands', 'long'] },
+    where: 'apart', needs: { a: ['hands'], b: ['hands'] },
     steps: [
       'Have {b} bare {b:their} torso on camera and warm {b:their} palms.',
       'Direct {b} to knead and circle {b:their} own {b:chest} at your exact pace.',
@@ -1274,7 +1274,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-16', 3, 75, 'Direct {b} through a slow inner-thigh tease while watching.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     steps: [
       'Have {b} recline comfortably with knees slightly open.',
       'Guide {b} to stroke slowly up {b:their} bare inner thighs.',
@@ -1282,7 +1282,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-17', 3, 75, 'Talk {b} through an oiled chest-and-hip rub over voice or video.', {
-    where: 'apart', needs: { b: ['hands', 'long'] },
+    where: 'apart', needs: { b: ['hands'] },
     props: ['oil'],
     steps: [
       'Have {b} smooth oil over {b:their} collarbones and {b:their} {b:chest}.',
@@ -1291,7 +1291,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-18', 3, 75, 'Guide {b} through a slow hip and backside caress on camera.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     steps: [
       'Have {b} lie on {b:their} side facing the camera.',
       'Guide {b:their} hand slowly over the curve of {b:their} hip and glute.',
@@ -1299,7 +1299,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-19', 3, 75, 'Lead {b} through teasing {b:their} own {b:chest} and waist.', {
-    where: 'apart', needs: { b: ['hands', 'long'] },
+    where: 'apart', needs: { b: ['hands'] },
     steps: [
       'Tell {b} to trace soft circles around {b:their} {b:chest} without pinching.',
       'Have {b} pinch and roll gently for the middle step.',
@@ -1307,7 +1307,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-20', 3, 75, 'Direct {b} through tracing {b:their} own thighs and underwear.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     steps: [
       'Have {b} glide fingertips up both thighs toward {b:their} hips.',
       'Guide {b} to press one warm palm flat over {b:their} underwear.',
@@ -1315,7 +1315,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms3-21', 3, 75, 'Talk {b} through a full upper-body sensory touch while eyes are closed.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     steps: [
       'Have {b} close {b:their} eyes and listen only to your voice.',
       'Guide {b:their} hands over {b:their} neck, {b:their} {b:chest}, and {b:their} lower belly.',
@@ -1325,7 +1325,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
 
   // Heat 4 (Explicit)
   ms('ms4-01', 4, 90, 'Give {b} a naked, oiled inner-thigh and {b:genitals} tease massage.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     props: ['oil'],
     tags: ['nudity'],
     steps: [
@@ -1335,7 +1335,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-02', 4, 90, 'Give {b} a slow, intimate body-to-body and hand massage naked.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     tags: ['nudity'],
     steps: [
       'Knead {b:their} bare chest and stomach slowly with both palms.',
@@ -1344,7 +1344,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-03', 4, 90, 'Tease {b:their} {b:clit} and inner thighs with slick, unhurried fingers.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     body: { b: 'vulva' },
     tags: ['nudity'],
     steps: [
@@ -1354,7 +1354,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-04', 4, 90, 'Give {b} a maddeningly slow, slick {b:genitals} and thigh massage.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     body: { b: 'penis' },
     tags: ['nudity'],
     steps: [
@@ -1364,7 +1364,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-05', 4, 90, 'Massage {b:their} bare backside, thighs, and {b:genitals} from behind.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     tags: ['nudity'],
     steps: [
       'Knead {b:their} bare lower back and glutes deeply with both hands.',
@@ -1373,7 +1373,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-06', 4, 90, 'Pair slow hand stimulation with warm mouth kisses on {b:their} torso.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     tags: ['nudity'],
     steps: [
       'Stroke {b:their} {b:chest} and waist slowly while {b} relaxes.',
@@ -1382,7 +1382,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-07', 4, 90, 'Give {b} a slow edging massage—building heat, then easing back.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     tags: ['nudity', 'climax'],
     steps: [
       'Warm {b:their} thighs and {b:genitals} with gentle, teasing strokes.',
@@ -1391,7 +1391,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-08', 4, 90, 'Use a low-speed vibrator alongside your warm hands on {b:their} naked skin.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     props: ['vibrator'],
     tags: ['toys', 'nudity'], dir: { toys: 'ab' },
     steps: [
@@ -1401,7 +1401,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-09', 4, 90, 'Give {b} a naked oil rub down {b:their} chest, hips, and {b:genitals}.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     props: ['oil'],
     tags: ['nudity'],
     steps: [
@@ -1411,7 +1411,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-10', 4, 90, 'Blindfold naked {b} and give an intense, teasing lower-body massage.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     props: ['blindfold'],
     tags: ['nudity'],
     steps: [
@@ -1421,7 +1421,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-11', 4, 90, 'Massage {b:their} bare hips and backside, dipping softly toward {b:their} sensitive crease.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     tags: ['anal', 'nudity'], dir: { anal: 'ab' },
     steps: [
       'Knead {b:their} bare glutes warmly with oil or lotion.',
@@ -1430,7 +1430,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-12', 4, 90, 'Give {b} a slow chest-and-{b:genitals} two-handed rhythm.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     tags: ['nudity'],
     steps: [
       'Start with one hand on {b:their} {b:chest}, one hand on {b:their} belly.',
@@ -1439,7 +1439,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-13', 4, 90, 'Use your slick bare torso and hands together on {b}.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     props: ['oil'],
     tags: ['nudity'],
     steps: [
@@ -1449,7 +1449,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-14', 4, 90, 'Give {b} a slow massage in front of a mirror watching every reaction.', {
-    where: 'together', needs: { a: ['hands', 'long'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['hands'], b: ['feel-lower'] },
     props: ['mirror'],
     tags: ['nudity'],
     steps: [
@@ -1459,7 +1459,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-15', 4, 90, 'Guide {b} through a slow, explicit self-touch massage on video.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
       'Have {b} stroke {b:their} bare stomach and inner thighs slowly.',
@@ -1468,7 +1468,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-16', 4, 90, 'Talk {b} through an oiled solo touch over voice or video.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     props: ['oil'],
     tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
@@ -1478,7 +1478,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-17', 4, 90, 'Lead {b} through teasing {b:their} own {b:clit} at your exact spoken tempo.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     body: { b: 'vulva' },
     tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
@@ -1488,7 +1488,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-18', 4, 90, 'Lead {b} through slow, deliberate stroking on camera or voice.', {
-    where: 'apart', needs: { a: ['hands'], b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { a: ['hands'], b: ['feel-lower', 'hands'] },
     body: { b: 'penis' },
     tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
@@ -1498,7 +1498,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-19', 4, 90, 'Guide {b} through combining {b:their} chest and {b:genitals} in one slow ritual.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
       'Direct one hand onto {b:their} {b:chest} and one onto {b:their} inner thigh.',
@@ -1507,7 +1507,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-20', 4, 90, 'Direct {b} through a slow edging-and-pause session over the call.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     tags: ['nudity', 'climax', 'dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
       'Start {b} at a slow, steady pace on {b:their} {b:genitals}.',
@@ -1516,7 +1516,7 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ms('ms4-21', 4, 90, 'Talk {b} through using a toy or fingers slowly while you watch.', {
-    where: 'apart', needs: { b: ['feel-lower', 'hands', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower', 'hands'] },
     tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
       'Have {b} lie back naked and take two slow breaths.',
@@ -1554,107 +1554,107 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
   ms("ms1-48", 1, 60, "Guide {b} in an arm massage while you describe your hands doing it.", { where: "apart", needs: { b: ["hands"] }, steps: ["Have {b} sweep {b:their} opposite hand from shoulder to wrist.", "Direct slow, firm squeezes at the forearm.", "Describe pressing a kiss to the inside of {b:their} wrist as {b} finishes."] }),
   ms("ms1-49", 1, 60, "Lead {b} through a slow chest-and-breath massage with eyes closed.", { where: "apart", needs: { a: ["hands"], b: ["hands"] }, steps: ["Ask {b} to rest a palm flat on {b:their} breastbone.", "Tell {b} to circle gently and breathe in time with your voice.", "Whisper that your hand is right there too and ask {b} to smile."] }),
   // Added: heat 2
-  ms("ms2-22", 2, 75, "Give {b} a sensual shoulder-to-waist back massage over thin fabric.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Warm {b:their} back with long, slow strokes from shoulders to waist.", "Press and glide your thumbs along both sides of the spine.", "Let your fingertips drift lightly over {b:their} sides before returning to the shoulders."] }),
-  ms("ms2-23", 2, 75, "Give {b} a slow, teasing foot-and-calf massage that creeps up to the knee.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Hold {b:their} foot and press the arch with both thumbs.", "Knead the calf, slowly working up toward the back of the knee.", "Kiss the inside of {b:their} ankle and finish with a long stroke."] }),
-  ms("ms2-24", 2, 75, "Give {b} a flirty neck-and-jaw massage with lots of breathing.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Slide your fingers into {b:their} hair at the nape and tilt {b:their} head back softly.", "Use your thumbs to trace the jaw from chin to ear.", "Kiss slowly from {b:their} ear to {b:their} collarbone."] }),
+  ms("ms2-22", 2, 75, "Give {b} a sensual shoulder-to-waist back massage over thin fabric.", { where: "together", needs: { a: ["hands"] }, steps: ["Warm {b:their} back with long, slow strokes from shoulders to waist.", "Press and glide your thumbs along both sides of the spine.", "Let your fingertips drift lightly over {b:their} sides before returning to the shoulders."] }),
+  ms("ms2-23", 2, 75, "Give {b} a slow, teasing foot-and-calf massage that creeps up to the knee.", { where: "together", needs: { a: ["hands"] }, steps: ["Hold {b:their} foot and press the arch with both thumbs.", "Knead the calf, slowly working up toward the back of the knee.", "Kiss the inside of {b:their} ankle and finish with a long stroke."] }),
+  ms("ms2-24", 2, 75, "Give {b} a flirty neck-and-jaw massage with lots of breathing.", { where: "together", needs: { a: ["hands"] }, steps: ["Slide your fingers into {b:their} hair at the nape and tilt {b:their} head back softly.", "Use your thumbs to trace the jaw from chin to ear.", "Kiss slowly from {b:their} ear to {b:their} collarbone."] }),
   ms("ms2-25", 2, 75, "Give {b} an inner-arm massage with feather-light finishes.", { where: "together", needs: { a: ["hands", "long"] }, tags: ["climax"], steps: ["Press firm circles into {b:their} forearm and elbow crease.", "Slow down and run fingertips from wrist to shoulder lightly.", "Kiss the inside of the elbow and wrist."] }),
-  ms("ms2-26", 2, 75, "Give {b} a hip-and-waist massage that makes {b} lean into you.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Rest your palms at {b:their} waist and rock {b:them} gently side to side.", "Knead the sides of the hips with your palms.", "Slide your hands in slow circles toward the lower back."] }),
+  ms("ms2-26", 2, 75, "Give {b} a hip-and-waist massage that makes {b} lean into you.", { where: "together", needs: { a: ["hands"] }, steps: ["Rest your palms at {b:their} waist and rock {b:them} gently side to side.", "Knead the sides of the hips with your palms.", "Slide your hands in slow circles toward the lower back."] }),
   ms("ms2-27", 2, 75, "Give {b} an upper-thigh massage over clothes that gets teasingly close.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Start at the knees with firm, warm strokes.", "Slide up the outer thigh and hip with a steady rhythm.", "Run light fingertips along the inner thigh and stop before you go further."] }),
   ms("ms2-28", 2, 75, "Give {b} a lower-back-and-glute-fringe massage with slow, playful pressure.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Press the heel of your hand into the lower back and circle slowly.", "Work outward to the top edge of {b:their} backside through clothes.", "Finish with long, smooth strokes up the spine."] }),
-  ms("ms2-29", 2, 75, "Give {b} a shoulder massage with your lips on {b:their} neck.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Knead {b:their} shoulders with steady hands from behind.", "Plant soft kisses along the side of {b:their} neck.", "Whisper a compliment into {b:their} ear and keep kneading."] }),
-  ms("ms2-30", 2, 75, "Give {b} a stomach-and-ribs massage over a thin shirt.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Rest a warm hand on {b:their} stomach and breathe together.", "Make slow circles outward over the ribs.", "Glide your fingers upward to just under {b:their} chest, then back down."] }),
+  ms("ms2-29", 2, 75, "Give {b} a shoulder massage with your lips on {b:their} neck.", { where: "together", needs: { a: ["hands"] }, steps: ["Knead {b:their} shoulders with steady hands from behind.", "Plant soft kisses along the side of {b:their} neck.", "Whisper a compliment into {b:their} ear and keep kneading."] }),
+  ms("ms2-30", 2, 75, "Give {b} a stomach-and-ribs massage over a thin shirt.", { where: "together", needs: { a: ["hands"] }, steps: ["Rest a warm hand on {b:their} stomach and breathe together.", "Make slow circles outward over the ribs.", "Glide your fingers upward to just under {b:their} chest, then back down."] }),
   ms("ms2-31", 2, 75, "Give {b} a leg massage from ankle to hip, checking in each time you go higher.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Start at the ankles with firm, even strokes.", "Move to the calves and knees, asking if {b} wants more.", "Glide up the thighs to the hip and back down slowly."] }),
   ms("ms2-32", 2, 75, "Give {b} a slow, sensual hand-and-wrist massage with kisses.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Massage the palm with strong thumbs and watch {b:their} face.", "Kiss each fingertip and the heel of the hand.", "Trace the pulse point on {b:their} wrist with your tongue-tip."] }),
   ms("ms2-33", 2, 75, "Give {b} a nape-to-tailbone fingertip massage that raises goosebumps.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Draw fingertips from {b:their} hairline down the neck.", "Trail down each side of the spine to the lower back.", "Pause at the tailbone, then trace back up with firm palms."] }),
-  ms("ms2-34", 2, 75, "Give {b} a back-of-the-thigh massage with flirty talk.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Knead the hamstrings with both hands in slow rhythm.", "Tell {b} one thing you love about how {b:they} move.", "Slide higher along the thigh and finish with a gentle squeeze."] }),
-  ms("ms2-35", 2, 75, "Give {b} a deep shoulder-and-chest-bone massage that lets {b} sink back.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Position {b} leaning against you and knead the tops of the shoulders.", "Slide your palms over the collarbones and top of the chest.", "Rest both hands flat on {b:their} chest and breathe slowly."] }),
-  ms("ms2-36", 2, 75, "Give {b} a lazy morning-in-bed back massage.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Pull {b:their} shirt up a few inches and rest your palms on {b:their} bare lower back.", "Make big, slow circles with an easy pressure.", "Press a kiss to the small of {b:their} back and continue."] }),
+  ms("ms2-34", 2, 75, "Give {b} a back-of-the-thigh massage with flirty talk.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, steps: ["Knead the hamstrings with both hands in slow rhythm.", "Tell {b} one thing you love about how {b:they} move.", "Slide higher along the thigh and finish with a gentle squeeze."] }),
+  ms("ms2-35", 2, 75, "Give {b} a deep shoulder-and-chest-bone massage that lets {b} sink back.", { where: "together", needs: { a: ["hands"] }, steps: ["Position {b} leaning against you and knead the tops of the shoulders.", "Slide your palms over the collarbones and top of the chest.", "Rest both hands flat on {b:their} chest and breathe slowly."] }),
+  ms("ms2-36", 2, 75, "Give {b} a lazy morning-in-bed back massage.", { where: "together", needs: { a: ["hands"] }, steps: ["Pull {b:their} shirt up a few inches and rest your palms on {b:their} bare lower back.", "Make big, slow circles with an easy pressure.", "Press a kiss to the small of {b:their} back and continue."] }),
   ms("ms2-37", 2, 75, "Give {b} a slow, firm massage of {b:their} feet and ankles, ending with a sensual kiss.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Press your thumbs along both arches slowly.", "Circle the ankle bones and squeeze the heels.", "Kiss the top of the foot and move your lips up the shin a little."] }),
-  ms("ms2-38", 2, 75, "Give {b} a teasing under-the-hair scalp massage that ends in a deep kiss.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Slide your fingers into {b:their} hair and scratch gently at the scalp.", "Tilt {b:their} head back with slow, careful pressure.", "Finish with a long, slow kiss."] }),
+  ms("ms2-38", 2, 75, "Give {b} a teasing under-the-hair scalp massage that ends in a deep kiss.", { where: "together", needs: { a: ["hands"] }, steps: ["Slide your fingers into {b:their} hair and scratch gently at the scalp.", "Tilt {b:their} head back with slow, careful pressure.", "Finish with a long, slow kiss."] }),
   ms("ms2-39", 2, 75, "Give {b} a sultry massage of the arms and shoulders with whispered promises.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Smooth your palms from {b:their} shoulders to wrists.", "Press firm circles at the biceps and shoulders.", "Whisper what you plan to do next and slow your strokes."] }),
   ms("ms2-40", 2, 75, "Give {b} a deep, slow massage of {b:their} lower back and hips while {b} sets the pressure.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Ask {b} to say softer or firmer as you begin.", "Use your palms and thumbs on the lower back and hips.", "Slow to a stop and rest your hands on {b:their} hips."] }),
-  ms("ms2-41", 2, 75, "Talk {b} through a sensual self-massage of the neck and shoulders on video.", { where: "apart", needs: { b: ["hands", "long"] }, steps: ["Ask {b} to tilt {b:their} head and slide {b:their} hand slowly along {b:their} neck.", "Describe your lips following the path of {b:their} fingers.", "Tell {b} to press {b:their} palm to {b:their} chest and breathe deeply."] }),
-  ms("ms2-42", 2, 75, "Guide {b} through a slow thigh and hip massage over clothes while you watch.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, steps: ["Ask {b} to start at {b:their} knee and slide slowly up the thigh.", "Describe your hands taking over at {b:their} hip.", "Have {b} stop right before the top and breathe with you."] }),
-  ms("ms2-43", 2, 75, "Direct {b} through a back-and-waist self-massage, adding a low running commentary.", { where: "apart", needs: { a: ["stand"], b: ["hands", "long"] }, steps: ["Have {b} reach around and press circles into {b:their} lower back.", "Describe your hands sliding to {b:their} waist.", "Tell {b} to stretch and sigh as if you were standing behind {b:them}."] }),
-  ms("ms2-44", 2, 75, "Voice-guide {b} through a foot massage, with a flirty tone.", { where: "apart", needs: { a: ["hands"], b: ["hands", "long"] }, steps: ["Ask {b} to press {b:their} thumb into the arch of one foot.", "Describe slowly working up the ankle and calf.", "Tell {b} you will take over when you see {b:them} next."] }),
-  ms("ms2-45", 2, 75, "Walk {b} through a massage of {b:their} own collarbone and chest top with sultry whispers.", { where: "apart", needs: { b: ["hands", "long"] }, steps: ["Have {b} trace {b:their} collarbones with two fingers.", "Direct slow circles at the base of the throat.", "Describe where your lips would land and tell {b} to breathe out."] }),
-  ms("ms2-46", 2, 75, "Describe giving {b} a massage while {b} follows with the same motions on {b:themself}.", { where: "apart", needs: { b: ["hands", "long"] }, steps: ["Narrate warm palms spreading across {b:their} shoulders.", "Describe slow strokes down {b:their} arms and sides.", "End with a whispered promise to repeat it in person."] }),
-  ms("ms2-47", 2, 75, "Give {b} a verbal slow-motion massage from the neck to the lower back.", { where: "apart", needs: { a: ["hands"], b: ["hands", "long"] }, steps: ["Speak slowly about hands at the nape of {b:their} neck.", "Describe thumbs traveling down {b:their} spine.", "Slow down at the lower back and ask {b} to sigh."] }),
-  ms("ms2-48", 2, 75, "Lead {b} through massaging the inside of {b:their} wrists and forearms on camera.", { where: "apart", needs: { a: ["hands"], b: ["hands", "long"] }, steps: ["Ask {b} to press {b:their} thumb into the opposite wrist gently.", "Describe your mouth following the same line.", "Have {b} stretch and flex the hand slowly."] }),
-  ms("ms2-49", 2, 75, "Talk {b} through a teasing stomach and ribs rub, with a flirty smile.", { where: "apart", needs: { b: ["hands", "long"] }, steps: ["Have {b} lay a hand flat on {b:their} stomach.", "Direct slow circles that grow wider.", "Whisper that your hand is joining in and ask {b} to relax."] }),
-  ms("ms2-50", 2, 75, "Describe running your hands through {b:their} hair while {b} mimics the scalp rub.", { where: "apart", needs: { b: ["hands", "long"] }, steps: ["Ask {b} to press fingertips on the scalp.", "Direct slow, large circles with a little tug.", "Tell {b} to tilt {b:their} head and sigh like you are kissing {b:their} neck."] }),
-  ms("ms2-51", 2, 75, "Guide {b} through a nape-to-shoulder massage with pauses for breathing.", { where: "apart", needs: { b: ["hands", "long"] }, steps: ["Ask {b} to press {b:their} fingers into the nape.", "Tell {b} to knead the shoulder muscles in slow circles.", "Pause for three breaths together and say how you feel."] }),
-  ms("ms2-52", 2, 75, "Talk {b} through a seated hip-opening stretch, then a flirty hip massage.", { where: "apart", needs: { a: ["hands"], b: ["hands", "long"] }, steps: ["Have {b} sit and circle {b:their} hips slowly.", "Direct {b} to press {b:their} palms on the hips and rub small circles.", "Tell {b} you wish those were your hands."] }),
+  ms("ms2-41", 2, 75, "Talk {b} through a sensual self-massage of the neck and shoulders on video.", { where: "apart", needs: { b: ["hands"] }, steps: ["Ask {b} to tilt {b:their} head and slide {b:their} hand slowly along {b:their} neck.", "Describe your lips following the path of {b:their} fingers.", "Tell {b} to press {b:their} palm to {b:their} chest and breathe deeply."] }),
+  ms("ms2-42", 2, 75, "Guide {b} through a slow thigh and hip massage over clothes while you watch.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, steps: ["Ask {b} to start at {b:their} knee and slide slowly up the thigh.", "Describe your hands taking over at {b:their} hip.", "Have {b} stop right before the top and breathe with you."] }),
+  ms("ms2-43", 2, 75, "Direct {b} through a back-and-waist self-massage, adding a low running commentary.", { where: "apart", needs: { a: ["stand"], b: ["hands"] }, steps: ["Have {b} reach around and press circles into {b:their} lower back.", "Describe your hands sliding to {b:their} waist.", "Tell {b} to stretch and sigh as if you were standing behind {b:them}."] }),
+  ms("ms2-44", 2, 75, "Voice-guide {b} through a foot massage, with a flirty tone.", { where: "apart", needs: { a: ["hands"], b: ["hands"] }, steps: ["Ask {b} to press {b:their} thumb into the arch of one foot.", "Describe slowly working up the ankle and calf.", "Tell {b} you will take over when you see {b:them} next."] }),
+  ms("ms2-45", 2, 75, "Walk {b} through a massage of {b:their} own collarbone and chest top with sultry whispers.", { where: "apart", needs: { b: ["hands"] }, steps: ["Have {b} trace {b:their} collarbones with two fingers.", "Direct slow circles at the base of the throat.", "Describe where your lips would land and tell {b} to breathe out."] }),
+  ms("ms2-46", 2, 75, "Describe giving {b} a massage while {b} follows with the same motions on {b:themself}.", { where: "apart", needs: { b: ["hands"] }, steps: ["Narrate warm palms spreading across {b:their} shoulders.", "Describe slow strokes down {b:their} arms and sides.", "End with a whispered promise to repeat it in person."] }),
+  ms("ms2-47", 2, 75, "Give {b} a verbal slow-motion massage from the neck to the lower back.", { where: "apart", needs: { a: ["hands"], b: ["hands"] }, steps: ["Speak slowly about hands at the nape of {b:their} neck.", "Describe thumbs traveling down {b:their} spine.", "Slow down at the lower back and ask {b} to sigh."] }),
+  ms("ms2-48", 2, 75, "Lead {b} through massaging the inside of {b:their} wrists and forearms on camera.", { where: "apart", needs: { a: ["hands"], b: ["hands"] }, steps: ["Ask {b} to press {b:their} thumb into the opposite wrist gently.", "Describe your mouth following the same line.", "Have {b} stretch and flex the hand slowly."] }),
+  ms("ms2-49", 2, 75, "Talk {b} through a teasing stomach and ribs rub, with a flirty smile.", { where: "apart", needs: { b: ["hands"] }, steps: ["Have {b} lay a hand flat on {b:their} stomach.", "Direct slow circles that grow wider.", "Whisper that your hand is joining in and ask {b} to relax."] }),
+  ms("ms2-50", 2, 75, "Describe running your hands through {b:their} hair while {b} mimics the scalp rub.", { where: "apart", needs: { b: ["hands"] }, steps: ["Ask {b} to press fingertips on the scalp.", "Direct slow, large circles with a little tug.", "Tell {b} to tilt {b:their} head and sigh like you are kissing {b:their} neck."] }),
+  ms("ms2-51", 2, 75, "Guide {b} through a nape-to-shoulder massage with pauses for breathing.", { where: "apart", needs: { b: ["hands"] }, steps: ["Ask {b} to press {b:their} fingers into the nape.", "Tell {b} to knead the shoulder muscles in slow circles.", "Pause for three breaths together and say how you feel."] }),
+  ms("ms2-52", 2, 75, "Talk {b} through a seated hip-opening stretch, then a flirty hip massage.", { where: "apart", needs: { a: ["hands"], b: ["hands"] }, steps: ["Have {b} sit and circle {b:their} hips slowly.", "Direct {b} to press {b:their} palms on the hips and rub small circles.", "Tell {b} you wish those were your hands."] }),
   // Added: heat 3
-  ms("ms3-22", 3, 90, "Give {b} a bare-skin back massage with long palm strokes and slow kisses.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Lift {b:their} shirt and spread your warm palms across the bare back.", "Use long strokes from shoulders to hips, slowing as you go.", "Kiss down the spine to the lower back and rest there."] }),
-  ms("ms3-23", 3, 90, "Give {b} a slow inner-thigh massage that stops just short of {b:their} underwear.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Knead the outer thigh with both hands to relax {b:them}.", "Slide your fingers to the inner thigh and stroke upward in long strokes.", "Rest your palm a hair from {b:their} underwear and hold still."] }),
-  ms("ms3-24", 3, 90, "Give {b} a chest-and-stomach massage while {b} lies back in underwear.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Warm your palms and spread them over {b:their} chest.", "Glide slowly down the stomach to the hip bones.", "Circle the navel and trace along the waistband."] }),
-  ms("ms3-25", 3, 90, "Give {b} a sensual massage on {b:their} backside through underwear.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Press your palms into the muscles of {b:their} backside slowly.", "Make slow circles, spreading and squeezing gently.", "Run your fingertips along the edge of the underwear and kiss {b:their} lower back."] }),
-  ms("ms3-26", 3, 90, "Give {b} a hip-crease and groin-adjacent massage with deliberate slowness.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Rest your hands on the front of {b:their} hips.", "Slide your thumbs along the creases toward the centre, slowly.", "Press warm palms against {b:their} lower belly and wait."] }),
-  ms("ms3-27", 3, 90, "Give {b} a bare-shouldered massage with your lips on the neck.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Draw {b:their} shirt off the shoulders and knead the bare skin.", "Alternate squeezes with soft kisses on the neck.", "Slide your palms around to the collarbone and chest."] }),
+  ms("ms3-22", 3, 90, "Give {b} a bare-skin back massage with long palm strokes and slow kisses.", { where: "together", needs: { a: ["hands"] }, steps: ["Lift {b:their} shirt and spread your warm palms across the bare back.", "Use long strokes from shoulders to hips, slowing as you go.", "Kiss down the spine to the lower back and rest there."] }),
+  ms("ms3-23", 3, 90, "Give {b} a slow inner-thigh massage that stops just short of {b:their} underwear.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, steps: ["Knead the outer thigh with both hands to relax {b:them}.", "Slide your fingers to the inner thigh and stroke upward in long strokes.", "Rest your palm a hair from {b:their} underwear and hold still."] }),
+  ms("ms3-24", 3, 90, "Give {b} a chest-and-stomach massage while {b} lies back in underwear.", { where: "together", needs: { a: ["hands"] }, steps: ["Warm your palms and spread them over {b:their} chest.", "Glide slowly down the stomach to the hip bones.", "Circle the navel and trace along the waistband."] }),
+  ms("ms3-25", 3, 90, "Give {b} a sensual massage on {b:their} backside through underwear.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, steps: ["Press your palms into the muscles of {b:their} backside slowly.", "Make slow circles, spreading and squeezing gently.", "Run your fingertips along the edge of the underwear and kiss {b:their} lower back."] }),
+  ms("ms3-26", 3, 90, "Give {b} a hip-crease and groin-adjacent massage with deliberate slowness.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, steps: ["Rest your hands on the front of {b:their} hips.", "Slide your thumbs along the creases toward the centre, slowly.", "Press warm palms against {b:their} lower belly and wait."] }),
+  ms("ms3-27", 3, 90, "Give {b} a bare-shouldered massage with your lips on the neck.", { where: "together", needs: { a: ["hands"] }, steps: ["Draw {b:their} shirt off the shoulders and knead the bare skin.", "Alternate squeezes with soft kisses on the neck.", "Slide your palms around to the collarbone and chest."] }),
   ms("ms3-28", 3, 90, "Give {b} a leg massage that ends high on the inner thigh through underwear.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Massage the calves with steady pressure.", "Move to the knees and slide firmly up the thighs.", "End with slow circles on the inner thigh through fabric."] }),
-  ms("ms3-29", 3, 90, "Give {b} a full-body slow-motion massage using only fingertips.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Trace light lines from {b:their} neck down both arms.", "Trail along the ribs and over the hips.", "Glide up the inner thighs and finish at the navel."] }),
-  ms("ms3-30", 3, 90, "Give {b} a back-and-side massage that brushes the sides of {b:their} {b:chest}.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Knead the muscles on both sides of the spine.", "Slide your palms around the ribs and under the arms.", "Let your thumbs graze the sides of {b:their} {b:chest} and linger."] }),
-  ms("ms3-31", 3, 90, "Give {b} a lower-belly massage while kissing {b:their} hips.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Rest your palm on {b:their} lower belly and rub slow circles.", "Kiss each hip bone and trace the waistband with your finger.", "Tug the waistband down a tiny bit and kiss the newly bared skin."] }),
-  ms("ms3-32", 3, 90, "Give {b} a foot-to-thigh massage that keeps going and going.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Hold {b:their} foot against your chest and massage the sole.", "Work up the calf and knee in slow squeezes.", "Spread your hands over the thigh and press upward."] }),
-  ms("ms3-33", 3, 90, "Give {b} a slow massage of the neck and upper {b:chest}, hands inside the shirt collar.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Rub the top of {b:their} shoulders with steady pressure.", "Slide your hands under the collar toward the collarbones.", "Press softly on the upper chest and kiss the base of the throat."] }),
-  ms("ms3-34", 3, 90, "Give {b} a sensual shoulder-to-hip massage, rolling {b:them} slowly onto {b:their} side.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower", "roll"] }, steps: ["Start on the shoulder blades and glide to the waist.", "Roll {b} to the side and rub the hip and thigh.", "Press your body against {b:their} back and slow the strokes."] }),
-  ms("ms3-35", 3, 90, "Give {b} a sensual hand massage that drifts to your own body.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Massage {b:their} palm and each finger slowly.", "Guide {b:their} hand slowly up your arm and chest.", "Kiss the palm and hold it to your heart."] }),
-  ms("ms3-36", 3, 90, "Give {b} a hot-breath and warm-palm massage on the back of the thighs and backside.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower", "roll"] }, steps: ["Lie {b} face down and warm the backs of the thighs.", "Work upward slowly until your hands reach {b:their} backside.", "Blow warm air along the thigh and watch the goosebumps."] }),
-  ms("ms3-37", 3, 90, "Give {b} a stretch-and-massage session that leaves {b} limp.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Gently pull {b:their} arm across the chest to stretch the shoulder.", "Rub the tension out with your thumbs.", "Roll {b:their} hips from side to side and smooth the lower back."] }),
+  ms("ms3-29", 3, 90, "Give {b} a full-body slow-motion massage using only fingertips.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, steps: ["Trace light lines from {b:their} neck down both arms.", "Trail along the ribs and over the hips.", "Glide up the inner thighs and finish at the navel."] }),
+  ms("ms3-30", 3, 90, "Give {b} a back-and-side massage that brushes the sides of {b:their} {b:chest}.", { where: "together", needs: { a: ["hands"] }, steps: ["Knead the muscles on both sides of the spine.", "Slide your palms around the ribs and under the arms.", "Let your thumbs graze the sides of {b:their} {b:chest} and linger."] }),
+  ms("ms3-31", 3, 90, "Give {b} a lower-belly massage while kissing {b:their} hips.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, steps: ["Rest your palm on {b:their} lower belly and rub slow circles.", "Kiss each hip bone and trace the waistband with your finger.", "Tug the waistband down a tiny bit and kiss the newly bared skin."] }),
+  ms("ms3-32", 3, 90, "Give {b} a foot-to-thigh massage that keeps going and going.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, steps: ["Hold {b:their} foot against your chest and massage the sole.", "Work up the calf and knee in slow squeezes.", "Spread your hands over the thigh and press upward."] }),
+  ms("ms3-33", 3, 90, "Give {b} a slow massage of the neck and upper {b:chest}, hands inside the shirt collar.", { where: "together", needs: { a: ["hands"] }, steps: ["Rub the top of {b:their} shoulders with steady pressure.", "Slide your hands under the collar toward the collarbones.", "Press softly on the upper chest and kiss the base of the throat."] }),
+  ms("ms3-34", 3, 90, "Give {b} a sensual shoulder-to-hip massage, rolling {b:them} slowly onto {b:their} side.", { where: "together", needs: { a: ["hands"], b: ["feel-lower", "roll"] }, steps: ["Start on the shoulder blades and glide to the waist.", "Roll {b} to the side and rub the hip and thigh.", "Press your body against {b:their} back and slow the strokes."] }),
+  ms("ms3-35", 3, 90, "Give {b} a sensual hand massage that drifts to your own body.", { where: "together", needs: { a: ["hands"] }, steps: ["Massage {b:their} palm and each finger slowly.", "Guide {b:their} hand slowly up your arm and chest.", "Kiss the palm and hold it to your heart."] }),
+  ms("ms3-36", 3, 90, "Give {b} a hot-breath and warm-palm massage on the back of the thighs and backside.", { where: "together", needs: { a: ["hands"], b: ["feel-lower", "roll"] }, steps: ["Lie {b} face down and warm the backs of the thighs.", "Work upward slowly until your hands reach {b:their} backside.", "Blow warm air along the thigh and watch the goosebumps."] }),
+  ms("ms3-37", 3, 90, "Give {b} a stretch-and-massage session that leaves {b} limp.", { where: "together", needs: { a: ["hands"] }, steps: ["Gently pull {b:their} arm across the chest to stretch the shoulder.", "Rub the tension out with your thumbs.", "Roll {b:their} hips from side to side and smooth the lower back."] }),
   ms("ms3-38", 3, 90, "Give {b} a slow, firm pelvic-adjacent massage, never touching {b:their} {b:genitals}.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Rest your palms over {b:their} hip bones.", "Knead the muscles beside and below the hips.", "Slide to the inner thigh crease and hold still."] }),
-  ms("ms3-39", 3, 90, "Give {b} a deep-pressure back massage that turns into a full-body hug.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Press your forearms down the length of {b:their} back.", "Climb up slowly to the shoulders and neck.", "Lie over {b:their} back and hold {b} close with a kiss at the nape."] }),
-  ms("ms3-40", 3, 90, "Give {b} a spine-to-ankle massage with long, unbroken strokes.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Start at the nape and stroke to the lower back.", "Continue over the backside to the thighs.", "Finish through the calves to the ankles."] }),
-  ms("ms3-41", 3, 90, "Give {b} a sultry chest massage while {b} guides your pace.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Ask {b} to say slower or faster.", "Circle {b:their} chest and nipples with flat palms.", "Switch to light fingertips and then to kisses."] }),
-  ms("ms3-42", 3, 90, "On video, guide {b} through a slow, sultry massage of {b:their} own chest and stomach.", { where: "apart", needs: { a: ["hands"], b: ["hands", "long"] }, steps: ["Ask {b} to slide both palms down {b:their} chest and stomach.", "Direct slow circles around the navel.", "Describe your lips following the path of {b:their} hands."] }),
-  ms("ms3-43", 3, 90, "Talk {b} through an inner-thigh massage in underwear, with a heated whisper.", { where: "apart", needs: { a: ["hands"], b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to massage the outer thigh and then the inner thigh.", "Describe your hand following the same line.", "Tell {b} to stop just short of the top and breathe."] }),
-  ms("ms3-44", 3, 90, "Describe a slow, bare-skin massage while {b} traces the same lines on {b:themself}.", { where: "apart", needs: { b: ["hands", "long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Describe your palms sliding down {b:their} back.", "Guide {b} to press the same lines on {b:their} lower back.", "Slow your voice as the strokes get lower."] }),
-  ms("ms3-45", 3, 90, "Guide {b} through massaging {b:their} own hips and lower belly while you watch.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, steps: ["Ask {b} to place both palms on the hips and circle slowly.", "Direct {b} to trace the waistband and press the lower belly.", "Describe how your mouth would join in."] }),
-  ms("ms3-46", 3, 90, "Voice-guide {b} through a sensual backside and thigh massage.", { where: "apart", needs: { a: ["hands"], b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to knead the backs of {b:their} thighs.", "Move up to the backside in slow circles.", "Tell {b} you want to see the goosebumps."] }),
-  ms("ms3-47", 3, 90, "Whisper a head-to-toe massage in sequence while {b} moves with your words.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Start with the scalp and neck.", "Slide down the chest, stomach, and hips in your story.", "End at the thighs and ask {b} to sigh."] }),
-  ms("ms3-48", 3, 90, "Talk {b} through a slow upper-chest and collarbone massage with a low voice.", { where: "apart", needs: { b: ["hands", "long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Have {b} press two fingers to the collarbone.", "Direct circles that creep toward the chest.", "Whisper what you would kiss."] }),
-  ms("ms3-49", 3, 90, "Lead {b} in a slow neck-and-shoulders massage with intimate breathing sync.", { where: "apart", needs: { a: ["hands"], b: ["hands", "long"] }, steps: ["Ask {b} to inhale as {b} lifts {b:their} shoulders.", "Guide kneading while {b} exhales.", "Sync three deep breaths with your voice."] }),
-  ms("ms3-50", 3, 90, "Guide {b} in massaging {b:their} calves, knees, and thighs while describing your hands.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, steps: ["Have {b} work the calves in long strokes.", "Direct the knees and then the thighs.", "Narrate your palms meeting {b:their} hips."] }),
-  ms("ms3-51", 3, 90, "Direct {b} through a massage of the lower back that turns sultry.", { where: "apart", needs: { b: ["hands", "long"] }, steps: ["Ask {b} to rub the lower back with firm palms.", "Describe sliding your hands lower.", "Have {b} stop and hold still for three breaths."] }),
-  ms("ms3-52", 3, 90, "Guide {b} in a slow rub across {b:their} nipples through a thin shirt on camera.", { where: "apart", needs: { b: ["hands", "long"] }, steps: ["Ask {b} to circle each nipple with a fingertip.", "Describe your tongue taking over.", "Tell {b} to hold the pose and breathe."] }),
-  ms("ms3-53", 3, 90, "Talk {b} through a stretching, massaging routine in underwear for your eyes only.", { where: "apart", needs: { a: ["hands"], b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to stretch the arms overhead and then to the sides.", "Direct a firm hip and thigh massage.", "Tell {b} to finish with a long, slow lie-back."] }),
+  ms("ms3-39", 3, 90, "Give {b} a deep-pressure back massage that turns into a full-body hug.", { where: "together", needs: { a: ["hands"] }, steps: ["Press your forearms down the length of {b:their} back.", "Climb up slowly to the shoulders and neck.", "Lie over {b:their} back and hold {b} close with a kiss at the nape."] }),
+  ms("ms3-40", 3, 90, "Give {b} a spine-to-ankle massage with long, unbroken strokes.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, steps: ["Start at the nape and stroke to the lower back.", "Continue over the backside to the thighs.", "Finish through the calves to the ankles."] }),
+  ms("ms3-41", 3, 90, "Give {b} a sultry chest massage while {b} guides your pace.", { where: "together", needs: { a: ["hands"] }, steps: ["Ask {b} to say slower or faster.", "Circle {b:their} chest and nipples with flat palms.", "Switch to light fingertips and then to kisses."] }),
+  ms("ms3-42", 3, 90, "On video, guide {b} through a slow, sultry massage of {b:their} own chest and stomach.", { where: "apart", needs: { a: ["hands"], b: ["hands"] }, steps: ["Ask {b} to slide both palms down {b:their} chest and stomach.", "Direct slow circles around the navel.", "Describe your lips following the path of {b:their} hands."] }),
+  ms("ms3-43", 3, 90, "Talk {b} through an inner-thigh massage in underwear, with a heated whisper.", { where: "apart", needs: { a: ["hands"], b: ["feel-lower", "hands"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to massage the outer thigh and then the inner thigh.", "Describe your hand following the same line.", "Tell {b} to stop just short of the top and breathe."] }),
+  ms("ms3-44", 3, 90, "Describe a slow, bare-skin massage while {b} traces the same lines on {b:themself}.", { where: "apart", needs: { b: ["hands"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Describe your palms sliding down {b:their} back.", "Guide {b} to press the same lines on {b:their} lower back.", "Slow your voice as the strokes get lower."] }),
+  ms("ms3-45", 3, 90, "Guide {b} through massaging {b:their} own hips and lower belly while you watch.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, steps: ["Ask {b} to place both palms on the hips and circle slowly.", "Direct {b} to trace the waistband and press the lower belly.", "Describe how your mouth would join in."] }),
+  ms("ms3-46", 3, 90, "Voice-guide {b} through a sensual backside and thigh massage.", { where: "apart", needs: { a: ["hands"], b: ["feel-lower", "hands"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to knead the backs of {b:their} thighs.", "Move up to the backside in slow circles.", "Tell {b} you want to see the goosebumps."] }),
+  ms("ms3-47", 3, 90, "Whisper a head-to-toe massage in sequence while {b} moves with your words.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Start with the scalp and neck.", "Slide down the chest, stomach, and hips in your story.", "End at the thighs and ask {b} to sigh."] }),
+  ms("ms3-48", 3, 90, "Talk {b} through a slow upper-chest and collarbone massage with a low voice.", { where: "apart", needs: { b: ["hands"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Have {b} press two fingers to the collarbone.", "Direct circles that creep toward the chest.", "Whisper what you would kiss."] }),
+  ms("ms3-49", 3, 90, "Lead {b} in a slow neck-and-shoulders massage with intimate breathing sync.", { where: "apart", needs: { a: ["hands"], b: ["hands"] }, steps: ["Ask {b} to inhale as {b} lifts {b:their} shoulders.", "Guide kneading while {b} exhales.", "Sync three deep breaths with your voice."] }),
+  ms("ms3-50", 3, 90, "Guide {b} in massaging {b:their} calves, knees, and thighs while describing your hands.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, steps: ["Have {b} work the calves in long strokes.", "Direct the knees and then the thighs.", "Narrate your palms meeting {b:their} hips."] }),
+  ms("ms3-51", 3, 90, "Direct {b} through a massage of the lower back that turns sultry.", { where: "apart", needs: { b: ["hands"] }, steps: ["Ask {b} to rub the lower back with firm palms.", "Describe sliding your hands lower.", "Have {b} stop and hold still for three breaths."] }),
+  ms("ms3-52", 3, 90, "Guide {b} in a slow rub across {b:their} nipples through a thin shirt on camera.", { where: "apart", needs: { b: ["hands"] }, steps: ["Ask {b} to circle each nipple with a fingertip.", "Describe your tongue taking over.", "Tell {b} to hold the pose and breathe."] }),
+  ms("ms3-53", 3, 90, "Talk {b} through a stretching, massaging routine in underwear for your eyes only.", { where: "apart", needs: { a: ["hands"], b: ["feel-lower", "hands"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to stretch the arms overhead and then to the sides.", "Direct a firm hip and thigh massage.", "Tell {b} to finish with a long, slow lie-back."] }),
   // Added: heat 4
   ms("ms4-22", 4, 90, "Give {b} a naked full-back-and-backside massage that ends between the thighs.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Warm {b:their} bare back with long, firm strokes.", "Knead {b:their} backside with both hands slowly.", "Slide a hand down the inner thigh and rest it near {b:their} {b:genitals}."] }),
-  ms("ms4-23", 4, 90, "Give {b} a slow, naked massage of the inner thighs and hips with your mouth.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Stroke the outer thighs to settle {b:them}.", "Kiss the inner thighs from knee upward.", "Hover your lips at the top and breathe warm air."] }),
-  ms("ms4-24", 4, 90, "Give {b} a deliberately slow {b:genitals} massage with warm hands.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Rest your palm over {b:their} {b:genitals} and hold it there to warm.", "Stroke slowly with the whole hand, never speeding up.", "Pause, ask what {b} wants, and follow {b:their} answer."] }),
-  ms("ms4-25", 4, 90, "Give {b} a bare-skin massage of the chest, stomach, and hips with a mouth finish.", { where: "together", needs: { a: ["hands", "long"] }, tags: ["climax"], steps: ["Spread your palms over {b:their} bare chest and stomach.", "Slide to the hips and trace them with your thumbs.", "Replace your hands with slow kisses along the same path."] }),
+  ms("ms4-23", 4, 90, "Give {b} a slow, naked massage of the inner thighs and hips with your mouth.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Stroke the outer thighs to settle {b:them}.", "Kiss the inner thighs from knee upward.", "Hover your lips at the top and breathe warm air."] }),
+  ms("ms4-24", 4, 90, "Give {b} a deliberately slow {b:genitals} massage with warm hands.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Rest your palm over {b:their} {b:genitals} and hold it there to warm.", "Stroke slowly with the whole hand, never speeding up.", "Pause, ask what {b} wants, and follow {b:their} answer."] }),
+  ms("ms4-25", 4, 90, "Give {b} a bare-skin massage of the chest, stomach, and hips with a mouth finish.", { where: "together", needs: { a: ["hands"] }, tags: ["climax"], steps: ["Spread your palms over {b:their} bare chest and stomach.", "Slide to the hips and trace them with your thumbs.", "Replace your hands with slow kisses along the same path."] }),
   ms("ms4-26", 4, 90, "Give {b} a slow tailbone-to-thigh massage while {b} lies face down.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower", "roll"] }, steps: ["Press the heel of your hand on {b:their} lower back.", "Knead the backside and move down to the thighs.", "Slide fingers between {b:their} legs and rest."] }),
-  ms("ms4-27", 4, 90, "Give {b} an inner-thigh massage where {b} chooses how close you get.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Start at the knee and move up on {b:their} word.", "Stop at any spot {b} says and linger there.", "Rest your hand on the top of the thigh until {b} says go or stop."] }),
-  ms("ms4-28", 4, 90, "Give {b} a skin-to-skin, slow-motion body massage.", { where: "together", needs: { a: ["hands", "long"] }, tags: ["nudity"], steps: ["Lie on {b:their} back and slide your torso up and down.", "Press your {a:chest} and stomach against {b:their} skin.", "Rest your head on {b:their} shoulder and wrap your arms around {b:them}."] }),
-  ms("ms4-29", 4, 90, "Give {b} a thorough massage of the hips, pelvis, and the {b:genitals} area using warm fingers.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Knead around the hip bones with both hands.", "Slide your thumbs along the lower belly toward the centre.", "Circle the {b:genitals} slowly with one hand and ask for guidance."] }),
+  ms("ms4-27", 4, 90, "Give {b} an inner-thigh massage where {b} chooses how close you get.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, steps: ["Start at the knee and move up on {b:their} word.", "Stop at any spot {b} says and linger there.", "Rest your hand on the top of the thigh until {b} says go or stop."] }),
+  ms("ms4-28", 4, 90, "Give {b} a skin-to-skin, slow-motion body massage.", { where: "together", needs: { a: ["hands"] }, tags: ["nudity"], steps: ["Lie on {b:their} back and slide your torso up and down.", "Press your {a:chest} and stomach against {b:their} skin.", "Rest your head on {b:their} shoulder and wrap your arms around {b:them}."] }),
+  ms("ms4-29", 4, 90, "Give {b} a thorough massage of the hips, pelvis, and the {b:genitals} area using warm fingers.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Knead around the hip bones with both hands.", "Slide your thumbs along the lower belly toward the centre.", "Circle the {b:genitals} slowly with one hand and ask for guidance."] }),
   ms("ms4-30", 4, 90, "Give {b} a long, firm back-and-shoulder massage, then slide into a slow, naked cuddle.", { where: "together", needs: { a: ["hands", "long"], b: ["roll"] }, tags: ["nudity"], steps: ["Knead {b:their} shoulders until {b} sighs.", "Slide down the back with flat palms.", "Roll {b} into your arms and press skin to skin."] }),
   ms("ms4-31", 4, 90, "Give {b} a slow, sensual massage with your mouth and hands on the inner thighs.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["oral"], dir: { oral: "ab" }, steps: ["Massage the outer thigh firmly.", "Kiss and lick up the inner thigh slowly.", "Switch legs and repeat, never reaching the top."] }),
-  ms("ms4-32", 4, 90, "Give {b} an all-over naked fingertip massage with a long, slow finish.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["climax", "nudity"], steps: ["Trace lines across the shoulders and down both arms.", "Skim across the stomach and hips.", "Finish with light circles on the inner thighs and {b:their} {b:genitals}."] }),
-  ms("ms4-33", 4, 90, "Give {b} a back-to-front massage that ends in a close, tender stroke.", { where: "together", needs: { a: ["hands", "long"], b: ["roll"] }, steps: ["Massage {b:their} back from the neck to the hips.", "Roll {b} over and glide over the chest and stomach.", "Rest your hand low on {b:their} belly and stroke gently."] }),
-  ms("ms4-34", 4, 90, "Give {b} a tantalizingly slow massage of the pelvic area using only your thumbs.", { where: "together", needs: { a: ["hands", "long"] }, steps: ["Press your thumbs into the muscles beside the hip bones.", "Draw slow lines along the creases.", "Stop right at the edge and let your thumbs rest."] }),
-  ms("ms4-35", 4, 90, "Give {b} a thorough, naked massage of the backs of the legs ending with a kiss on {b:their} backside.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower", "roll"] }, tags: ["nudity"], steps: ["Rub from the ankle to the knee with long strokes.", "Knead the hamstring and the upper thigh.", "Kiss {b:their} backside and slide a hand between {b:their} legs."] }),
-  ms("ms4-36", 4, 90, "Give {b} a fully naked, slow stomach-to-thigh massage, with your tongue joining in.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["nudity", "oral"], dir: { oral: "ab" }, steps: ["Spread warm hands across {b:their} stomach.", "Follow with the flat of your tongue along the hips.", "Kiss down the thigh and stop before {b:their} {b:genitals}."] }),
-  ms("ms4-37", 4, 90, "Give {b} a hot, slow, naked massage that you finish with your own body.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["climax", "nudity"], steps: ["Massage {b:their} shoulders and arms.", "Slide down the torso and hips with open palms.", "Rock against {b:their} thigh slowly and kiss {b:their} neck."] }),
+  ms("ms4-32", 4, 90, "Give {b} an all-over naked fingertip massage with a long, slow finish.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["climax", "nudity"], steps: ["Trace lines across the shoulders and down both arms.", "Skim across the stomach and hips.", "Finish with light circles on the inner thighs and {b:their} {b:genitals}."] }),
+  ms("ms4-33", 4, 90, "Give {b} a back-to-front massage that ends in a close, tender stroke.", { where: "together", needs: { a: ["hands"], b: ["roll"] }, steps: ["Massage {b:their} back from the neck to the hips.", "Roll {b} over and glide over the chest and stomach.", "Rest your hand low on {b:their} belly and stroke gently."] }),
+  ms("ms4-34", 4, 90, "Give {b} a tantalizingly slow massage of the pelvic area using only your thumbs.", { where: "together", needs: { a: ["hands"] }, steps: ["Press your thumbs into the muscles beside the hip bones.", "Draw slow lines along the creases.", "Stop right at the edge and let your thumbs rest."] }),
+  ms("ms4-35", 4, 90, "Give {b} a thorough, naked massage of the backs of the legs ending with a kiss on {b:their} backside.", { where: "together", needs: { a: ["hands"], b: ["feel-lower", "roll"] }, tags: ["nudity"], steps: ["Rub from the ankle to the knee with long strokes.", "Knead the hamstring and the upper thigh.", "Kiss {b:their} backside and slide a hand between {b:their} legs."] }),
+  ms("ms4-36", 4, 90, "Give {b} a fully naked, slow stomach-to-thigh massage, with your tongue joining in.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["nudity", "oral"], dir: { oral: "ab" }, steps: ["Spread warm hands across {b:their} stomach.", "Follow with the flat of your tongue along the hips.", "Kiss down the thigh and stop before {b:their} {b:genitals}."] }),
+  ms("ms4-37", 4, 90, "Give {b} a hot, slow, naked massage that you finish with your own body.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["climax", "nudity"], steps: ["Massage {b:their} shoulders and arms.", "Slide down the torso and hips with open palms.", "Rock against {b:their} thigh slowly and kiss {b:their} neck."] }),
   ms("ms4-38", 4, 90, "Give {b} a hands-and-mouth massage of the inner thighs and hip bones.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, steps: ["Knead the hips with firm thumbs.", "Follow each stroke with a kiss.", "Circle your tongue at the crease of the thigh and stop."] }),
-  ms("ms4-39", 4, 90, "Give {b} a slow {b:genitals} tease massage that turns up and down on request.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Ask {b} to say faster, slower, or lighter.", "Stroke with your fingertips and then your palm.", "Stop completely for five seconds, then begin again."] }),
-  ms("ms4-40", 4, 90, "Give {b} a heated, naked rub-down while {b} directs where your hands go.", { where: "together", needs: { a: ["hands", "long"] }, tags: ["nudity"], steps: ["Let {b} guide your hands to any spot.", "Rub where {b} says and stay there.", "Slide to the next spot {b} names."] }),
-  ms("ms4-41", 4, 90, "Give {b} a bare-body massage that includes a slow, wet kiss on the {b:genitals}.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["nudity", "oral"], dir: { oral: "ab" }, steps: ["Warm the thighs and hips with steady hands.", "Kiss up the inside of the thigh.", "Press one slow, open-mouthed kiss on {b:their} {b:genitals} and withdraw."] }),
-  ms("ms4-42", 4, 90, "Give {b} a deep, naked hip massage with a slow finish between {b:their} legs.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["climax", "nudity"], steps: ["Press circles on the hip joints.", "Knead the backside and the top of the thighs.", "Slide your hand slowly between {b:their} legs and cup {b:them}."] }),
-  ms("ms4-43", 4, 90, "Give {b} a slow, naked, whole-body massage that ends where {b} asks.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Start with the shoulders and work down.", "Massage the hips and thighs thoroughly.", "Finish by asking {b} where {b} wants your hands most."] }),
-  ms("ms4-44", 4, 90, "Give {b} a long, deep, naked massage that lets every muscle melt before the finale.", { where: "together", needs: { a: ["hands", "long"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Work the back and shoulders until they soften.", "Slide your palms across {b:their} hips and thighs.", "Finish with a slow stroke over {b:their} {b:genitals}."] }),
-  ms("ms4-45", 4, 90, "Talk {b} through a naked massage of {b:their} own thighs and hips, voice low.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk", "nudity", "temperature"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to slide both hands along the thighs.", "Direct slow circles at the hips.", "Describe your mouth following behind."] }),
-  ms("ms4-46", 4, 90, "Describe a slow, naked massage of {b:their} backside and thighs while {b} copies the motions.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Narrate your hands kneading the backside.", "Guide {b} to press the same spots.", "Slow down as you describe sliding between the thighs."] }),
-  ms("ms4-47", 4, 90, "Voice-guide {b} through slow, warm strokes over {b:their} {b:genitals} on camera.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to warm {b:their} palm and rest it there.", "Direct slow, light strokes.", "Tell {b} to pause on your count, then resume."] }),
-  ms("ms4-48", 4, 90, "Describe giving {b} an all-over naked massage that ends in a promise.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Describe warm hands on {b:their} shoulders and back.", "Narrate sliding down to the hips and thighs.", "Whisper what you will finish with next time."] }),
-  ms("ms4-49", 4, 90, "Talk {b} through an inner-thigh and hip massage with explicit whispers.", { where: "apart", needs: { a: ["hands"], b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Direct {b} to massage each inner thigh.", "Describe your tongue following the line.", "Tell {b} to hold at the top and breathe."] }),
-  ms("ms4-50", 4, 90, "Describe a slow, whole-body massage, and ask {b} to touch wherever your words go.", { where: "apart", needs: { b: ["hands", "long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Narrate slow strokes down the arms and chest.", "Describe your palms on the stomach and hips.", "Tell {b} where your hands go last."] }),
-  ms("ms4-51", 4, 90, "Guide {b} through massaging {b:their} lower belly and the top of {b:their} {b:genitals} with a deep voice.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk", "nudity", "oral"], dir: { "dirty-talk": "ab", oral: "talk" }, steps: ["Have {b} press circles into the lower belly.", "Direct slow, wide strokes toward the centre.", "Order a pause and ask for a deep breath."] }),
-  ms("ms4-52", 4, 90, "Narrate a naked hands-and-mouth massage on {b:their} chest and stomach while {b} follows.", { where: "apart", needs: { b: ["hands", "long"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Describe kneading the chest.", "Describe your mouth following with slow kisses.", "Tell {b} how it would feel to be pinned under you."] }),
-  ms("ms4-53", 4, 90, "Voice-lead {b} through a teasing {b:genitals} massage, stopping and starting on your cue.", { where: "apart", needs: { a: ["hands"], b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Tell {b} to stroke slowly.", "Say stop, and wait ten seconds.", "Say go, and let {b} continue as you whisper."] }),
-  ms("ms4-54", 4, 90, "Describe a slow backside-and-thigh massage that you finish with a spicy whisper.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, tags: ["climax", "dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Narrate warm hands kneading the backside.", "Describe sliding down the backs of the thighs.", "Whisper what you want to do next."] }),
-  ms("ms4-55", 4, 90, "Guide {b} through slow circling on {b:their} hips and {b:genitals} with warm hands on camera.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, tags: ["nudity"], steps: ["Ask {b} to rest both hands on the hips.", "Direct slow circles inward.", "Tell {b} to stay there and breathe."] }),
-  ms("ms4-56", 4, 90, "Talk {b} through a luxurious naked self-massage while you watch and describe.", { where: "apart", needs: { b: ["hands", "long"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to run both hands over the shoulders and chest.", "Guide {b} down the stomach to the hips.", "Describe how you would finish the job with your hands."] }),
-  ms("ms4-57", 4, 90, "Whisper a naked massage into the mic, step by step, ending at {b:their} thighs.", { where: "apart", needs: { b: ["feel-lower", "hands", "long"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Describe massaging the shoulders and back.", "Narrate sliding down the hips.", "End at the thighs and ask {b} to sigh."] }),
+  ms("ms4-39", 4, 90, "Give {b} a slow {b:genitals} tease massage that turns up and down on request.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Ask {b} to say faster, slower, or lighter.", "Stroke with your fingertips and then your palm.", "Stop completely for five seconds, then begin again."] }),
+  ms("ms4-40", 4, 90, "Give {b} a heated, naked rub-down while {b} directs where your hands go.", { where: "together", needs: { a: ["hands"] }, tags: ["nudity"], steps: ["Let {b} guide your hands to any spot.", "Rub where {b} says and stay there.", "Slide to the next spot {b} names."] }),
+  ms("ms4-41", 4, 90, "Give {b} a bare-body massage that includes a slow, wet kiss on the {b:genitals}.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["nudity", "oral"], dir: { oral: "ab" }, steps: ["Warm the thighs and hips with steady hands.", "Kiss up the inside of the thigh.", "Press one slow, open-mouthed kiss on {b:their} {b:genitals} and withdraw."] }),
+  ms("ms4-42", 4, 90, "Give {b} a deep, naked hip massage with a slow finish between {b:their} legs.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["climax", "nudity"], steps: ["Press circles on the hip joints.", "Knead the backside and the top of the thighs.", "Slide your hand slowly between {b:their} legs and cup {b:them}."] }),
+  ms("ms4-43", 4, 90, "Give {b} a slow, naked, whole-body massage that ends where {b} asks.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Start with the shoulders and work down.", "Massage the hips and thighs thoroughly.", "Finish by asking {b} where {b} wants your hands most."] }),
+  ms("ms4-44", 4, 90, "Give {b} a long, deep, naked massage that lets every muscle melt before the finale.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, tags: ["nudity"], steps: ["Work the back and shoulders until they soften.", "Slide your palms across {b:their} hips and thighs.", "Finish with a slow stroke over {b:their} {b:genitals}."] }),
+  ms("ms4-45", 4, 90, "Talk {b} through a naked massage of {b:their} own thighs and hips, voice low.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, tags: ["dirty-talk", "nudity", "temperature"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to slide both hands along the thighs.", "Direct slow circles at the hips.", "Describe your mouth following behind."] }),
+  ms("ms4-46", 4, 90, "Describe a slow, naked massage of {b:their} backside and thighs while {b} copies the motions.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Narrate your hands kneading the backside.", "Guide {b} to press the same spots.", "Slow down as you describe sliding between the thighs."] }),
+  ms("ms4-47", 4, 90, "Voice-guide {b} through slow, warm strokes over {b:their} {b:genitals} on camera.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to warm {b:their} palm and rest it there.", "Direct slow, light strokes.", "Tell {b} to pause on your count, then resume."] }),
+  ms("ms4-48", 4, 90, "Describe giving {b} an all-over naked massage that ends in a promise.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Describe warm hands on {b:their} shoulders and back.", "Narrate sliding down to the hips and thighs.", "Whisper what you will finish with next time."] }),
+  ms("ms4-49", 4, 90, "Talk {b} through an inner-thigh and hip massage with explicit whispers.", { where: "apart", needs: { a: ["hands"], b: ["feel-lower", "hands"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Direct {b} to massage each inner thigh.", "Describe your tongue following the line.", "Tell {b} to hold at the top and breathe."] }),
+  ms("ms4-50", 4, 90, "Describe a slow, whole-body massage, and ask {b} to touch wherever your words go.", { where: "apart", needs: { b: ["hands"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Narrate slow strokes down the arms and chest.", "Describe your palms on the stomach and hips.", "Tell {b} where your hands go last."] }),
+  ms("ms4-51", 4, 90, "Guide {b} through massaging {b:their} lower belly and the top of {b:their} {b:genitals} with a deep voice.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, tags: ["dirty-talk", "nudity", "oral"], dir: { "dirty-talk": "ab", oral: "talk" }, steps: ["Have {b} press circles into the lower belly.", "Direct slow, wide strokes toward the centre.", "Order a pause and ask for a deep breath."] }),
+  ms("ms4-52", 4, 90, "Narrate a naked hands-and-mouth massage on {b:their} chest and stomach while {b} follows.", { where: "apart", needs: { b: ["hands"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Describe kneading the chest.", "Describe your mouth following with slow kisses.", "Tell {b} how it would feel to be pinned under you."] }),
+  ms("ms4-53", 4, 90, "Voice-lead {b} through a teasing {b:genitals} massage, stopping and starting on your cue.", { where: "apart", needs: { a: ["hands"], b: ["feel-lower", "hands"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Tell {b} to stroke slowly.", "Say stop, and wait ten seconds.", "Say go, and let {b} continue as you whisper."] }),
+  ms("ms4-54", 4, 90, "Describe a slow backside-and-thigh massage that you finish with a spicy whisper.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, tags: ["climax", "dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Narrate warm hands kneading the backside.", "Describe sliding down the backs of the thighs.", "Whisper what you want to do next."] }),
+  ms("ms4-55", 4, 90, "Guide {b} through slow circling on {b:their} hips and {b:genitals} with warm hands on camera.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, tags: ["nudity"], steps: ["Ask {b} to rest both hands on the hips.", "Direct slow circles inward.", "Tell {b} to stay there and breathe."] }),
+  ms("ms4-56", 4, 90, "Talk {b} through a luxurious naked self-massage while you watch and describe.", { where: "apart", needs: { b: ["hands"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Ask {b} to run both hands over the shoulders and chest.", "Guide {b} down the stomach to the hips.", "Describe how you would finish the job with your hands."] }),
+  ms("ms4-57", 4, 90, "Whisper a naked massage into the mic, step by step, ending at {b:their} thighs.", { where: "apart", needs: { b: ["feel-lower", "hands"] }, tags: ["dirty-talk", "nudity"], dir: { "dirty-talk": "ab" }, steps: ["Describe massaging the shoulders and back.", "Narrate sliding down the hips.", "End at the thighs and ask {b} to sigh."] }),
   // Access cards (written for a partner with a physical access need)
   ms("ms1-58", 1, 60, "Give {b} a seated shoulder and neck massage while {b} stays in the chair.", { where: 'together', needs: { a: ['hands'] }, forAccess: { b: 'mobility' }, steps: ["Brake the chair and stand or kneel behind it with warm hands on {b:their} shoulders.", "Knead slowly along the tops of the shoulders and up the back of the neck.", "Finish with long strokes down the upper arms and a kiss on the crown of {b:their} head."] }),
   ms("ms2-58", 2, 75, "Give {b} a chair-side back and arm massage that leaves room for kisses.", { where: 'together', needs: { a: ['hands'] }, forAccess: { b: 'mobility' }, steps: ["Lean {b} gently forward, supported on your forearm, and warm {b:their} back with flat palms.", "Work slow circles between the shoulder blades and down the sides of {b:their} ribs.", "Slide down each arm and finish with a slow kiss on the inside of {b:their} wrist."] }),
@@ -1662,10 +1662,95 @@ export const MASSAGE_CARDS: readonly SlowBurnCard[] = [
   ms("ms1-59", 1, 60, "Give {b} a massage with your forearms and palms so {b} can lean back and enjoy it.", { where: 'together', forAccess: { b: 'hands' }, steps: ["Rest {b:their} hands in your lap and warm them with your own.", "Glide your forearms in slow strokes over {b:their} shoulders and upper back.", "Finish with your cheek against {b:their} shoulder and a long, slow breath together."] }),
   ms("ms2-59", 2, 75, "Let {b} guide your hands across {b:their} body with a nod or a whisper, one place at a time.", { where: 'together', needs: { a: ['hands'] }, forAccess: { b: 'hands' }, steps: ["Ask {b} where {b:they} want to be touched first and start with flat, warm palms there.", "Follow {b:their} voice: slower, firmer, higher, softer, wherever {b} says.", "End where {b} tells you to finish, with a kiss."] }),
   ms("ms2-60", 2, 75, "Map {b:their} sensation together with a slow, curious fingertip tour.", { where: 'together', needs: { a: ['hands'] }, forAccess: { b: 'sensation' }, steps: ["Start at {b:their} shoulders and trace upward and downward, asking {b} what {b:they} feel at each spot.", "Find the line where the feeling changes and linger on the warm, sparkling places just above it.", "Name one new favourite spot together and finish with slow kisses there."] }),
-  ms("ms3-59", 3, 90, "Give {b} a slow ears, neck, and scalp massage that turns into kisses.", { where: 'together', needs: { a: ['hands','long'] }, forAccess: { b: 'sensation' }, steps: ["Cup {b:their} head and rub slow circles into the scalp and behind the ears.", "Trail your fingertips down the neck and across the collarbone, then add soft lips.", "Kiss and breathe warm air along the neck until {b:they} sigh, then slow right down."] }),
+  ms("ms3-59", 3, 90, "Give {b} a slow ears, neck, and scalp massage that turns into kisses.", { where: 'together', needs: { a: ['hands'] }, forAccess: { b: 'sensation' }, steps: ["Cup {b:their} head and rub slow circles into the scalp and behind the ears.", "Trail your fingertips down the neck and across the collarbone, then add soft lips.", "Kiss and breathe warm air along the neck until {b:they} sigh, then slow right down."] }),
   ms("ms1-60", 1, 60, "Give {b} a slow lie-down massage with a pause-and-breathe rhythm.", { where: 'together', needs: { a: ['hands'] }, forAccess: { b: 'stamina' }, steps: ["Help {b} settle on pillows and rest your palms on {b:their} shoulders.", "Stroke slowly for ten seconds, then pause together and breathe.", "Repeat the stroke-and-pause rhythm down the arms and finish with a kiss."] }),
   ms("ms2-61", 2, 60, "Give {b} a side-lying massage in spoon position, no effort required.", { where: 'together', needs: { a: ['hands'] }, forAccess: { b: 'stamina' }, steps: ["Spoon behind {b} and rest a warm hand over {b:their} heart.", "Slowly rub circles on {b:their} back and shoulder, pausing to let {b} breathe.", "Finish with long, easy strokes down {b:their} arm and a kiss on the nape."] }),
   ms("ms3-60", 3, 75, "Talk {b} through a slow chest and arms massage while {b} stays still.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Tell {b} to prop a phone or sit in front of the camera, hands resting wherever comfortable.", "Describe your hands warming {b:their} shoulders and tracing down the arms.", "Narrate the slow circle over {b:their} chest until the timer ends."] }),
+  // Access cards for a giver with limited hand or arm use
+  ms("ms1-61", 1, 60, "Give {b} a forearm-and-cheek shoulder massage that needs no grip at all.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your forearms across {b:their} shoulders and lean in lightly.", "Roll your forearms in slow strokes down toward the shoulder blades.", "Finish with your cheek on {b:their} shoulder and a long, warm breath."] }),
+  ms("ms1-62", 1, 60, "Melt tension from {b:their} neck using your forehead, cheek, and breath.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your forehead on the back of {b:their} neck and breathe slowly.", "Glide your cheek side to side along the base of {b:their} skull.", "Press a long, soft kiss at the nape and stay there."] }),
+  ms("ms1-63", 1, 60, "Give {b} a slow back rub using your body weight and open palms, no gripping.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Lie alongside {b} with your flat forearm resting across the upper back.", "Slide your forearm in long, easy strokes toward the waist.", "Rest your whole forearm along the spine and breathe together."] }),
+  ms("ms1-64", 1, 60, "Warm {b:their} hands and wrists with your lips and breath.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Cup {b:their} hand against your cheek to warm it.", "Kiss slowly across the palm, wrist, and each fingertip.", "Breathe warm air across the wrist and rest your cheek there."] }),
+  ms("ms1-65", 1, 60, "Give {b} a head-to-hairline massage using your chin and cheek.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest {b:their} head against your chest.", "Rub your chin and cheek lightly across {b:their} hair in slow arcs.", "Finish with kisses along the hairline and a soft hum."] }),
+  ms("ms1-66", 1, 60, "Give {b} a back-to-back massage by leaning and swaying together.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Sit back to back and breathe in time.", "Lean slowly side to side so your shoulder blades press and release.", "Rest your heads together and sway until the timer ends."] }),
+  ms("ms1-67", 1, 60, "Give {b} a gentle foot rub using your forearms and the flat of your shin.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Tuck {b:their} foot against your forearm and rest it there.", "Slide your forearm slowly from heel toward toes.", "Cradle the foot against your cheek for a final warm hold."] }),
+  ms("ms1-68", 1, 60, "Give {b} a cosy upper-back massage using only a rolling rhythm of your forearm.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Settle behind {b} and rest your forearm across the shoulders.", "Rock slowly side to side to send soft pressure down the back.", "Hug {b} from behind and rest your chin on {b:their} shoulder."] }),
+  ms("ms1-69", 1, 60, "Give {b} a soothing face massage with feather-light lips and nose touches.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Start with soft kisses on {b:their} forehead and brows.", "Trace your nose along {b:their} temples and cheeks.", "Finish with a long, gentle kiss on the corner of {b:their} mouth."] }),
+  ms("ms1-70", 1, 60, "Give {b} a belly-warm, breath-only massage over a blanket.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Lay {b} back and rest your cheek on {b:their} stomach.", "Breathe slowly so {b:their} belly rises and falls with your head.", "Hum very softly and let the vibration relax {b}."] }),
+  ms("ms1-71", 1, 60, "Give {b} a slow, whole-arm stroke from shoulder to fingertip using your forearm.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your forearm along {b:their} upper arm.", "Slide down toward {b:their} wrist in one long pass.", "Finish with a kiss on the back of {b:their} hand."] }),
+  ms("ms1-72", 1, 60, "Give {b} a spooning massage with your chest and breath on the back of {b:their} neck.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Spoon behind {b} and press your chest softly against {b:their} back.", "Rock very slightly so your body rolls along {b:their} spine.", "Breathe warm air at the nape and rest there."] }),
+  ms("ms1-73", 1, 60, "Voice-guide {b} through a slow shoulder and neck self-massage.", { where: 'apart', forAccess: { a: 'hands' }, needs: { b: ['hands'] }, steps: ["Ask {b} to rest one palm on the opposite shoulder.", "Guide slow circles and ask what feels best.", "Finish with three slow breaths together."] }),
+  ms("ms1-74", 1, 60, "Talk {b} through a warm scalp massage using only your voice.", { where: 'apart', forAccess: { a: 'hands' }, needs: { b: ['hands'] }, steps: ["Tell {b} to touch {b:their} temples with soft fingertips.", "Guide small circles through the hair at your pace.", "End by asking {b} to rest {b:their} hands and just listen."] }),
+  ms("ms1-75", 1, 60, "Describe a head-to-toe massage so {b} can sink into it while resting still.", { where: 'apart', forAccess: { a: 'hands' }, steps: ["Ask {b} to lie back and close {b:their} eyes.", "Narrate slow, warm strokes from the shoulders down the arms.", "Describe a long finish at the feet and a kiss goodnight."] }),
+  ms("ms1-76", 1, 60, "Guide {b} through a slow hand-and-wrist rub on camera.", { where: 'apart', forAccess: { a: 'hands' }, needs: { b: ['hands'] }, steps: ["Ask {b} to hold one hand with the other.", "Direct slow thumb circles over the palm.", "Finish with a long, gentle squeeze together."] }),
+  ms("ms2-62", 2, 75, "Tease {b:their} neck and jaw with lips, cheek, and slow breath.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Kiss slowly up the side of {b:their} neck to the jaw.", "Rub your cheek along the line of {b:their} throat.", "Breathe warm air just below {b:their} ear and linger."] }),
+  ms("ms2-63", 2, 75, "Give {b} a back massage by sliding your forearm and chest along {b:their} spine.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Lie beside {b} and rest your forearm across {b:their} back.", "Slide it from shoulder to waist in a slow, long stroke.", "Press your chest along {b:their} side and breathe together."] }),
+  ms("ms2-64", 2, 75, "Give {b} a hip-and-waist rub with your forearms and the sides of your wrists.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your forearms across {b:their} waist.", "Rock slowly so the pressure spreads over the hips.", "Kiss {b:their} shoulder while you hold the rhythm."] }),
+  ms("ms2-65", 2, 75, "Give {b} a flirty ear-and-neck massage with your mouth only.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Kiss {b:their} earlobe and trace the rim with your lips.", "Nuzzle behind the ear and down the neck.", "Hover your lips over {b:their} throat and breathe."] }),
+  ms("ms2-66", 2, 75, "Give {b} a teasing thigh-warm using your cheek and forearms over clothes.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your cheek on {b:their} knee and breathe.", "Slide your forearm slowly up the outer thigh.", "Rock slowly side to side and hold at the hip."] }),
+  ms("ms2-67", 2, 75, "Give {b} a shoulder blade rub using only your chin and nose.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Settle behind {b} and rest your chin on a shoulder.", "Roll your chin slowly in circles along the blade.", "Kiss the top of the shoulder and switch sides."] }),
+  ms("ms2-68", 2, 75, "Give {b} a body-sway massage by leaning against {b} from behind.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Press your chest softly against {b:their} back.", "Sway side to side so your weight rolls across {b:their} shoulders.", "Wrap your arms loosely around {b} and rest your cheek on {b:their} neck."] }),
+  ms("ms2-69", 2, 75, "Give {b} a belly-and-ribs warm-up with your cheek and breath.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your cheek on {b:their} ribs.", "Move your cheek in slow circles over {b:their} belly.", "Breathe out warmly across {b:their} skin and stay still."] }),
+  ms("ms2-70", 2, 75, "Give {b} a tease along the inner arm using lips and nose only.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Kiss the inside of {b:their} wrist and trace upward with your lips.", "Glide your nose along the crook of {b:their} elbow.", "Finish with a long kiss on {b:their} shoulder."] }),
+  ms("ms2-71", 2, 75, "Give {b} a back-of-the-legs rub using your forearms and slow breath.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your forearm along {b:their} calf.", "Slide it up behind the knee and along the back of the thigh.", "Kiss the back of the knee and rest there."] }),
+  ms("ms2-72", 2, 75, "Give {b} a face-down kissing massage along the shoulders and spine.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your lips at the top of {b:their} spine.", "Kiss slowly down the back in a line, pausing to breathe.", "Finish by resting your cheek at the base of the spine."] }),
+  ms("ms2-73", 2, 75, "Give {b} a warm-oil drizzle massage from a squeeze bottle, using your forearms to spread it.", { where: 'together', forAccess: { a: 'hands' }, props: ['oil'], steps: ["Drizzle a thin line of warm oil along {b:their} shoulders.", "Spread it with slow passes of your forearm.", "Rest your cheek on {b:their} shoulder and breathe together."] }),
+  ms("ms2-74", 2, 75, "Guide {b} through a teasing shoulder-and-chest self-massage with your voice.", { where: 'apart', forAccess: { a: 'hands' }, needs: { b: ['hands'] }, steps: ["Tell {b} to place both palms on {b:their} collarbones.", "Direct slow circles and narrate what you would do next.", "Pause and ask {b} to breathe with you."] }),
+  ms("ms2-75", 2, 75, "Talk {b} through a slow body-weight massage using a pillow, no hands needed.", { where: 'apart', forAccess: { a: 'hands' }, steps: ["Ask {b} to rest a pillow against {b:their} chest.", "Guide slow rocking against it, like a hug.", "Describe your arms around {b} and finish with a long breath."] }),
+  ms("ms2-76", 2, 75, "Narrate a flirty ear-and-neck kiss massage on video while {b} listens.", { where: 'apart', forAccess: { a: 'hands' }, steps: ["Tell {b} to tilt {b:their} head back and close {b:their} eyes.", "Describe your lips tracing the jaw and throat.", "Whisper the final kiss at the ear."] }),
+  ms("ms2-77", 2, 75, "Coach {b} through a back-and-waist roll against a wall or chair.", { where: 'apart', forAccess: { a: 'hands' }, steps: ["Ask {b} to lean back against the chair or wall.", "Guide slow shoulder rolls against it.", "Finish with three slow breaths together."] }),
+  ms("ms3-61", 3, 75, "Give {b} a bare-skin massage using your chest, cheek, and forearms.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Warm {b:their} back with your cheek and slow breath.", "Slide your forearm along the spine in long strokes.", "Press your bare chest against {b:their} shoulders and breathe together."] }),
+  ms("ms3-62", 3, 75, "Give {b} a sensual oil drizzle massage that you spread with body contact.", { where: 'together', forAccess: { a: 'hands' }, props: ['oil'], steps: ["Drizzle a thin line of warm oil along {b:their} back from a squeeze bottle.", "Spread it with slow passes of your forearms and chest.", "Rest your cheek on {b:their} spine and breathe together."] }),
+  ms("ms3-63", 3, 75, "Give {b} a slow collarbone-to-ribs massage with lips and tongue.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Kiss slowly across {b:their} collarbone.", "Trace your lips down the ribs and breathe warm air on the skin.", "Hover just above the waistband and hold."] }),
+  ms("ms3-64", 3, 75, "Give {b} a spooning massage that rolls your hips and chest against {b:their} back.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Spoon behind {b} and press close.", "Rock slowly so your body rolls along {b:their} back.", "Kiss the nape and neck while you hold the rhythm."] }),
+  ms("ms3-65", 3, 75, "Give {b} a slow hip-and-thigh massage using only your forearms and cheek.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your cheek on {b:their} hip.", "Slide your forearm along {b:their} outer thigh.", "Rock slowly and trace your lips along the hip crease."] }),
+  ms("ms3-66", 3, 75, "Give {b} a nipple-and-chest massage with breath and lips only.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Hover your mouth over {b:their} {b:chest} and breathe warm air.", "Kiss slowly around, not on, the nipples.", "Finish with one long, soft kiss on each."] }),
+  ms("ms3-67", 3, 75, "Give {b} a belly-to-hip tease with your cheek and slow, open-mouthed kisses.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your cheek on {b:their} stomach and breathe.", "Kiss down the lower belly to the hip bones.", "Pause with your lips at the waistband and wait."] }),
+  ms("ms3-68", 3, 75, "Give {b} a whole-body slide massage, skin to skin, arms and chest only.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Lie along {b:their} side and slide your forearm down {b:their} arm.", "Roll your chest slowly down {b:their} ribs and belly.", "Rest your body against {b:theirs} and breathe together."] }),
+  ms("ms3-69", 3, 75, "Give {b} an inner-thigh tease with your cheek and breath, hands off.", { where: 'together', forAccess: { a: 'hands' }, needs: { b: ['feel-lower'] }, steps: ["Kneel or lie at {b:their} knees and rest your cheek on a thigh.", "Breathe slowly along the inner thigh.", "Kiss slowly up toward the hip and stop before you go further."] }),
+  ms("ms3-70", 3, 75, "Give {b} a back-of-the-neck-to-waist trail using your lips and nose.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Kiss the nape and trace your nose down the spine.", "Draw a slow trail of kisses over the shoulder blades.", "Finish with your lips resting at the small of {b:their} back."] }),
+  ms("ms3-71", 3, 75, "Give {b} a rocking massage with your hips against {b:their} back through clothes.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Spoon behind {b} and rest your cheek at {b:their} neck.", "Rock your hips slowly against {b:their} back.", "Slow down and press close until the timer ends."] }),
+  ms("ms3-72", 3, 75, "Give {b} a slow breath-and-hum massage along the spine.", { where: 'together', forAccess: { a: 'hands' }, steps: ["Rest your lips lightly on {b:their} upper back and hum low.", "Move down a few inches at a time, humming.", "End at the base of the spine with a kiss."] }),
+  ms("ms3-73", 3, 75, "Guide {b} through a slow chest, stomach, and thigh self-massage with your voice.", { where: 'apart', forAccess: { a: 'hands' }, needs: { b: ['hands'] }, steps: ["Tell {b} to place a palm on {b:their} chest.", "Direct slow circles down the stomach and thighs.", "Slow your voice and ask {b} to pause and breathe."] }),
+  ms("ms3-74", 3, 75, "Narrate a spooning massage while {b} lies still, hands free to rest.", { where: 'apart', forAccess: { a: 'hands' }, steps: ["Ask {b} to lie on {b:their} side with a pillow hugged to {b:their} chest.", "Describe your body rolling slowly along {b:their} back.", "Whisper the last kiss at the nape."] }),
+  ms("ms3-75", 3, 75, "Talk {b} through a slow oil-and-skin massage in bed.", { where: 'apart', forAccess: { a: 'hands' }, needs: { b: ['hands'] }, steps: ["Ask {b} to warm a little oil in {b:their} palms.", "Guide slow strokes over the chest and arms.", "Finish with a long, slow breath together."] }),
+  ms("ms3-76", 3, 75, "Narrate a kissing massage from collarbone to hip, with {b} listening.", { where: 'apart', forAccess: { a: 'hands' }, steps: ["Describe your lips tracing {b:their} collarbone.", "Describe the slow trail down the ribs and belly.", "Hover the last kiss at the hip and wait."] }),
+  ms("ms4-58", 4, 90, "Give {b} a naked body-slide massage, chest to back, no hands needed.", { where: 'together', forAccess: { a: 'hands' }, tags: ['nudity'], steps: ["Lie along {b:their} back, skin to skin, and breathe together.", "Slide your chest and belly slowly down {b:their} spine.", "Rock your hips gently against {b:their} backside and slow right down."] }),
+  ms("ms4-59", 4, 90, "Give {b} a slow oil-and-body massage that ends in long kisses.", { where: 'together', forAccess: { a: 'hands' }, props: ['oil'], tags: ['nudity'], steps: ["Drizzle warm oil along {b:their} back from a squeeze bottle.", "Spread it with your chest and forearms in long, slow passes.", "Kiss the nape, neck, and shoulders and stay close."] }),
+  ms("ms4-60", 4, 90, "Give {b} a lips-and-breath massage across the chest, belly, and hips.", { where: 'together', forAccess: { a: 'hands' }, tags: ['nudity'], steps: ["Kiss slowly down {b:their} {b:chest} and ribs.", "Breathe warm air across the lower belly.", "Hover your mouth at the top of {b:their} thighs and wait."] }),
+  ms("ms4-61", 4, 90, "Give {b} a grinding massage along {b:their} thigh, outercourse only.", { where: 'together', forAccess: { a: 'hands' }, tags: ['nudity'], steps: ["Lie beside {b} and press your thigh against {b:theirs}.", "Rock slowly in small, slow motions.", "Kiss {b:their} neck and mouth and keep the rhythm slow."] }),
+  ms("ms4-62", 4, 90, "Give {b} a mouth-led massage on the inner thighs, hands off.", { where: 'together', forAccess: { a: 'hands' }, tags: ['nudity', 'oral'], dir: { oral: 'ab' }, needs: { b: ['feel-lower'] }, steps: ["Rest your cheek on {b:their} thigh and breathe.", "Kiss slowly along the inner thigh, ear to knee and back.", "Pause at the top and look up at {b}."] }),
+  ms("ms4-63", 4, 90, "Give {b} a rolling hips-and-chest massage while {b} lies back and enjoys it.", { where: 'together', forAccess: { a: 'hands' }, tags: ['nudity'], steps: ["Lie along {b:their} side and slide your chest across {b:theirs}.", "Roll your hips slowly against {b:their} hip.", "Kiss {b:their} neck and slow right down."] }),
+  ms("ms4-64", 4, 90, "Give {b} a naked spooning massage that builds slowly with breath and hips.", { where: 'together', forAccess: { a: 'hands' }, tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, steps: ["Spoon behind {b} and press skin to skin.", "Rock slowly against {b:their} backside.", "Breathe warm at {b:their} ear and say what you want."] }),
+  ms("ms4-65", 4, 90, "Give {b} a chest-to-chest massage, rocking slowly against each other.", { where: 'together', forAccess: { a: 'hands' }, tags: ['nudity'], steps: ["Lie facing {b} and press your chests together.", "Rock slowly so your bodies slide.", "Kiss deeply and slow down every time {b} gets close."] }),
+  ms("ms4-66", 4, 90, "Give {b} a body-weight massage along the back of the legs with your chest and forearms.", { where: 'together', forAccess: { a: 'hands' }, tags: ['nudity'], steps: ["Lie along the backs of {b:their} legs and rest your cheek on a thigh.", "Slide your forearm slowly up to the hips.", "Kiss the backside and hold."] }),
+  ms("ms4-67", 4, 90, "Give {b} a long mouth-and-breath massage on {b:their} stomach and lower belly, ending in a tease.", { where: 'together', forAccess: { a: 'hands' }, tags: ['nudity'], steps: ["Kiss the stomach in slow, open-mouthed lines.", "Breathe warm air across the lower belly.", "Hover and tease just before the waistband."] }),
+  ms("ms4-68", 4, 90, "Give {b} a hands-free massage with a vibrator held between your bodies.", { where: 'together', forAccess: { a: 'hands' }, props: ['vibrator'], tags: ['toys', 'nudity'], dir: { toys: 'ab' }, steps: ["Place a vibrator on low between your chest and {b:their} back.", "Rock slowly so it hums along {b:their} spine.", "Kiss {b:their} neck and wait for the bell."] }),
+  ms("ms4-69", 4, 90, "Give {b} a slow, explicit tease with your cheeks, lips, and breath on the hips and thighs.", { where: 'together', forAccess: { a: 'hands' }, tags: ['nudity', 'oral'], dir: { oral: 'ab' }, needs: { b: ['feel-lower'] }, steps: ["Kiss slowly down {b:their} hip and thigh.", "Rub your cheek along the inner thigh.", "Hold your mouth an inch away and breathe."] }),
+  ms("ms4-70", 4, 90, "Guide {b} through a slow naked self-massage across the chest and thighs while you watch.", { where: 'apart', forAccess: { a: 'hands' }, needs: { b: ['hands', 'feel-lower'] }, tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, steps: ["Tell {b} to run both palms down {b:their} chest.", "Direct slow circles over the belly and inner thighs.", "Order a pause and ask for three slow breaths."] }),
+  ms("ms4-71", 4, 90, "Narrate a naked, slow body-slide massage with {b} resting still.", { where: 'apart', forAccess: { a: 'hands' }, tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, steps: ["Ask {b} to lie back and close {b:their} eyes.", "Describe your body sliding slowly along {b:theirs}.", "Whisper the final tease low and slow."] }),
+  ms("ms4-72", 4, 90, "Talk {b} through a slow explicit self-massage that ends in a tease.", { where: 'apart', forAccess: { a: 'hands' }, needs: { b: ['hands'] }, tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, steps: ["Have {b} start at the neck and shoulders.", "Guide a slow path down the chest and stomach.", "Tell {b} to pause just short of the waistband."] }),
+  ms("ms4-73", 4, 90, "Narrate a mouth-and-breath massage down {b:their} body while {b} lies back.", { where: 'apart', forAccess: { a: 'hands' }, tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, steps: ["Describe your lips tracing {b:their} chest.", "Describe your breath crossing the belly.", "Hover the last kiss and stop at the very edge."] }),
+  ms("ms1-77", 1, 60, "Guide {b} through a breath-led shoulder release, no hands needed.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to let both shoulders drop on the exhale.", "Count slow breaths and soften your voice each time.", "Finish by asking {b} to rest and listen."] }),
+  ms("ms1-78", 1, 60, "Talk {b} through a pillow-hug massage with nothing to grip.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to rest a pillow on {b:their} chest.", "Guide slow, gentle rocking against it.", "Describe your arms around {b} and stay quiet for the last breath."] }),
+  ms("ms1-79", 1, 60, "Narrate a slow, sweet head-and-neck massage while {b} rests with eyes closed.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Describe your fingertips at {b:their} temples.", "Describe slow circles behind the ears.", "Whisper a kiss at the crown of the head."] }),
+  ms("ms1-80", 1, 60, "Lead {b} through a chair-back roll, leaning into the chair so it does the work.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to lean back against the chair.", "Guide slow shoulder rolls against it.", "Finish with three slow breaths."] }),
+  ms("ms1-81", 1, 60, "Coach {b} through a warm-towel face rest while you describe a slow kiss massage.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to rest a warm cloth on {b:their} face using a prop or pillow.", "Describe your lips tracing the brow and cheeks.", "End with the softest kiss in the story."] }),
+  ms("ms2-78", 2, 75, "Guide {b} through a teasing neck-and-shoulder stretch and breath massage.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to tilt {b:their} head slowly to each side.", "Narrate your lips following the stretch.", "Whisper the last kiss at the collarbone."] }),
+  ms("ms2-79", 2, 75, "Narrate a flirty back-rub against the headboard while {b} leans in and listens.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to lean back against the headboard.", "Describe your forearms sliding down {b:their} back.", "Whisper where you want to kiss next."] }),
+  ms("ms2-80", 2, 75, "Talk {b} through a slow belly-breath massage, no hands.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to breathe deep into {b:their} stomach.", "Count slow, rolling breaths with {b}.", "Describe your cheek resting there."] }),
+  ms("ms2-81", 2, 75, "Lead {b} in a hip-sway massage while seated or lying, hands free.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to rock {b:their} hips slowly.", "Match the rhythm with your voice.", "Slow down and ask for a long exhale."] }),
+  ms("ms2-82", 2, 75, "Whisper a lips-and-breath massage from ear to shoulder while {b} listens.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Describe breath at {b:their} ear.", "Describe lips tracing the neck.", "End with a slow bite on the shoulder, in the story."] }),
+  ms("ms3-77", 3, 75, "Narrate a slow, bare-skin back massage while {b} lies still with hands resting.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to lie on a pillow, hands resting anywhere.", "Describe your palms and chest sliding down {b:their} back.", "Describe the last kiss at the base of the spine."] }),
+  ms("ms3-78", 3, 75, "Guide {b} through a body-roll against the bed or sofa, hands free.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to press back into the cushions.", "Guide a slow roll of the shoulders and hips.", "Whisper that you would be right behind {b:them}."] }),
+  ms("ms3-79", 3, 75, "Talk {b} through a thigh-and-hip warm-up using pillows and breath, no hands.", { where: 'apart', forAccess: { b: 'hands' }, needs: { b: ['feel-lower'] }, steps: ["Ask {b} to wedge a pillow between {b:their} knees.", "Guide slow squeezes and releases.", "Describe your mouth following the line of the thigh."] }),
+  ms("ms3-80", 3, 75, "Narrate a collarbone-to-ribs kiss massage while {b} lies back, hands free.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Describe your lips tracing the collarbone.", "Describe the slow trail down the ribs.", "Hover the last kiss and wait."] }),
+  ms("ms3-81", 3, 75, "Lead {b} through a slow, toy-free tease using only your voice and {b:their} breathing.", { where: 'apart', forAccess: { b: 'hands' }, steps: ["Ask {b} to breathe in for four and out for six.", "Describe a slow trail of kisses down {b:their} body.", "Stop mid-sentence until {b} asks for more."] }),
+  ms("ms4-74", 4, 90, "Narrate a naked, slow body-weight massage while {b} lies back, hands free.", { where: 'apart', forAccess: { b: 'hands' }, tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, steps: ["Describe your chest sliding along {b:theirs}.", "Describe your hips rocking slowly against {b:their} thigh.", "Tell {b} exactly where you will stop."] }),
+  ms("ms4-75", 4, 90, "Talk {b} through a slow pillow-hug grind, hands free.", { where: 'apart', forAccess: { b: 'hands' }, tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, steps: ["Ask {b} to hug a pillow between {b:their} thighs.", "Guide a slow, small roll of the hips.", "Describe your mouth waiting at the edge."] }),
+  ms("ms4-76", 4, 90, "Narrate a mouth-and-breath massage down {b:their} body, nothing for {b} to hold.", { where: 'apart', forAccess: { b: 'hands' }, tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, steps: ["Describe your lips tracing the chest.", "Describe your breath crossing the belly.", "Hover the last kiss and stop at the very edge."] }),
+  ms("ms4-77", 4, 90, "Voice-lead a hands-free app-toy massage, with {b} lying still.", { where: 'apart', forAccess: { b: 'hands' }, props: ['vibrator'], tags: ['toys', 'nudity', 'dirty-talk'], dir: { toys: 'ab', 'dirty-talk': 'ab' }, steps: ["Ask {b} to place the toy where {b:they} like it.", "Control the intensity slowly and describe the tease.", "Pause the toy whenever your voice breaks."] }),
+  ms("ms4-78", 4, 90, "Talk {b} through a slow edge-and-breathe massage with only {b:their} breath and your voice.", { where: 'apart', forAccess: { b: 'hands' }, tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, steps: ["Ask {b} to breathe low into the belly.", "Describe a tease that gets closer each exhale.", "Stop and wait whenever {b} gets close."] }),
 ];
 
 // ============================================================================
@@ -1786,7 +1871,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct1-13', 1, 120, 'Slow 2-minute back-to-front buildup — no turning around until zero.', {
-    where: 'together', needs: { a: ['long', 'stand'] },
+    where: 'together', needs: { a: ['stand'] },
     steps: [
       'Stand behind {b} and rest warm hands on {b:their} waist.',
       'Stroke slowly up {b:their} arms and across {b:their} shoulders.',
@@ -1916,7 +2001,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct2-06', 2, 120, 'Two minutes of flirty ice-and-warmth buildup — hold back until zero.', {
-    where: 'together', needs: { a: ['hands', 'long', 'move'] },
+    where: 'together', needs: { a: ['hands', 'move'] },
     props: ['ice'],
     tags: ['temperature'],
     steps: [
@@ -1992,7 +2077,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct2-14', 2, 120, 'Two minutes of music-guided tension — keep clothes on until the bell.', {
-    where: 'together', needs: { a: ['long', 'move'] },
+    where: 'together', needs: { a: ['move'] },
     props: ['music'],
     steps: [
       'Sway close to the rhythm with hands on {b:their} hips.',
@@ -2188,7 +2273,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct3-12', 3, 150, 'Two-and-a-half minutes of sensual mirror buildup.', {
-    where: 'together', needs: { a: ['long', 'stand'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['stand'], b: ['feel-lower'] },
     props: ['mirror'],
     steps: [
       'Stand with {b} in front of a mirror in underwear.',
@@ -2222,7 +2307,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct3-15', 3, 150, 'Two-and-a-half minutes of steamy remote undressing — keep underwear on until zero!', {
-    where: 'apart', needs: { a: ['hands'], b: ['feel-lower', 'long'] }, tags: ['dominance'], dir: { dominance: 'ab' },
+    where: 'apart', needs: { a: ['hands'], b: ['feel-lower'] }, tags: ['dominance'], dir: { dominance: 'ab' },
     steps: [
       'Tell {b} to take off {b:their} shirt slowly while locking eyes.',
       'Guide {b} to caress {b:their} own bare {b:chest} at your command.',
@@ -2232,7 +2317,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct3-16', 3, 180, 'Three minutes of long-distance foreplay buildup — hands off {b:genitals} until zero!', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     tags: ['dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
       'Ask {b} to stretch out comfortably and listen to your voice.',
@@ -2244,7 +2329,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct3-17', 3, 150, 'Two-and-a-half minutes of steamy video mirror/pose tease.', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     steps: [
       'Have {b} show {b:them}self in underwear on video.',
       'Give {b} slow poses that show off {b:their} curves and skin.',
@@ -2254,7 +2339,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct3-18', 3, 150, 'Two-and-a-half minutes of dominant remote instructions — wait for permission!', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     tags: ['dominance', 'dirty-talk'], dir: { dominance: 'ab', 'dirty-talk': 'ab' },
     steps: [
       'Command {b} to put {b:their} hands behind {b:their} head and obey your pace.',
@@ -2265,7 +2350,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct3-19', 3, 150, 'Two-and-a-half minutes of audio-only heat — hands stay off until the bell!', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     tags: ['dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
       'Both close your eyes and listen closely to each other breathe.',
@@ -2276,7 +2361,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct3-20', 3, 150, 'Two-and-a-half minutes of remote lingerie tease — keep it on until zero!', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     props: ['lingerie'],
     steps: [
       'Have {b} model {b:their} favourite lingerie slowly on video.',
@@ -2287,7 +2372,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct3-21', 3, 150, 'Two-and-a-half minutes of shared rhythm apart — stop just short until zero.', {
-    where: 'apart', needs: { b: ['long'] },
+    where: 'apart',
     steps: [
       'Tell {b} to bare {b:their} chest and take deep, slow breaths.',
       'Guide {b} to match your hand pace across {b:their} own collarbone and waist.',
@@ -2424,7 +2509,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct4-11', 4, 180, 'Three minutes of mirror-front explicit buildup — watch every second!', {
-    where: 'together', needs: { a: ['long', 'stand'], b: ['feel-lower'] },
+    where: 'together', needs: { a: ['stand'], b: ['feel-lower'] },
     props: ['mirror'],
     tags: ['nudity'],
     steps: [
@@ -2474,7 +2559,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct4-15', 4, 180, 'Three minutes of remote edging on video — NO finishing until the timer ends!', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     tags: ['nudity', 'climax', 'dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
       'Have naked {b} stretch out on camera with hands resting on {b:their} thighs.',
@@ -2498,7 +2583,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct4-17', 4, 180, 'Three minutes of explicit audio edging — follow my voice only!', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     tags: ['nudity', 'dirty-talk', 'climax'], dir: { 'dirty-talk': 'ab' },
     steps: [
       'Tell {b} to close {b:their} eyes and rest one hand near {b:their} {b:genitals}.',
@@ -2510,7 +2595,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct4-18', 4, 180, 'Three minutes of remote toy or finger countdown — no climax until zero!', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     tags: ['nudity', 'climax', 'dirty-talk'], dir: { 'dirty-talk': 'ab' },
     steps: [
       'Have {b} position {b:them}self clearly for you on video.',
@@ -2522,7 +2607,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct4-19', 4, 180, 'Three minutes of dominant remote control — wait for zero to finish!', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     tags: ['dominance', 'nudity', 'dirty-talk', 'climax'], dir: { dominance: 'ab', 'dirty-talk': 'ab' },
     steps: [
       'Order naked {b} onto {b:their} knees or back on camera.',
@@ -2534,7 +2619,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct4-20', 4, 180, 'Three minutes of vulva-focused remote slow-burn — no finishing until zero!', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     body: { b: 'vulva' },
     tags: ['nudity', 'dirty-talk', 'climax'], dir: { 'dirty-talk': 'ab' },
     steps: [
@@ -2547,7 +2632,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
     ],
   }),
   ct('ct4-21', 4, 180, 'Three minutes of penis-focused remote slow-burn — no finishing until zero!', {
-    where: 'apart', needs: { b: ['feel-lower', 'long'] },
+    where: 'apart', needs: { b: ['feel-lower'] },
     body: { b: 'penis' },
     tags: ['nudity', 'dirty-talk', 'climax'], dir: { 'dirty-talk': 'ab' },
     steps: [
@@ -2561,11 +2646,11 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
   }),
   // Added: heat 1
   ct("ct1-22", 1, 120, "Two minutes of slow, sweet closeness that builds from cuddles to the almost-kiss.", { where: "together", needs: { a: ["long"] }, steps: ["Sit side by side with shoulders touching and breathe in time.", "Rest your head on {b:their} shoulder and hold hands.", "Kiss {b:their} cheek, temple, and the tip of {b:their} nose.", "Face {b} and hover one breath from {b:their} lips until zero."] }),
-  ct("ct1-23", 1, 120, "Two minutes of dancing-in-the-kitchen build-up with no real kissing until the timer ends.", { where: "together", needs: { a: ["long", "move"] }, steps: ["Put on a slow song and sway together in a loose hug.", "Move closer and tuck {b:their} head under your chin.", "Spin {b} gently and catch {b:them} with a kiss on the forehead.", "Hold {b} close with lips an inch apart until zero."] }),
+  ct("ct1-23", 1, 120, "Two minutes of dancing-in-the-kitchen build-up with no real kissing until the timer ends.", { where: "together", needs: { a: ["move"] }, steps: ["Put on a slow song and sway together in a loose hug.", "Move closer and tuck {b:their} head under your chin.", "Spin {b} gently and catch {b:them} with a kiss on the forehead.", "Hold {b} close with lips an inch apart until zero."] }),
   ct("ct1-24", 1, 120, "Two minutes of forehead-to-forehead warmth that grows into a slow, sweet kiss at the very end.", { where: "together", steps: ["Rest your foreheads together and close your eyes.", "Take turns whispering one thing you love about each other.", "Trade nose nuzzles and tiny eyelid kisses.", "Lean in and share a soft lip kiss only when the timer hits zero."] }),
   ct("ct1-25", 1, 120, "Two minutes of hand-holding games that grow into long, tender touches.", { where: "together", needs: { a: ["hands"] }, steps: ["Play thumb war and trade a kiss for each win.", "Trace letters on each other's palms and guess them.", "Kiss the backs of each other's hands slowly.", "Lace fingers and press them to your lips until zero."] }),
   ct("ct1-26", 1, 120, "Two minutes of playful hair-play and cheek kisses that build quietly.", { where: "together", steps: ["Run your fingers through {b:their} hair slowly.", "Braid or twirl a lock while whispering something sweet.", "Kiss {b:their} cheeks and brow one at a time.", "Cup {b:their} face and stay one inch from {b:their} lips until zero."] }),
-  ct("ct1-27", 1, 120, "Two minutes of back-to-back warmth that turns face to face.", { where: "together", needs: { a: ["long", "move"] }, steps: ["Sit back to back and match each other's breathing.", "Lean your heads together and share a whispered secret.", "Turn slowly to face {b} with knees touching.", "Hold gaze nose to nose until the timer ends."] }),
+  ct("ct1-27", 1, 120, "Two minutes of back-to-back warmth that turns face to face.", { where: "together", needs: { a: ["move"] }, steps: ["Sit back to back and match each other's breathing.", "Lean your heads together and share a whispered secret.", "Turn slowly to face {b} with knees touching.", "Hold gaze nose to nose until the timer ends."] }),
   ct("ct1-28", 1, 120, "Two minutes of gentle spooning that builds to a first kiss at the end.", { where: "together", steps: ["Spoon {b} from behind and rest your hand on {b:their} stomach.", "Nuzzle the back of {b:their} neck and hum softly.", "Stroke {b:their} arm from shoulder to hand.", "Turn {b} toward you and wait with lips close until zero."] }),
   ct("ct1-29", 1, 120, "Two minutes of staring and smiling games that melt into a sweet kiss.", { where: "together", steps: ["Gaze at each other and try not to laugh.", "Say a compliment for every second beat of the clock.", "Trace each other's smile lines with a fingertip.", "Lean in close and kiss only at zero."] }),
   ct("ct1-30", 1, 120, "Two minutes of lap-sitting cuddles with kissing saved for the end.", { where: "together", needs: { a: ["long", "straddle"] }, steps: ["Sit on {b:their} lap with arms around {b:their} neck.", "Rest your forehead on {b:their} and breathe slowly.", "Plant kisses on {b:their} cheeks and jaw.", "Hover your lips over {b:their} until the timer ends."] }),
@@ -2577,8 +2662,8 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
   ct("ct1-36", 1, 120, "Two minutes of sweet kisses everywhere except the lips.", { where: "together", steps: ["Kiss {b:their} forehead.", "Kiss both cheeks.", "Kiss {b:their} hands and wrists.", "Kiss {b:their} chin and stay off the lips until zero."] }),
   ct("ct1-37", 1, 120, "Two minutes of gentle shoulder rubs and cuddles that build to a slow kiss.", { where: "together", steps: ["Sit behind {b} and rub {b:their} shoulders.", "Wrap your arms around {b:their} waist.", "Rest your chin on {b:their} shoulder.", "Turn {b} and wait for a kiss at zero."] }),
   ct("ct1-38", 1, 120, "Two minutes of pillow-fort snuggles that end with a tender kiss.", { where: "together", steps: ["Pull a blanket over both your heads.", "Whisper a made-up secret.", "Tickle-brush each other's noses.", "Share a soft, long kiss only at zero."] }),
-  ct("ct1-39", 1, 120, "Two minutes of slow-dancing that tightens with every step.", { where: "together", needs: { a: ["long", "move"] }, steps: ["Hold hands at arm's length and sway.", "Pull closer to a waist hug.", "Dance cheek to cheek.", "Press foreheads and hold still until zero."] }),
-  ct("ct1-40", 1, 120, "Two minutes of sweet compliments that slowly bring you closer.", { where: "together", needs: { a: ["long", "move"] }, steps: ["Say a compliment from across the room.", "Move closer and say another.", "Take {b:their} hands and say the next.", "Whisper the last one inches from {b:their} lips."] }),
+  ct("ct1-39", 1, 120, "Two minutes of slow-dancing that tightens with every step.", { where: "together", needs: { a: ["move"] }, steps: ["Hold hands at arm's length and sway.", "Pull closer to a waist hug.", "Dance cheek to cheek.", "Press foreheads and hold still until zero."] }),
+  ct("ct1-40", 1, 120, "Two minutes of sweet compliments that slowly bring you closer.", { where: "together", needs: { a: ["move"] }, steps: ["Say a compliment from across the room.", "Move closer and say another.", "Take {b:their} hands and say the next.", "Whisper the last one inches from {b:their} lips."] }),
   ct("ct1-41", 1, 120, "Two minutes of sweet, slow call-time buildup, with no kisses blown until zero.", { where: "apart", steps: ["Hold {b:their} gaze on camera and smile.", "Tell {b} a favourite memory of you two.", "Describe how you would hold {b} right now.", "Hover close to the camera and wait until zero to blow a kiss."] }),
   ct("ct1-42", 1, 120, "Two minutes of cosy video-call affection that builds to a big finish.", { where: "apart", tags: ["climax"], steps: ["Hold up your hand against the screen.", "Ask {b} to match with {b:their} hand.", "Whisper what you love about {b:their} laugh.", "Blow a long-awaited kiss at the end."] }),
   ct("ct1-43", 1, 120, "Two minutes of sweet voice-only whispers that get closer with every half minute.", { where: "apart", steps: ["Whisper a sweet hello.", "Whisper a favourite memory.", "Whisper where you want to cuddle next.", "Whisper a kiss goodnight at zero."] }),
@@ -2596,19 +2681,19 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
   ct("ct2-24", 2, 120, "Two minutes of tease and retreat kissing.", { where: "together", steps: ["Kiss {b} once and pull back with a smile.", "Kiss longer and pull back.", "Kiss deeply and pull back.", "Pull {b} in for a full kiss only at zero."] }),
   ct("ct2-25", 2, 120, "Two minutes of a slow shirt-grab and neck-kiss build-up.", { where: "together", steps: ["Hold {b:their} collar and kiss {b:their} chin.", "Kiss {b:their} neck slowly from ear to collarbone.", "Slide your hands up under the hem of {b:their} shirt, only to the waist.", "Kiss {b:their} lips softly and stop until zero."] }),
   ct("ct2-26", 2, 120, "Two minutes of thigh-straddle kissing, pace set by the timer.", { where: "together", needs: { a: ["long", "straddle"], b: ["feel-lower"] }, steps: ["Sit on {b:their} lap, face to face.", "Kiss {b:their} cheeks, lips barely brushing.", "Press close and kiss {b:their} neck.", "Hold the deepest kiss for the last ten seconds."] }),
-  ct("ct2-27", 2, 120, "Two minutes of wall-pressed kisses where hands stay above the waist.", { where: "together", needs: { a: ["long", "stand"] }, steps: ["Press {b:their} back gently to the wall.", "Kiss {b:their} mouth lightly and then {b:their} neck.", "Run your hands up {b:their} arms.", "Take a long, deep kiss at zero."] }),
+  ct("ct2-27", 2, 120, "Two minutes of wall-pressed kisses where hands stay above the waist.", { where: "together", needs: { a: ["stand"] }, steps: ["Press {b:their} back gently to the wall.", "Kiss {b:their} mouth lightly and then {b:their} neck.", "Run your hands up {b:their} arms.", "Take a long, deep kiss at zero."] }),
   ct("ct2-28", 2, 120, "Two minutes of whispered fantasies with kisses held back until zero.", { where: "together", steps: ["Whisper a mild fantasy into {b:their} ear.", "Whisper a flirtier one.", "Whisper the one you actually want.", "Seal it with a kiss at zero."] }),
-  ct("ct2-29", 2, 120, "Two minutes of back-of-the-neck kisses and shiver-inducing breath.", { where: "together", needs: { a: ["long", "stand"] }, steps: ["Stand behind {b} and kiss the nape.", "Trace {b:their} neck with your lips.", "Wrap your arms around {b:their} waist.", "Turn {b} and kiss {b:their} lips only at zero."] }),
+  ct("ct2-29", 2, 120, "Two minutes of back-of-the-neck kisses and shiver-inducing breath.", { where: "together", needs: { a: ["stand"] }, steps: ["Stand behind {b} and kiss the nape.", "Trace {b:their} neck with your lips.", "Wrap your arms around {b:their} waist.", "Turn {b} and kiss {b:their} lips only at zero."] }),
   ct("ct2-30", 2, 120, "Two minutes of lap-sitting make-out, no hands under clothes.", { where: "together", needs: { a: ["long", "straddle"] }, steps: ["Sit in {b:their} lap with arms around the neck.", "Kiss slowly and keep your hands in {b:their} hair.", "Kiss {b:their} neck and ears.", "End with one long, searing kiss."] }),
   ct("ct2-31", 2, 120, "Two minutes of kiss-counting: each thirty seconds, one more kiss than the last.", { where: "together", steps: ["Give one lingering kiss.", "Give two kisses.", "Give three kisses.", "Give four kisses, the last one very deep."] }),
   ct("ct2-32", 2, 120, "Two minutes of hip-pulling, close-dancing tease.", { where: "together", needs: { a: ["long", "move"] }, steps: ["Dance with space between you.", "Pull {b} in by the hips.", "Grind slowly, still dressed.", "Kiss {b} deeply only when the timer ends."] }),
   ct("ct2-33", 2, 120, "Two minutes of kissing every inch of {b:their} face before the lips.", { where: "together", steps: ["Kiss {b:their} forehead and eyelids.", "Kiss {b:their} cheeks and nose.", "Kiss {b:their} jaw and chin.", "Kiss {b:their} lips only at zero."] }),
   ct("ct2-34", 2, 120, "Two minutes of kiss-and-trace over clothes down the torso.", { where: "together", steps: ["Trace one finger down {b:their} sternum.", "Kiss {b:their} collarbone.", "Run your hands down {b:their} sides.", "Kiss {b:their} mouth for a slow, deep finish."] }),
   ct("ct2-35", 2, 120, "Two minutes of soft bites and bold kisses on neck and shoulders.", { where: "together", steps: ["Kiss {b:their} shoulder slowly.", "Nibble {b:their} neck softly.", "Suck gently on {b:their} earlobe.", "Take {b:their} mouth in a long kiss at zero."] }),
-  ct("ct2-36", 2, 120, "Two minutes of making {b} chase your kisses.", { where: "together", needs: { a: ["long", "move"] }, steps: ["Lean in and kiss then lean back.", "Let {b} reach for you, then dodge once.", "Offer a cheek, then a corner of the mouth.", "Let {b} catch you at zero."] }),
-  ct("ct2-37", 2, 120, "Two minutes of seating {b} on the counter and kissing between {b:their} knees, still fully dressed.", { where: "together", needs: { a: ["carry", "long", "stand"] }, steps: ["Lift {b} onto the counter and stand between {b:their} knees.", "Kiss {b:their} forehead and cheeks.", "Trace the side of {b:their} neck with your lips.", "Kiss {b:their} mouth deeply at zero."] }),
+  ct("ct2-36", 2, 120, "Two minutes of making {b} chase your kisses.", { where: "together", needs: { a: ["move"] }, steps: ["Lean in and kiss then lean back.", "Let {b} reach for you, then dodge once.", "Offer a cheek, then a corner of the mouth.", "Let {b} catch you at zero."] }),
+  ct("ct2-37", 2, 120, "Two minutes of seating {b} on the counter and kissing between {b:their} knees, still fully dressed.", { where: "together", needs: { a: ["carry", "stand"] }, steps: ["Lift {b} onto the counter and stand between {b:their} knees.", "Kiss {b:their} forehead and cheeks.", "Trace the side of {b:their} neck with your lips.", "Kiss {b:their} mouth deeply at zero."] }),
   ct("ct2-38", 2, 120, "Two minutes of ear-whispers and collar-kisses that build the tension.", { where: "together", steps: ["Whisper a secret in {b:their} ear.", "Kiss under {b:their} ear.", "Nibble along {b:their} collar.", "Kiss {b:their} lips softly at zero."] }),
-  ct("ct2-39", 2, 120, "Two minutes of unhurried kissing in the doorway, hands staying put.", { where: "together", needs: { a: ["long", "stand"] }, steps: ["Stand close with hands on {b:their} shoulders.", "Kiss {b:their} lips softly in tiny pecks.", "Deepen each peck a little.", "Finish with a long, slow, dizzy kiss."] }),
+  ct("ct2-39", 2, 120, "Two minutes of unhurried kissing in the doorway, hands staying put.", { where: "together", needs: { a: ["stand"] }, steps: ["Stand close with hands on {b:their} shoulders.", "Kiss {b:their} lips softly in tiny pecks.", "Deepen each peck a little.", "Finish with a long, slow, dizzy kiss."] }),
   ct("ct2-40", 2, 120, "Two minutes of hot breath and cool hands.", { where: "together", steps: ["Breathe warmly on {b:their} neck.", "Slide your hands over {b:their} shoulders.", "Kiss under {b:their} ear.", "Kiss {b} once deeply at zero."] }),
   ct("ct2-41", 2, 120, "Two minutes of flirty video teasing that builds to a long air kiss at zero.", { where: "apart", steps: ["Smile and wink at the camera.", "Bite your lip and hold the gaze.", "Run a finger along your neck.", "Blow a big, slow kiss at zero."] }),
   ct("ct2-42", 2, 120, "Two minutes of whispered fantasies about tonight, one hint per thirty seconds.", { where: "apart", steps: ["Hint at where you want to kiss {b}.", "Hint at how slowly you will do it.", "Hint at what {b} will do back.", "Say the final hint and wait until zero to hang up."] }),
@@ -2631,7 +2716,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
   ct("ct3-28", 3, 150, "Two and a half minutes of back-of-the-body kisses, slowly progressing downward.", { where: "together", needs: { b: ["feel-lower"] }, steps: ["Kiss {b:their} nape.", "Kiss between the shoulder blades.", "Kiss {b:their} lower back.", "Kiss the top of {b:their} backside.", "Rest your cheek on {b:their} back until zero."] }),
   ct("ct3-29", 3, 150, "Two and a half minutes of oral-adjacent teasing everywhere except the obvious.", { where: "together", needs: { b: ["feel-lower"] }, steps: ["Kiss the inner arm.", "Kiss the inner thigh through clothes.", "Lick lightly along the hip.", "Breathe on the waistband.", "Whisper what comes next until zero."] }),
   ct("ct3-30", 3, 150, "Two and a half minutes of pressing {b} against the wall and exploring with your mouth.", { where: "together", needs: { a: ["long", "stand"], b: ["long"] }, steps: ["Pin {b} gently to the wall with a deep kiss.", "Kiss {b:their} neck.", "Pull up {b:their} shirt and kiss the stomach.", "Kiss the hip bone.", "Hold still, mouth near the waistband, until zero."] }),
-  ct("ct3-31", 3, 150, "Two and a half minutes of stripping each other, one item at a time, at the pace the timer sets.", { where: "together", needs: { a: ["hands", "long", "stand"] }, steps: ["Remove one item from {b}.", "Let {b} remove one from you.", "Swap again and kiss.", "Remove a third item and linger.", "Stand in underwear, only touching eyes, until zero."] }),
+  ct("ct3-31", 3, 150, "Two and a half minutes of stripping each other, one item at a time, at the pace the timer sets.", { where: "together", needs: { a: ["hands", "stand"] }, steps: ["Remove one item from {b}.", "Let {b} remove one from you.", "Swap again and kiss.", "Remove a third item and linger.", "Stand in underwear, only touching eyes, until zero."] }),
   ct("ct3-32", 3, 150, "Two and a half minutes of belly kisses and thigh rubs.", { where: "together", needs: { a: ["long"], b: ["feel-lower"] }, steps: ["Kiss {b:their} stomach.", "Rub {b:their} thighs.", "Run your tongue along the hip.", "Slide your fingers to the inner thigh.", "Hover short of {b:their} {b:genitals} until zero."] }),
   ct("ct3-33", 3, 150, "Two and a half minutes of wrist-pinned kissing, gently held.", { where: "together", needs: { a: ["long"] }, steps: ["Gently pin {b:their} wrists and kiss deeply.", "Kiss down {b:their} neck.", "Trail your mouth over {b:their} chest.", "Let go and trail your hands down {b:their} sides.", "Stop and breathe until zero."] , tags: ["restraint"], dir: { restraint: "ab" } }),
   ct("ct3-34", 3, 150, "Two and a half minutes of back-to-chest spooning that heats up.", { where: "together", steps: ["Hold {b} from behind.", "Kiss {b:their} neck.", "Slide your hand over {b:their} stomach.", "Slide it lower, over the waistband.", "Rest it there, breathless, until zero."] }),
@@ -2639,7 +2724,7 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
   ct("ct3-36", 3, 150, "Two and a half minutes of massage-to-make-out.", { where: "together", needs: { a: ["hands"], b: ["roll"] }, steps: ["Rub {b:their} shoulders.", "Slide your hands down {b:their} back.", "Roll {b} over and kiss {b:their} chest.", "Kiss {b:their} stomach.", "Stop with your lips on the waistband until zero."] }),
   ct("ct3-37", 3, 150, "Two and a half minutes of gradual shirt-lifting and belly kissing.", { where: "together", steps: ["Lift the hem and kiss the skin.", "Lift higher and kiss the ribs.", "Lift to the chest and kiss around it.", "Pull the shirt off.", "Rest your head on {b:their} bare chest until zero."] }),
   ct("ct3-38", 3, 150, "Two and a half minutes of worship from toes to waist.", { where: "together", needs: { b: ["feel-lower"] }, steps: ["Kiss {b:their} ankles.", "Kiss the calves.", "Kiss the knees.", "Kiss the thighs.", "Pause at the hips until zero."] }),
-  ct("ct3-39", 3, 150, "Two and a half minutes of kissing in front of a mirror, watching each other.", { where: "together", needs: { a: ["long", "stand"] }, steps: ["Stand behind {b} facing the mirror.", "Kiss {b:their} neck while you both watch.", "Slide your hands up {b:their} stomach.", "Run them over {b:their} chest.", "Hold {b:their} gaze in the mirror until zero."] }),
+  ct("ct3-39", 3, 150, "Two and a half minutes of kissing in front of a mirror, watching each other.", { where: "together", needs: { a: ["stand"] }, steps: ["Stand behind {b} facing the mirror.", "Kiss {b:their} neck while you both watch.", "Slide your hands up {b:their} stomach.", "Run them over {b:their} chest.", "Hold {b:their} gaze in the mirror until zero."] }),
   ct("ct3-40", 3, 150, "Two and a half minutes of under-the-covers tease.", { where: "together", needs: { a: ["hands"], b: ["feel-lower"] }, steps: ["Slip under the covers and kiss {b:their} neck.", "Slide your leg between {b:their} legs.", "Kiss {b:their} chest.", "Drag your lips down the stomach.", "Stop and rest until zero."] }),
   ct("ct3-41", 3, 150, "Two and a half minutes of hip-hugging, close-body grinding that stops at zero.", { where: "together", needs: { a: ["long", "straddle"] }, steps: ["Pull {b} onto your lap.", "Grind slowly as you kiss.", "Hold {b:their} hips and rock.", "Slow your pace until nearly still.", "Stop completely at zero."] }),
   ct("ct3-42", 3, 150, "Two and a half minutes of whispering dirty compliments while kissing.", { where: "together", tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Kiss {b:their} neck and whisper a flirty line.", "Kiss {b:their} collarbone and whisper a hotter line.", "Kiss {b:their} chest and whisper a hotter one.", "Kiss {b:their} stomach and whisper the hottest.", "Wait for zero to say what you will do."] }),
@@ -2649,11 +2734,11 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
   ct("ct3-46", 3, 150, "Two and a half minutes of step-by-step video teasing in underwear or less.", { where: "apart", needs: { a: ["hands"] }, steps: ["Take off one layer on camera.", "Run your hand down your own chest.", "Take off another layer.", "Lick your lips and say {b:their} name.", "Freeze at zero."] }),
   ct("ct3-47", 3, 150, "Two and a half minutes of describing a naked body-roll, then stopping on cue.", { where: "apart", needs: { b: ["hands"] }, tags: ["nudity"], steps: ["Describe pulling {b} onto your lap.", "Describe slow movement.", "Describe your hands gripping {b:their} hips.", "Describe the heat building.", "Say stop at zero."] }),
   ct("ct3-48", 3, 150, "Two and a half minutes of describing kissing {b:their} entire body, in order.", { where: "apart", steps: ["Describe kissing {b:their} lips.", "Describe kissing {b:their} neck.", "Describe kissing {b:their} chest.", "Describe kissing {b:their} stomach.", "End by naming the spot you stopped at."] }),
-  ct("ct3-49", 3, 150, "Two and a half minutes of whispered instructions for what {b} should imagine next.", { where: "apart", needs: { b: ["long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Tell {b} to close {b:their} eyes.", "Tell {b} where your mouth is.", "Tell {b} where your hands are.", "Tell {b} how close you are.", "Tell {b} to wait at zero."] }),
+  ct("ct3-49", 3, 150, "Two and a half minutes of whispered instructions for what {b} should imagine next.", { where: "apart", tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Tell {b} to close {b:their} eyes.", "Tell {b} where your mouth is.", "Tell {b} where your hands are.", "Tell {b} how close you are.", "Tell {b} to wait at zero."] }),
   ct("ct3-50", 3, 150, "Two and a half minutes of slow undressing on screen, no touching below the waist.", { where: "apart", needs: { a: ["hands"] }, steps: ["Undo a button.", "Slide off a layer.", "Run your hand over your torso.", "Pose for {b} silently.", "Stop and hold still at zero."] }),
   ct("ct3-51", 3, 150, "Two and a half minutes of a husky voice message on what you would do tonight.", { where: "apart", needs: { b: ["feel-lower"] }, tags: ["dirty-talk", "temperature"], dir: { "dirty-talk": "ab" }, steps: ["Start with a kiss.", "Move to the neck.", "Move to the chest.", "Move to the thighs.", "Pause at zero."] }),
   ct("ct3-52", 3, 150, "Two and a half minutes of describing grinding on {b:their} lap.", { where: "apart", steps: ["Describe sitting on {b:their} lap.", "Describe slow kisses.", "Describe the first slow roll of your hips.", "Describe the heat.", "Stop at zero."] }),
-  ct("ct3-53", 3, 150, "Two and a half minutes of ordering {b} to slowly undress on camera, one item every thirty seconds.", { where: "apart", needs: { a: ["hands"], b: ["long"] }, steps: ["Tell {b} to remove one item.", "Tell {b} to remove another.", "Tell {b} to run a hand across {b:their} chest.", "Tell {b} to hold still.", "Say stop at zero."] }),
+  ct("ct3-53", 3, 150, "Two and a half minutes of ordering {b} to slowly undress on camera, one item every thirty seconds.", { where: "apart", needs: { a: ["hands"] }, steps: ["Tell {b} to remove one item.", "Tell {b} to remove another.", "Tell {b} to run a hand across {b:their} chest.", "Tell {b} to hold still.", "Say stop at zero."] }),
   ct("ct3-54", 3, 150, "Two and a half minutes of describing the inch-by-inch route you will take down {b:their} body.", { where: "apart", steps: ["Describe starting at {b:their} neck.", "Describe the chest.", "Describe the navel.", "Describe the hip.", "Stop just before the finish, at zero."] }),
   ct("ct3-55", 3, 150, "Two and a half minutes of mutual mirrored teasing on a call.", { where: "apart", steps: ["Each of you slide a hand down the neck.", "Each of you slide it down the chest.", "Each of you lick your lips.", "Each of you bite your lip.", "Freeze at zero."] }),
   ct("ct3-56", 3, 150, "Two and a half minutes of low-voiced storytelling about a hot night you shared.", { where: "apart", tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Start with how it began.", "Describe the first kiss.", "Describe where hands went.", "Describe the moment you almost lost control.", "Stop at zero."] }),
@@ -2683,14 +2768,14 @@ export const COUNTDOWN_TEASE_CARDS: readonly SlowBurnCard[] = [
   ct("ct4-44", 4, 180, "Three minutes of naked rocking against each other, without finishing.", { where: "together", needs: { a: ["long"] }, tags: ["climax", "nudity"], steps: ["Press bodies together.", "Rock your hips slowly.", "Kiss deeply while rocking.", "Pause and breathe.", "Rock again.", "Hold still until zero."] }),
   ct("ct4-45", 4, 180, "Three minutes of explicit video teasing with the finish forbidden until zero.", { where: "apart", needs: { a: ["hands"] }, tags: ["climax", "dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Slowly take off a layer.", "Touch your chest.", "Slide a hand down your stomach.", "Touch yourself lightly.", "Stop and hold the gaze.", "Hands off at zero."] }),
   ct("ct4-46", 4, 180, "Three minutes of a sultry voice describing edging {b} with your mouth.", { where: "apart", needs: { b: ["feel-lower"] }, tags: ["climax", "dirty-talk", "temperature"], dir: { "dirty-talk": "ab" }, steps: ["Describe kissing {b:their} thighs.", "Describe licking closer.", "Describe a first slow stroke with your tongue.", "Describe pulling away.", "Describe doing it again, slower.", "Say stop at zero."] }),
-  ct("ct4-47", 4, 180, "Three minutes of directing {b} to tease {b:themself} slowly on video.", { where: "apart", needs: { b: ["feel-lower", "long"] }, steps: ["Tell {b} to touch {b:their} chest.", "Tell {b} to touch {b:their} stomach.", "Tell {b} to touch {b:their} thighs.", "Tell {b} to touch {b:their} {b:genitals} lightly.", "Tell {b} to stop and wait.", "Say hold still at zero."] }),
+  ct("ct4-47", 4, 180, "Three minutes of directing {b} to tease {b:themself} slowly on video.", { where: "apart", needs: { b: ["feel-lower"] }, steps: ["Tell {b} to touch {b:their} chest.", "Tell {b} to touch {b:their} stomach.", "Tell {b} to touch {b:their} thighs.", "Tell {b} to touch {b:their} {b:genitals} lightly.", "Tell {b} to stop and wait.", "Say hold still at zero."] }),
   ct("ct4-48", 4, 180, "Three minutes of a naked slow dance on camera with no finishing.", { where: "apart", needs: { a: ["move"] }, tags: ["climax", "nudity"], steps: ["Sway slowly with nothing on but a smile.", "Run your hands over your own body.", "Roll your hips slowly.", "Run your hand down your stomach.", "Stop and stare at the camera.", "Freeze at zero."] }),
-  ct("ct4-49", 4, 180, "Three minutes of whispered instructions for exactly how {b} should touch {b:themself}, stopping on cue.", { where: "apart", needs: { b: ["long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Tell {b} to start slowly.", "Tell {b} to go faster.", "Say stop.", "Tell {b} to go slower.", "Say stop again.", "Say hands off at zero."] }),
+  ct("ct4-49", 4, 180, "Three minutes of whispered instructions for exactly how {b} should touch {b:themself}, stopping on cue.", { where: "apart", tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Tell {b} to start slowly.", "Tell {b} to go faster.", "Say stop.", "Tell {b} to go slower.", "Say stop again.", "Say hands off at zero."] }),
   ct("ct4-50", 4, 180, "Three minutes of a phone-call fantasy, with your voice getting lower and slower.", { where: "apart", needs: { b: ["feel-lower"] }, tags: ["dirty-talk", "temperature"], dir: { "dirty-talk": "ab" }, steps: ["Start with a deep kiss.", "Move to the chest.", "Move to the hips.", "Move to the thighs.", "Move to {b:their} {b:genitals}.", "Stop talking at zero."] }),
   ct("ct4-51", 4, 180, "Three minutes of a mutual video tease, trading turns each thirty seconds.", { where: "apart", steps: ["You touch yourself while {b} watches.", "{b} touches {b:themself} while you watch.", "Swap again.", "Swap again.", "Swap again.", "Hands off at zero."] }),
   ct("ct4-52", 4, 180, "Three minutes of whispered commands for slow strokes and long pauses.", { where: "apart", tags: ["dirty-talk", "dominance"], dir: { "dirty-talk": "ab", dominance: "ab" }, steps: ["Whisper start.", "Whisper slow.", "Whisper stop.", "Whisper start again.", "Whisper stop for thirty seconds.", "Whisper hold at zero."] }),
   ct("ct4-53", 4, 180, "Three minutes of narrating a night in the bedroom, ending on a cliffhanger.", { where: "apart", needs: { a: ["hands"] }, steps: ["Start with undressing.", "Describe the first deep kiss.", "Describe hands moving lower.", "Describe the first taste.", "Describe the build-up.", "Say nothing more at zero."] }),
-  ct("ct4-54", 4, 180, "Three minutes of telling {b} exactly where you want {b:their} mouth.", { where: "apart", needs: { b: ["feel-lower", "long"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Tell {b} your neck.", "Tell {b} your chest.", "Tell {b} your stomach.", "Tell {b} your thighs.", "Tell {b} lower.", "Say please wait at zero."] }),
+  ct("ct4-54", 4, 180, "Three minutes of telling {b} exactly where you want {b:their} mouth.", { where: "apart", needs: { b: ["feel-lower"] }, tags: ["dirty-talk"], dir: { "dirty-talk": "ab" }, steps: ["Tell {b} your neck.", "Tell {b} your chest.", "Tell {b} your stomach.", "Tell {b} your thighs.", "Tell {b} lower.", "Say please wait at zero."] }),
   ct("ct4-55", 4, 180, "Three minutes of video teasing in your underwear that ends with covering up.", { where: "apart", needs: { a: ["hands"] }, steps: ["Pose in your underwear.", "Run your hands over your body.", "Slide your thumbs under the waistband.", "Slide them out.", "Cover your body with a sheet.", "Hold still at zero."] }),
   ct("ct4-56", 4, 180, "Three minutes of describing a slow oral encounter, then stopping on the cue.", { where: "apart", needs: { b: ["feel-lower"] }, tags: ["oral", "dirty-talk"], dir: { oral: "talk", "dirty-talk": "ab" }, steps: ["Describe the first kiss on the thigh.", "Describe the second.", "Describe the tongue slowly moving.", "Describe the pause.", "Describe starting again.", "Stop at zero."] }),
   // Access cards (written for a partner with a physical access need)

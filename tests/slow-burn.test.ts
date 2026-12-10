@@ -674,6 +674,27 @@ describe('physical access', () => {
     console.log(rows.join('\n'));
   });
 
+  it('hands or stamina on a partner still leaves every deck well stocked at every heat', () => {
+    for (const flag of ['hands', 'stamina'] as const) {
+      for (const seat of [0, 1] as const) {
+        for (const actor of [0, 1] as const) {
+          for (const apart of [false, true]) {
+            for (const h of [1, 2, 3, 4] as const) {
+              const couple = withAccess(seat === 0 ? [[flag], []] : [[], [flag]], { apart, heat: h });
+              const min = apart ? 4 : flag === 'hands' ? 10 : 15;
+              for (const rt of ALL_ROUND_TYPES) {
+                expect(
+                  eligible(DECKS[rt], couple, actor, { minHeat: h }).length,
+                  `${flag} seat ${seat} actor ${actor} ${rt} h${h} ${apart ? 'apart' : 'together'}`,
+                ).toBeGreaterThanOrEqual(min);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
   it('low stamina shortens the timer through cardSecs', () => {
     const plain = init(players, makeSettings({ roundTypes: ['countdown-tease'] }, withAccess([[], []], { heat: 2 })), 3, T0);
     const tired = init(players, makeSettings({ roundTypes: ['countdown-tease'] }, withAccess([[], ['stamina']], { heat: 2 })), 3, T0);
