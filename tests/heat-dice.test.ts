@@ -438,7 +438,7 @@ describe('heat-dice views, parsing, and runner', () => {
     for (const mode of ['dice', 'wheel'] as const) {
       let s = init(players, makeSettings({ mode }), 1, T0);
       s = must(s, 0, { t: 'roll' });
-      const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView() }));
+      const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView(init(players, makeSettings(), 1, T0), 0) }));
       expect(parseView(good)).toEqual(good);
       expect(jsonSize(good.pub)).toBeLessThanOrEqual(24 * 1024);
 
