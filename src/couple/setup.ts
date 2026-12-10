@@ -22,12 +22,25 @@ export const DIR_WORDS: Record<DirTag, { give: string; receive: string }> = {
   'dirty-talk': { give: 'Say it', receive: 'Hear it' },
 };
 
+/** What a partner's body can do. All off by default; each one hides or softens cards that need it. */
+export type AccessFlag = 'mobility' | 'sensation' | 'hands' | 'stamina' | 'noPenetration';
+export const ACCESS_FLAGS: readonly AccessFlag[] = ['mobility', 'sensation', 'hands', 'stamina', 'noPenetration'];
+export const ACCESS: readonly { id: AccessFlag; label: string; desc: string; emoji: string }[] = [
+  { id: 'mobility', label: 'Limited lower-body mobility', desc: 'Wheelchair user or no kneeling, standing, straddling, walking or lifting', emoji: '♿' },
+  { id: 'sensation', label: 'Reduced sensation below the waist', desc: 'Lean toward places that have feeling', emoji: '✋' },
+  { id: 'hands', label: 'Limited hand or arm use', desc: 'No fiddly or grip-heavy tasks', emoji: '🤲' },
+  { id: 'stamina', label: 'Low stamina or chronic pain', desc: 'Shorter timers, no long holds, gentle pace', emoji: '🌙' },
+  { id: 'noPenetration', label: 'No penetration', desc: 'Not possible or not wanted', emoji: '🚫' },
+];
+
 export interface Partner {
   name: string;
   body: Body;
   pronoun: Pronoun;
   /** Give/receive comfort per directional act; a missing entry means 'both'. */
   prefs?: Partial<Record<DirTag, Pref>>;
+  /** Physical access needs (omitted when none). */
+  access?: AccessFlag[];
 }
 
 export type LimitTag =
@@ -148,6 +161,8 @@ export const DEFAULT_COUPLE: CoupleSetup = {
 const STORAGE_KEY = 'ju.couple.v1';
 
 const DIR_SET = new Set<string>(DIR_TAGS);
+const ACCESS_SET = new Set<string>(ACCESS_FLAGS);
+export const hasAccess = (p: Partner, f: AccessFlag): boolean => !!p.access?.includes(f);
 export const isDirTag = (t: string): t is DirTag => DIR_SET.has(t);
 
 function parsePrefs(x: unknown, legacyNo: readonly string[]): Partial<Record<DirTag, Pref>> | undefined {
@@ -169,6 +184,8 @@ function parsePartner(x: unknown, fallback: Partner, legacyNo: readonly string[]
   };
   const prefs = parsePrefs(o.prefs, legacyNo);
   if (prefs) p.prefs = prefs;
+  const access = dedupeTags<AccessFlag>(o.access, ACCESS_SET);
+  if (access.length) p.access = access;
   return p;
 }
 

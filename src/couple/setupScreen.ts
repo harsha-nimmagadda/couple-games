@@ -1,6 +1,7 @@
 import { h } from '../ui/dom';
 import { segmented } from '../ui/widgets';
 import {
+  ACCESS,
   DEFAULT_COUPLE,
   DIR_TAGS,
   DIR_WORDS,
@@ -13,6 +14,7 @@ import {
   PROPS,
   saveCouple,
   type Body,
+  type AccessFlag,
   type CoupleSetup,
   type Heat,
   type LimitTag,
@@ -82,6 +84,38 @@ export function renderSetupScreen(mount: HTMLElement, opts: { onDone: (couple: C
       },
     );
 
+    // What my body can do: physical access needs that hide or soften cards for this partner's role.
+    const accessBox = h('div', { class: 'us-chips us-access', attrs: { role: 'group', 'aria-label': `${label}: what my body can do` } });
+    const renderAccess = () => {
+      accessBox.replaceChildren(
+        ...ACCESS.map((item) => {
+          const on = !!couple.partners[index].access?.includes(item.id);
+          return h(
+            'button',
+            {
+              class: `us-chip${on ? ' on' : ''}`,
+              attrs: { type: 'button', 'aria-pressed': String(on), title: item.desc },
+              on: {
+                click: () => {
+                  const cur = couple.partners[index].access ?? [];
+                  const nextAccess: AccessFlag[] = on ? cur.filter((f) => f !== item.id) : [...cur, item.id];
+                  const next: [Partner, Partner] = [{ ...couple.partners[0] }, { ...couple.partners[1] }];
+                  next[index] = { ...next[index], access: nextAccess };
+                  if (!nextAccess.length) delete next[index].access;
+                  couple = { ...couple, partners: next };
+                  persist();
+                  renderAccess();
+                },
+              },
+            },
+            h('span', { class: 'us-chip-main', text: `${item.emoji} ${item.label}` }),
+            h('span', { class: 'us-chip-desc', text: item.desc }),
+          );
+        }),
+      );
+    };
+    renderAccess();
+
     return h(
       'section',
       { class: 'panel us-partner' },
@@ -89,6 +123,9 @@ export function renderSetupScreen(mount: HTMLElement, opts: { onDone: (couple: C
       h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Name' }), nameInput),
       bodySeg,
       pronounSeg,
+      h('span', { class: 'field-label', text: 'What my body can do (optional)' }),
+      h('p', { class: 'dim us-safe-hint', text: 'Cards that need something you cannot do are swapped out, and some cards are written just for you.' }),
+      accessBox,
     );
   };
 

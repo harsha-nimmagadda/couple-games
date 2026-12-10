@@ -84,6 +84,13 @@ type Dir = 'ab' | 'ba' | 'mutual' | 'talk';
 `'ba'` = b does it to a, `'mutual'` = both at once (69, swapping), `'talk'` = only talking/asking about it (truths,
 questions, describing a fantasy without doing it). A card shows only if `dirAllowed` passes for every directional tag:
 ab needs a may give and b may receive; ba the reverse; mutual needs both 'both'; talk needs neither 'none'.
+**Physical access.** Each partner may set access flags (`mobility`, `sensation`, `hands`, `stamina`,
+`noPenetration`). Cards declare what each role physically needs in `needs: { a?: Need[]; b?: Need[] }` with
+Need = kneel | stand | straddle | carry | move | hands | long | feel-lower | penetration (see `accessAllowed`), and
+access-specific cards set `forAccess: { a?: flag; b?: flag }` so they only show for that partner. Engines draw with
+`pickCard(rng, pool, avoid, { couple, actor })` (reduced-sensation weighting) and run timers through
+`cardSecs(secs, couple)` (shorter for low stamina).
+
 For dominance give = lead, receive = follow; for dirty-talk give = say it, receive = hear it; for toys give = use on
 partner, receive = have used on me.
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_COUPLE,
+  accessWeight,
+  cardSecs,
   eligible,
   fill,
   mergeOnline,
@@ -242,5 +244,40 @@ describe('give / receive preferences', () => {
   it('parses prefs, drops junk, omits both', () => {
     const c = parseCouple({ partners: [{ name: 'A', prefs: { oral: 'give', anal: 'both', spanking: 'nope', photos: 'none' } }] });
     expect(c.partners[0].prefs).toEqual({ oral: 'give' });
+  });
+});
+
+describe('physical access', () => {
+  const mk = (access0: string[] = [], access1: string[] = []) =>
+    parseCouple({ heat: 4, partners: [{ name: 'A', access: access0 }, { name: 'B', access: access1 }] });
+  const cards: Card[] = [
+    { id: 'kneel-a', heat: 1, text: 'x', needs: { a: ['kneel'] } },
+    { id: 'carry-b', heat: 1, text: 'x', needs: { b: ['carry'] } },
+    { id: 'hands-a', heat: 1, text: 'x', needs: { a: ['hands'] } },
+    { id: 'long-b', heat: 1, text: 'x', needs: { b: ['long'] } },
+    { id: 'pen', heat: 1, text: 'x', needs: { a: ['penetration'] } },
+    { id: 'chair-a', heat: 1, text: 'x', forAccess: { a: 'mobility' } },
+    { id: 'plain', heat: 1, text: 'x' },
+  ];
+  const ids = (c: CoupleSetup, actor: 0 | 1 = 0) => eligible(cards, c, actor).map((x) => x.id);
+  it('hides what a partner cannot do, per role', () => {
+    expect(ids(mk())).toEqual(['kneel-a', 'carry-b', 'hands-a', 'long-b', 'pen', 'plain']);
+    expect(ids(mk(['mobility']))).toEqual(['carry-b', 'hands-a', 'long-b', 'pen', 'chair-a', 'plain']);
+    expect(ids(mk([], ['mobility']))).toEqual(['kneel-a', 'hands-a', 'long-b', 'pen', 'plain']);
+    expect(ids(mk(['hands']))).toEqual(['kneel-a', 'carry-b', 'long-b', 'pen', 'plain']);
+    expect(ids(mk([], ['stamina']))).toEqual(['kneel-a', 'carry-b', 'hands-a', 'pen', 'plain']);
+    expect(ids(mk([], ['noPenetration']))).toEqual(['kneel-a', 'carry-b', 'hands-a', 'long-b', 'plain']);
+    expect(ids(mk([], ['mobility']), 1)).toEqual(['carry-b', 'hands-a', 'long-b', 'pen', 'chair-a', 'plain']);
+  });
+  it('weights lower-body cards down for reduced sensation, and caps timers for low stamina', () => {
+    const c = mk([], ['sensation']);
+    expect(accessWeight({ needs: { b: ['feel-lower'] } }, c, 0)).toBe(0.25);
+    expect(accessWeight({ needs: { a: ['feel-lower'] } }, c, 0)).toBe(1);
+    expect(cardSecs(90, mk(['stamina']))).toBe(45);
+    expect(cardSecs(30, mk(['stamina']))).toBe(20);
+    expect(cardSecs(90, mk())).toBe(90);
+  });
+  it('parses access flags and drops junk', () => {
+    expect(parseCouple({ partners: [{ name: 'A', access: ['mobility', 'x', 'mobility', 'hands'] }] }).partners[0].access).toEqual(['mobility', 'hands']);
   });
 });
