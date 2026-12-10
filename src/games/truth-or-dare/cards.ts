@@ -882,8 +882,84 @@ export const DARES_4: ToDCard[] = [
   d('d4-124', 4, 'Edge for 60 seconds on camera, stopping any time {b} says "hold".', { tags: ['dominance', 'climax', 'nudity'], dir: { dominance: 'ba' }, secs: 60, where: 'apart', needs: { a: ['feel-lower'] } }),
 ];
 
-export const TRUTHS: readonly ToDCard[] = [...TRUTHS_1, ...TRUTHS_2, ...TRUTHS_3, ...TRUTHS_4];
-export const DARES: readonly ToDCard[] = [...DARES_1, ...DARES_2, ...DARES_3, ...DARES_4];
+// ============================================================================
+// ACCESS: items written for a partner with an access need (forAccess)
+// ============================================================================
+
+export const TRUTHS_ACCESS: ToDCard[] = [
+  t('t1-79', 1, 'What would make the way {b} holds or kisses you feel even more natural when you are sitting or lying down?', { forAccess: { a: 'mobility' } }),
+  t('t1-80', 1, 'What is your favourite way to be close to {b} at {b:their} seated height?', { forAccess: { b: 'mobility' } }),
+  t('t2-79', 2, 'Which places on your body have you most loved discovering are wonderful to be touched, now that you and {b} have mapped what feels good?', { forAccess: { a: 'sensation' } }),
+  t('t2-80', 2, 'What slow, low-effort kind of closeness do you most love sharing with {b}?', { forAccess: { b: 'stamina' } }),
+  t('t3-79', 3, 'What kind of spoken instruction from {b} turns you on most when hands are not part of the picture?', { forAccess: { a: 'hands' } }),
+  t('t3-80', 3, 'What is your favourite thing the two of you do together that does not involve penetration?', { forAccess: { b: 'noPenetration' } }),
+  t('t4-79', 4, 'What have you discovered about how {b} likes to be touched that surprised you, and how did {b} guide you there?', { forAccess: { b: 'sensation' } }),
+  t('t4-80', 4, 'What do you most want {b} to know about how you like to be touched and positioned in bed?', { forAccess: { a: 'mobility' } }),
+];
+
+export const DARES_ACCESS: ToDCard[] = [
+  // Heat 1
+  d('d1-125', 1, 'Kneel beside {b:their} chair or the edge of the bed so you are at eye level, and kiss {b} slowly for 20 seconds.', { secs: 20, where: 'together', needs: { a: ['kneel'] }, forAccess: { b: 'mobility' } }),
+  d('d1-126', 1, 'With the chair braked, sit knee to knee and trace {b:their} face with your fingertips while {b} does the same to you.', { secs: 40, where: 'together', forAccess: { b: 'mobility' } }),
+  d('d1-127', 1, 'Lean in for a slow kiss at seated height and hold it for ten full seconds, however you are sitting.', { where: 'together', forAccess: { a: 'mobility' } }),
+  d('d1-128', 1, 'Run a fingertip slowly along {b:their} neck, ears and collarbone and ask {b} which spot feels best. Keep a mental map of the winners.', { secs: 40, where: 'together', forAccess: { b: 'sensation' } }),
+  d('d1-129', 1, 'Ask {b} to touch three different spots on your arms and shoulders, and tell {b} how each one feels from 1 to 10.', { where: 'together', forAccess: { a: 'sensation' } }),
+  d('d1-130', 1, 'Tell {b} exactly where to place your hands, then let {b} guide them slowly over {b:their} shoulders and face.', { where: 'together', forAccess: { a: 'hands' } }),
+  d('d1-131', 1, 'Kiss and nuzzle {b:their} hands, wrists and forearms, then rest your cheek in {b:their} palm for 20 seconds.', { secs: 20, where: 'together', forAccess: { b: 'hands' } }),
+  d('d1-132', 1, 'Lie down and spoon for a full minute with nothing to do but breathe. Pillows wherever you need them.', { secs: 60, where: 'together', forAccess: { a: 'stamina' } }),
+  d('d1-133', 1, 'Curl up facing {b} on your sides and stroke {b:their} hair slowly. No effort needed, and either of you can stop whenever you like.', { where: 'together', forAccess: { b: 'stamina' } }),
+  d('d1-134', 1, 'Tell {b} your favourite way to be held when you are sitting down, and describe it in detail.', { where: 'apart', forAccess: { a: 'mobility' } }),
+  d('d1-135', 1, 'Describe to {b} the places above your shoulders that you love being kissed, and why each one works.', { where: 'apart', forAccess: { b: 'sensation' } }),
+  d('d1-136', 1, 'Using voice only, tell {b} three things to do to you the next time you meet, in the order you want them.', { where: 'apart', forAccess: { a: 'hands' } }),
+  // Heat 2
+  d('d2-125', 2, 'Turn a transfer onto the bed into slow foreplay: let {b} help you shift across, kissing each other the whole way.', { where: 'together', needs: { a: ['carry'] }, forAccess: { b: 'mobility' } }),
+  d('d2-126', 2, 'With the chair braked, and only if it is safe and wanted, sit sideways across {b:their} lap and kiss {b:them} for 30 seconds.', { secs: 30, where: 'together', needs: { a: ['straddle'] }, forAccess: { b: 'mobility' } }),
+  d('d2-127', 2, 'With your chair braked, and only if it is safe and wanted, ask {b} to sit on your lap facing you and kiss for 30 seconds.', { secs: 30, where: 'together', needs: { b: ['straddle'] }, forAccess: { a: 'mobility' } }),
+  d('d2-128', 2, 'Lie on your side with pillows behind you and have {b} lie facing you, so you kiss at exactly the same height for 45 seconds.', { secs: 45, where: 'together', forAccess: { a: 'mobility' } }),
+  d('d2-129', 2, 'Breathe slowly over {b:their} ear and lips, then press warm kisses along the jaw, noting where {b} reacts most.', { where: 'together', forAccess: { b: 'sensation' } }),
+  d('d2-130', 2, 'Have {b} try ice, warm breath and a fingertip, one after another, on your neck and inner arms. Rank which feels best.', { props: ['ice'], tags: ['temperature'], where: 'together', forAccess: { a: 'sensation' } }),
+  d('d2-131', 2, 'Let {b} lead: {b:they} tell you in a low voice where to kiss, and you follow every instruction for 30 seconds.', { tags: ['dominance'], dir: { dominance: 'ba' }, secs: 30, where: 'together', forAccess: { b: 'hands' } }),
+  d('d2-132', 2, 'Have {b} lift your shirt and slide {b:their} hands over your waist while you tell {b} exactly where and how softly to touch.', { tags: ['dominance'], dir: { dominance: 'ba' }, where: 'together', forAccess: { a: 'hands' } }),
+  d('d2-133', 2, 'Rest your head on {b:their} chest and kiss slowly for 20 seconds, then pause and breathe for ten. Repeat once.', { where: 'together', forAccess: { a: 'stamina' } }),
+  d('d2-134', 2, 'Lie side by side and trade very slow kisses along the neck and shoulders for 40 seconds, with a pause to breathe halfway.', { secs: 40, where: 'together', forAccess: { b: 'stamina' } }),
+  d('d2-135', 2, 'Press close together fully clothed and kiss while you grind slowly against each other for 30 seconds.', { secs: 30, where: 'together', forAccess: { a: 'noPenetration' } }),
+  d('d2-136', 2, 'On camera, run your fingertips over the places on your neck, ears and shoulders that feel best, and describe each one to {b}.', { where: 'apart', forAccess: { a: 'sensation' } }),
+  d('d2-137', 2, 'Describe how you would roll {b} up to the edge of the bed, brake the chair and kiss {b:them}, step by step.', { where: 'apart', forAccess: { b: 'mobility' } }),
+  // Heat 3
+  d('d3-125', 3, 'Kneel in front of {b:their} chair, kiss {b:their} knees and thighs over clothes, and let {b} tell you how much more.', { tags: ['dominance'], dir: { dominance: 'ba' }, where: 'together', needs: { a: ['kneel'] }, forAccess: { b: 'mobility' } }),
+  d('d3-126', 3, 'With the chair braked, and only if it is safe and wanted, straddle {b:their} lap and grind slowly for 30 seconds.', { secs: 30, where: 'together', needs: { a: ['straddle'] }, forAccess: { b: 'mobility' } }),
+  d('d3-127', 3, 'With your chair braked, and only if it is safe and wanted, have {b} sit on your lap facing you and grind slowly against you for 30 seconds.', { secs: 30, where: 'together', needs: { b: ['straddle'] }, forAccess: { a: 'mobility' } }),
+  d('d3-128', 3, 'Slide from your chair onto the bed on your own terms, slowly, while {b} watches and says what {b:they} want to do to you next.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'ba' }, where: 'together', forAccess: { a: 'mobility' } }),
+  d('d3-129', 3, 'Kiss and lick slowly across {b:their} nipples, neck and ears, and ask {b} to rate each spot from 1 to 10.', { secs: 45, where: 'together', forAccess: { b: 'sensation' } }),
+  d('d3-130', 3, 'Ask {b} to find three places above your waist that make your breath catch, then spend 15 seconds on each.', { secs: 45, where: 'together', forAccess: { a: 'sensation' } }),
+  d('d3-131', 3, 'Hold eye contact and breathe in sync while you touch {b:their} chest and ribs, stopping at the line where {b} says the feeling changes.', { secs: 45, where: 'together', forAccess: { b: 'sensation' } }),
+  d('d3-132', 3, 'Lie back and tell {b} how to undress you, one piece at a time, using only your voice.', { tags: ['dominance'], dir: { dominance: 'ba' }, where: 'together', needs: { b: ['hands'] }, forAccess: { a: 'hands' } }),
+  d('d3-133', 3, 'Slide a vibrator under {b:their} underwear, set it low, and run it from your phone while you kiss {b:their} neck.', { props: ['vibrator'], tags: ['toys'], dir: { toys: 'ab' }, secs: 40, where: 'together', needs: { a: ['hands'] }, forAccess: { b: 'hands' } }),
+  d('d3-134', 3, 'Lie on your side facing {b} and trade slow, lazy touches over underwear for 45 seconds, with a pause every 15.', { secs: 45, where: 'together', forAccess: { a: 'stamina' } }),
+  d('d3-135', 3, 'Lie side by side and rub slowly against {b:their} thigh over underwear, hips only, for 40 seconds.', { secs: 40, where: 'together', forAccess: { b: 'noPenetration' } }),
+  d('d3-136', 3, 'Lie facing {b}, press your hips together in underwear, and rock slowly for 40 seconds.', { secs: 40, where: 'together', forAccess: { a: 'noPenetration' } }),
+  d('d3-137', 3, 'On video, tell {b} where on your body you feel touch most strongly, then touch each spot slowly while {b} watches.', { where: 'apart', forAccess: { a: 'sensation' } }),
+  d('d3-138', 3, 'Tell {b} step by step, in a low voice, how you want {b} to touch {b:themself} while you only watch and breathe.', { tags: ['dominance'], dir: { dominance: 'ab' }, where: 'apart', forAccess: { b: 'hands' } }),
+  // Heat 4
+  d('d4-125', 4, 'Straddle {b:their} lap facing {b:them} with the chair braked, and grind slowly while you kiss for 60 seconds.', { tags: ['nudity'], secs: 60, where: 'together', needs: { a: ['straddle'] }, forAccess: { b: 'mobility' } }),
+  d('d4-126', 4, 'Slide to the edge of the bed with {b} kneeling in front of you, and let {b} pleasure you with mouth or hands for 60 seconds.', { tags: ['oral', 'nudity'], dir: { oral: 'ba' }, secs: 60, where: 'together', needs: { b: ['kneel'] }, forAccess: { a: 'mobility' } }),
+  d('d4-127', 4, 'Slide a pillow or wedge under {b:their} hips, lie beside {b} and pleasure {b:them} slowly with your hand or mouth for 60 seconds.', { tags: ['oral', 'nudity'], dir: { oral: 'ab' }, secs: 60, where: 'together', forAccess: { b: 'mobility' } }),
+  d('d4-128', 4, 'Kiss, lick and suck {b:their} neck, ears, nipples and fingertips until {b} says which spot feels the most, then stay there for 60 seconds.', { tags: ['nudity'], secs: 60, where: 'together', forAccess: { b: 'sensation' } }),
+  d('d4-129', 4, 'Tell {b} to touch you only where you can feel it, and describe aloud how every touch lands until you are breathless.', { tags: ['nudity'], secs: 60, where: 'together', forAccess: { a: 'sensation' } }),
+  d('d4-130', 4, 'Watch {b} touch {b:themself} slowly and narrate every sound and movement out loud, so {b} can enjoy being watched.', { tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'ab' }, secs: 60, where: 'together', forAccess: { b: 'sensation' } }),
+  d('d4-131', 4, 'Settle a vibrator against {b:their} {b:genitals} on low and control it from your phone, speeding up each time {b} sighs, for 60 seconds.', { props: ['vibrator'], tags: ['toys', 'nudity'], dir: { toys: 'ab' }, secs: 60, where: 'together', needs: { a: ['hands'], b: ['feel-lower'] }, forAccess: { b: 'hands' } }),
+  d('d4-132', 4, 'Lean back and give {b} spoken orders for exactly how and where to touch you, for 60 seconds or until you finish, whichever comes first.', { tags: ['dominance', 'nudity'], dir: { dominance: 'ba' }, secs: 60, where: 'together', needs: { b: ['hands'] }, forAccess: { a: 'hands' } }),
+  d('d4-133', 4, 'Lie on your side and let {b} spoon behind you with slow hand play for 60 seconds, with a rest whenever you need one.', { tags: ['nudity'], secs: 60, where: 'together', needs: { b: ['hands'] }, forAccess: { a: 'stamina' } }),
+  d('d4-134', 4, 'Grind your {a:genitals} slowly against {b:theirs}, through underwear and then without, no penetration, for 60 seconds.', { tags: ['nudity'], secs: 60, where: 'together', forAccess: { a: 'noPenetration' } }),
+  d('d4-135', 4, 'Press a vibrator flat against the outside of {b:their} {b:genitals} while you kiss {b:their} neck, no insertion, for 60 seconds.', { props: ['vibrator'], tags: ['toys', 'nudity'], dir: { toys: 'ab' }, secs: 60, where: 'together', needs: { a: ['hands'], b: ['feel-lower'] }, forAccess: { b: 'noPenetration' } }),
+  d('d4-136', 4, 'Edge {b} slowly with your hands and mouth, outside only, stopping each time {b} nears the end, for 60 seconds.', { tags: ['oral', 'nudity'], dir: { oral: 'ab' }, secs: 60, where: 'together', needs: { a: ['hands'], b: ['feel-lower'] }, forAccess: { b: 'noPenetration' } }),
+  d('d4-137', 4, 'On camera, show {b} how you touch the places that feel the most for you, and tell {b} what you want {b:them} to say while you do.', { tags: ['nudity'], where: 'apart', forAccess: { a: 'sensation' } }),
+  d('d4-138', 4, 'Describe to {b} in explicit detail how you will bring {b:them} off with mouth, hands and body alone, no penetration, the next time you meet.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'ab' }, where: 'apart', forAccess: { b: 'noPenetration' } }),
+  d('d4-139', 4, 'Lean back against pillows and let {b} direct every second of your pleasure by voice until you finish.', { tags: ['dominance', 'nudity'], dir: { dominance: 'ba' }, where: 'apart', forAccess: { a: 'hands' } }),
+];
+
+export const TRUTHS: readonly ToDCard[] = [...TRUTHS_1, ...TRUTHS_2, ...TRUTHS_3, ...TRUTHS_4, ...TRUTHS_ACCESS];
+export const DARES: readonly ToDCard[] = [...DARES_1, ...DARES_2, ...DARES_3, ...DARES_4, ...DARES_ACCESS];
 export const CARDS: readonly ToDCard[] = [...TRUTHS, ...DARES];
 
 export const CARD_BY_ID: ReadonlyMap<string, ToDCard> = new Map(CARDS.map((c) => [c.id, c]));
