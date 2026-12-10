@@ -632,7 +632,7 @@ export const FINALE_STEPS: readonly DateStepCard[] = [
   { id: 'sm-dn-fn4-29', slot: 'finale', heat: 4, tags: ['dominance'], dir: { dominance: 'mutual' }, where: 'together', text: 'Take charge of the pace and give your partner clear, caring instructions the whole way.' },
   { id: 'sm-dn-fn4-30', slot: 'finale', heat: 4, where: 'together', text: 'Pick a slow, deep rhythm and keep it going until you both lose the thread.' },
   { id: 'sm-dn-fn4-31', slot: 'finale', heat: 4, tags: ['climax'], where: 'together', text: 'Finish together, holding each other tightly, then lie in silence while your heartbeats slow.' },
-  { id: 'sm-dn-fn4-32', slot: 'finale', heat: 4, where: 'together', needs: { a: ['long'], b: ['long'] }, text: 'Switch positions at least once, using the pause to kiss and tease.' },
+  { id: 'sm-dn-fn4-32', slot: 'finale', heat: 4, where: 'together', needs: { a: ['long', 'roll'], b: ['long', 'roll'] }, text: 'Switch positions at least once, using the pause to kiss and tease.' },
   { id: 'sm-dn-fn4-33', slot: 'finale', heat: 4, where: 'together', text: 'Hold nothing back: say what feels good, and do it again.' },
   { id: 'sm-dn-fn4-34', slot: 'finale', heat: 4, where: 'together', text: 'Start fast, slow down, speed up again, and finish with a kiss.' },
   { id: 'sm-dn-fn4-35', slot: 'finale', heat: 4, tags: ['climax', 'oral'], dir: { oral: 'mutual' }, where: 'together', needs: { a: ['feel-lower'], b: ['feel-lower'] }, text: 'Use hands and mouths for a leisurely finish for one of you and then repeat for the other.' },
