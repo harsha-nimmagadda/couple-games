@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACCESS_FLAGS,
+  accessAllowed,
+  NEEDS,
+  type AccessFlag,
   DEFAULT_COUPLE,
   DIR_TAGS,
   dirAllowed,
@@ -596,5 +600,113 @@ describe('scene-maker give/receive directions', () => {
         }
       }
     }
+  });
+});
+
+describe('scene-maker physical access', () => {
+  const reelDecks: Record<string, readonly Card[]> = { settings: SETTINGS, characters: CHARACTERS, moods: MOODS, twists: TWISTS, motives: MOTIVES, escalations: ESCALATIONS };
+  const dateDecks: Record<string, readonly Card[]> = { warmup: WARMUP_STEPS, dinner: DINNER_STEPS, activity: ACTIVITY_STEPS, gettingClose: GETTING_CLOSE_STEPS, finale: FINALE_STEPS };
+  const everything: Card[] = [...ALL_REEL_CARDS, ...MOTIVES, ...ESCALATIONS, ...ALL_DATE_STEPS];
+  const withAccess = (side: 0 | 1, flag: AccessFlag, extra: Partial<CoupleSetup> = {}): CoupleSetup => ({
+    ...DEFAULT_COUPLE,
+    heat: 4,
+    ...extra,
+    partners: [
+      side === 0 ? { ...DEFAULT_COUPLE.partners[0], access: [flag] } : DEFAULT_COUPLE.partners[0],
+      side === 1 ? { ...DEFAULT_COUPLE.partners[1], access: [flag] } : DEFAULT_COUPLE.partners[1],
+    ],
+  });
+
+  it('uses only valid needs and forAccess values', () => {
+    for (const c of everything) {
+      for (const n of [...(c.needs?.a ?? []), ...(c.needs?.b ?? [])]) expect(NEEDS, c.id).toContain(n);
+      for (const f of [c.forAccess?.a, c.forAccess?.b]) if (f) expect(ACCESS_FLAGS, c.id).toContain(f);
+    }
+  });
+
+  it('adds at least 40 forAccess items covering every flag', () => {
+    const fa = everything.filter((c) => c.forAccess);
+    expect(fa.length).toBeGreaterThanOrEqual(40);
+    for (const f of ACCESS_FLAGS) expect(fa.some((c) => c.forAccess?.a === f || c.forAccess?.b === f), f).toBe(true);
+  });
+
+  it('shows forAccess items only to the partner with the flag, and has some when they do', () => {
+    for (const flag of ACCESS_FLAGS) {
+      for (const side of [0, 1] as const) {
+        for (const actor of [0, 1] as const) {
+          const plain = { ...DEFAULT_COUPLE, heat: 4 as Heat };
+          const withFlag = withAccess(side, flag);
+          for (const [name, deck] of [...Object.entries(reelDecks), ...Object.entries(dateDecks)]) {
+            for (const c of eligible(deck, plain, actor)) expect(c.forAccess, `${name} ${c.id}`).toBeUndefined();
+            for (const c of eligible(deck, withFlag, actor)) {
+              if (c.forAccess?.a) expect(c.forAccess.a).toBe(flag);
+              if (c.forAccess?.b) expect(c.forAccess.b).toBe(flag);
+            }
+          }
+        }
+        // Seat 0 is the actor for reels, escalations and date steps: both partners must be covered.
+        const c = withAccess(side, flag);
+        for (const [name, deck] of Object.entries(dateDecks)) {
+          if (name === 'dinner' && flag === 'noPenetration') continue; // nothing penetrative about dinner
+          expect(eligible(deck, c, 0).some((x) => x.forAccess), `${name} ${flag} side ${side}`).toBe(true);
+        }
+        for (const name of ['settings', 'moods', 'twists', 'escalations']) {
+          expect(eligible(reelDecks[name]!, c, 0).some((x) => x.forAccess), `${name} ${flag} side ${side}`).toBe(true);
+        }
+        expect(eligible(MOTIVES, c, side).some((x) => x.forAccess), `motives ${flag} seat ${side}`).toBe(true);
+      }
+    }
+  });
+
+  it('never draws an item that violates accessAllowed for the real actor, over full matches', () => {
+    for (const flag of ACCESS_FLAGS) {
+      for (const side of [0, 1] as const) {
+        for (let seed = 1; seed <= 25; seed++) {
+          const c = withAccess(side, flag, { heat: ((seed % 4) + 1) as Heat });
+          const ok = (card: Card | undefined, actor: 0 | 1) => {
+            if (!card) return;
+            expect(accessAllowed(card, c, actor), `${flag} ${side} ${card.id} seed ${seed}`).toBe(true);
+          };
+          let s = init(players, makeSettings({}, c), seed, T0);
+          if (s.phase === 'build') {
+            for (const k of REEL_KEYS) ok(REEL_BY_ID.get(s.reels![k]), 0);
+            s = must(s, 0, { t: 'lock' });
+            if (s.motives) {
+              ok(MOTIVE_BY_ID.get(s.motives[0]), 0);
+              ok(MOTIVE_BY_ID.get(s.motives[1]), 1);
+              s = must(must(s, 0, { t: 'ackMotive' }), 1, { t: 'ackMotive' });
+              for (let i = 0; i < 8; i++) {
+                const n = apply(s, 0, { t: 'nextPrompt' }, T0);
+                if (!n) break;
+                s = n;
+                ok(s.escalationPrompt ? ESCALATION_BY_ID.get(s.escalationPrompt) : undefined, 0);
+              }
+            }
+          }
+          const d = init(players, makeSettings({ mode: 'datenight' }, c), seed, T0);
+          if (d.plan) for (const k of DATE_SLOT_KEYS) ok(DATE_BY_ID.get(d.plan[k]), 0);
+        }
+      }
+    }
+  });
+
+  it('keeps healthy pool sizes with mobility on either partner', () => {
+    const report: string[] = [];
+    for (const side of [0, 1] as const) {
+      const c = withAccess(side, 'mobility');
+      for (const [name, deck, actor] of [
+        ['settings', SETTINGS, 0], ['characters', CHARACTERS, 0], ['moods', MOODS, 0], ['twists', TWISTS, 0],
+        ['motives0', MOTIVES, 0], ['motives1', MOTIVES, 1], ['escalations', ESCALATIONS, 0],
+        ['warmup', WARMUP_STEPS, 0], ['dinner', DINNER_STEPS, 0], ['activity', ACTIVITY_STEPS, 0],
+        ['gettingClose', GETTING_CLOSE_STEPS, 0], ['finale', FINALE_STEPS, 0],
+      ] as [string, readonly Card[], 0 | 1][]) {
+        for (const h of [1, 2, 3, 4] as Heat[]) {
+          const n = eligible(deck, c, actor, { heat: h, minHeat: h }).length;
+          report.push(`mobility@${side} ${name} h${h}: ${n}`);
+          if (['gettingClose', 'finale'].includes(name) || h === 1 || deck.some((x) => x.heat === h)) expect(n, `${name} h${h}`).toBeGreaterThanOrEqual(name === 'motives0' || name === 'motives1' ? 2 : 3);
+        }
+      }
+    }
+    console.log(report.join('\n'));
   });
 });
