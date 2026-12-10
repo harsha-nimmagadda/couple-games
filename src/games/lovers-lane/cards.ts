@@ -277,6 +277,23 @@ export const KISS_CARDS: LaneCard[] = [
   k('k4-56', 4, 'Send a voice note of you describing kissing {b} from mouth to navel to {b:genitals} while slowly touching yourself.', { needs: { a: ['feel-lower'] }, tags: ['oral'], dir: { oral: 'talk' }, where: 'apart' }),
   k('k4-57', 4, 'Rank for {b} three places below the waist you want kissed tonight by how badly you need it.', { tags: ['oral'], dir: { oral: 'talk' }, where: 'apart' }),
   k('k4-58', 4, 'Describe kissing {b} until {b:they} are shaking, and how you would hold {b:them} afterwards.', { tags: ['climax'], where: 'apart' }),
+  // Access cards
+  k('k1-59', 1, 'Bring your face to {b:their} seated height, take your time, and share a slow kiss at eye level with your hand on {b:their} cheek.', { forAccess: { b: 'mobility' }, where: 'together' }),
+  k('k1-60', 1, 'Lean in so {b} can kiss you at your seated height, then trade three slow kisses with your foreheads touching.', { forAccess: { a: 'mobility' }, where: 'together' }),
+  k('k1-61', 1, 'Kiss {b} using only lips, cheeks and nose: no hands needed, just soft pecks along the jaw and one long one at the end.', { forAccess: { b: 'hands' }, where: 'together' }),
+  k('k1-62', 1, 'Tell {b} the three places above the shoulders where you most love to be kissed, so {b:they} can try each one tonight.', { forAccess: { a: 'sensation' }, where: 'apart' }),
+  k('k2-59', 2, 'Pull up beside {b} so your knees touch, then trade slow kisses for 20 seconds with your arms around each other.', { forAccess: { b: 'mobility' }, secs: 20, where: 'together' }),
+  k('k2-60', 2, 'Take your time kissing {b} from your seat while {b} leans over you, one hand cradling your head, for 20 seconds.', { forAccess: { a: 'mobility' }, secs: 20, where: 'together' }),
+  k('k2-61', 2, 'Map {b:their} neck and ears together: kiss six different spots, ask {b} to score each from 1 to 5, then repeat the two highest.', { forAccess: { b: 'sensation' }, where: 'together' }),
+  k('k2-62', 2, 'Lie face to face in bed and share kisses in short bursts of five seconds, with a slow breath and a smile between each, for as many rounds as feel good.', { forAccess: { b: 'stamina' }, where: 'together' }),
+  k('k2-63', 2, 'Ask {b} to guide your hands wherever {b:they} want them while you kiss {b:their} mouth and jaw, and just follow along.', { forAccess: { a: 'hands' }, where: 'together' }),
+  k('k3-59', 3, 'Park the chair beside the bed, sit {b} on the edge or lie {b:them} back, and kiss {b:their} neck and {b:chest} for a slow 30 seconds.', { forAccess: { b: 'mobility' }, secs: 30, where: 'together' }),
+  k('k3-60', 3, 'Kiss, breathe on and nibble the line where {b:their} sensation changes, then ask {b} what {b:they} notice just above it.', { forAccess: { b: 'sensation' }, where: 'together' }),
+  k('k3-61', 3, 'Grind slowly thigh to thigh while you kiss deeply, no penetration needed, and let {b} set the rhythm for 30 seconds.', { forAccess: { a: 'noPenetration' }, secs: 30, where: 'together' }),
+  k('k3-62', 3, 'Say out loud exactly where you want {b:their} mouth on your neck and shoulders, and then enjoy being kissed on every spot you named.', { forAccess: { a: 'hands' }, where: 'apart' }),
+  k('k4-59', 4, 'Lie side by side and kiss slowly down {b:their} {b:chest} and stomach, then rest your cheek on {b:their} hip while your hand strokes {b:their} {b:genitals} for 30 seconds.', { forAccess: { b: 'mobility' }, needs: { b: ['feel-lower'] }, secs: 30, where: 'together' }),
+  k('k4-60', 4, 'Kiss {b:their} lips, ears and nipples for 45 seconds and narrate what you see {b:their} body doing: the breath, the flush, the shiver.', { forAccess: { b: 'sensation' }, secs: 45, tags: ['nudity'], where: 'together' }),
+  k('k4-61', 4, 'Press your bodies together side by side and kiss deeply while your thighs and hips grind slowly, finishing without any penetration.', { forAccess: { b: 'noPenetration' }, tags: ['nudity'], where: 'together' }),
 ];
 
 // ============================================================================
@@ -546,6 +563,22 @@ export const TEASE_CARDS: LaneCard[] = [
   te('te4-60', 4, 'Play with yourself lightly and describe every sensation to {b}, ending before you finish.', { tags: ['nudity'], where: 'apart' }),
   te('te4-61', 4, 'Ask {b} to pick a number, and then touch yourself that many seconds while {b} listens.', { needs: { a: ['feel-lower'] }, tags: ['nudity'], where: 'apart' }),
   te('te4-62', 4, 'Describe what {b} would feel if you whispered those words directly against {b:their} {b:genitals}.', { tags: ['oral', 'dirty-talk'], dir: { oral: 'talk', 'dirty-talk': 'ab' }, where: 'apart' }),
+  // Access cards
+  te('te1-63', 1, 'Rest your hand on {b:their} thigh or shoulder and trace slow circles for 30 seconds while {b} tells you how it feels.', { forAccess: { b: 'sensation' }, secs: 30, where: 'together' }),
+  te('te1-64', 1, 'Tuck yourself close beside {b} in bed or on the sofa and trace {b:their} palm and wrist while you both breathe slowly for 30 seconds.', { forAccess: { b: 'stamina' }, secs: 30, where: 'together' }),
+  te('te2-63', 2, 'Brush your cheek and hair slowly across {b:their} neck and arms, with no hands, for 20 seconds.', { forAccess: { b: 'hands' }, secs: 20, where: 'together' }),
+  te('te2-64', 2, 'Slide your chair or yourself close to {b} and trace {b:their} thigh and knee through the fabric at whatever pace feels teasing.', { forAccess: { b: 'mobility' }, where: 'together' }),
+  te('te2-65', 2, 'Take {b:their} hands and place them where you want them, one at a time, saying only "here" and "slower" for 30 seconds.', { forAccess: { a: 'hands' }, secs: 30, where: 'together' }),
+  te('te3-63', 3, 'Use warm breath, a light fingertip and then a firm palm on {b:their} shoulders and {b:chest}, and let {b} rank the three sensations.', { forAccess: { b: 'sensation' }, needs: { a: ['hands'] }, where: 'together' }),
+  te('te3-64', 3, 'Sit on the edge of the bed with {b} beside you and slowly slide a hand up {b:their} inner arm to the neck, then down the back.', { forAccess: { b: 'mobility' }, where: 'together' }),
+  te('te3-65', 3, 'Trade a 20-second whispered tease, then rest and breathe together for 20 seconds, then do another round of louder, naughtier whispering.', { forAccess: { a: 'stamina' }, where: 'together' }),
+  te('te3-66', 3, 'Tease {b:their} thighs and hips with a slow outside-only grind in bed, nothing inside, for 30 seconds.', { forAccess: { b: 'noPenetration' }, secs: 30, where: 'together' }),
+  te('te4-63', 4, 'Watch {b} touch the places that feel good for 30 seconds and tell {b:them} exactly what it does to you, with no touching from you.', { forAccess: { b: 'sensation' }, secs: 30, where: 'together' }),
+  te('te4-64', 4, 'Tell {b} in a low voice exactly where to move your hands over your body and when, then enjoy the instructions being followed for 45 seconds.', { forAccess: { a: 'hands' }, secs: 45, tags: ['dirty-talk'], dir: { 'dirty-talk': 'ab' }, where: 'together' }),
+  te('te4-65', 4, 'Press a vibrator along {b:their} inner thigh, hip and ribs for 30 seconds, going slowly and asking where {b} feels it most.', { forAccess: { b: 'sensation' }, tags: ['toys'], dir: { toys: 'ab' }, props: ['vibrator'], needs: { a: ['hands'], b: ['feel-lower'] }, secs: 30, where: 'together' }),
+  te('te4-66', 4, 'Take {b} to the edge of the bed, let {b} lean back on the pillows, and tease {b:their} {b:genitals} with slow touch until {b} asks for more.', { forAccess: { b: 'mobility' }, needs: { b: ['feel-lower'] }, where: 'together' }),
+  te('te4-67', 4, 'Rub your {a:genitals} against {b:their} thigh through your underwear for 30 seconds with no penetration, and let {b} watch.', { forAccess: { a: 'noPenetration' }, secs: 30, where: 'together' }),
+  te('te4-68', 4, 'Play with a hands-free toy or an app-controlled vibrator and let {b} hold the remote while you narrate for 30 seconds.', { forAccess: { a: 'hands' }, tags: ['toys'], dir: { toys: 'ba' }, props: ['vibrator'], needs: { a: ['feel-lower'] }, secs: 30, where: 'apart' }),
 ];
 
 // ============================================================================
@@ -761,6 +794,13 @@ export const TRUTH_CARDS: LaneCard[] = [
   tr('tr4-51', 4, 'Where are your hands right now, and where do you wish {b:their} hands were?', { where: 'apart' }),
   tr('tr4-52', 4, 'What dirty memory of {b} do you replay when you are alone?', { tags: ['nudity'], where: 'apart' }),
   tr('tr4-53', 4, 'What would you want {b} to say in your ear while you touch yourself for {b:them}?', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'talk' }, where: 'apart' }),
+  // Access cards
+  tr('tr1-48', 1, 'What would make a kiss at seated height feel like the best part of your day?', { forAccess: { b: 'mobility' }, where: 'together' }),
+  tr('tr2-48', 2, 'Which spots above the waist have you recently discovered feel amazing when {b} touches them?', { forAccess: { a: 'sensation' }, where: 'together' }),
+  tr('tr3-48', 3, 'What tells you that a touch is landing well for you, and how can {b} read it more easily?', { forAccess: { a: 'sensation' }, where: 'together' }),
+  tr('tr2-49', 2, 'How much help or guidance with your hands during touch feels sexy to you, and how much feels like too much?', { forAccess: { a: 'hands' }, where: 'together' }),
+  tr('tr3-49', 3, 'What kind of pacing and breaks make you feel sexy instead of tired during intimacy?', { forAccess: { a: 'stamina' }, where: 'together' }),
+  tr('tr4-54', 4, 'What is your favourite way of finishing a night together that has nothing to do with penetration?', { forAccess: { a: 'noPenetration' }, where: 'together' }),
 ];
 
 // ============================================================================
@@ -1030,6 +1070,23 @@ export const STRIP_CARDS: LaneCard[] = [
   st('st4-60', 4, 'Tell {b} to take off something too, then rate how fast {b} can get naked.', { tags: ['nudity'], where: 'apart' }),
   st('st4-61', 4, 'Describe the pose you would take, naked on the bed, if {b} walked in right now.', { tags: ['nudity'], where: 'apart' }),
   st('st4-62', 4, 'Describe to {b} exactly what you want {b:their} hands to do to your naked body, in order.', { tags: ['nudity'], where: 'apart' }),
+  // Access cards
+  st('st1-63', 1, 'Stay seated and take off one small item such as a sock, watch or scarf, and hand it to {b} with a slow smile.', { forAccess: { a: 'mobility' }, where: 'together' }),
+  st('st1-64', 1, 'Let {b} take off one small item of yours for you, such as shoes, socks or a scarf, while you keep eye contact.', { forAccess: { a: 'hands' }, where: 'together' }),
+  st('st2-63', 2, 'Sit on the edge of the bed and take off your top slowly with {b} sitting beside you, kissing each new bit of skin.', { forAccess: { a: 'mobility' }, where: 'together' }),
+  st('st2-64', 2, 'Lie back on the pillows and let {b} slide off your top while you lift your arms slowly.', { forAccess: { a: 'mobility' }, where: 'together' }),
+  st('st2-65', 2, 'Let {b} undo your buttons one by one while you tell {b:them} which one is next.', { forAccess: { a: 'hands' }, needs: { b: ['hands'] }, where: 'together' }),
+  st('st3-63', 3, 'Seated, remove your top while {b} slides your trousers or skirt down and off in one slow motion, and then enjoy the view together.', { forAccess: { a: 'mobility' }, needs: { b: ['hands'] }, where: 'together' }),
+  st('st3-64', 3, 'Let {b} undress you down to underwear and tell {b:them} exactly how fast and how gently to go.', { forAccess: { a: 'hands' }, needs: { b: ['hands'] }, where: 'together' }),
+  st('st3-65', 3, 'Lie on your side on the bed and have {b} peel your underwear and top away slowly, kissing each hip as it appears.', { forAccess: { a: 'stamina' }, needs: { b: ['hands'] }, where: 'together' }),
+  st('st3-66', 3, 'Undress {b} down to underwear while {b} stays seated or lying down, taking your time with every layer.', { forAccess: { b: 'mobility' }, needs: { a: ['hands'] }, where: 'together' }),
+  st('st3-67', 3, 'Take off one thing while {b} stays still and watches, then let {b} take off one thing of yours with {b:their} teeth or lips.', { forAccess: { b: 'hands' }, needs: { a: ['hands'] }, where: 'together' }),
+  st('st4-62', 4, 'Have {b} undress you completely while you sit or lie back, and ask for the layers to come off in the order you choose.', { forAccess: { a: 'mobility' }, tags: ['nudity'], needs: { b: ['hands'] }, where: 'together' }),
+  st('st4-63', 4, 'Lie back and let {b} peel away the last piece of your clothing while you guide {b:their} hands, then lie bare for 20 seconds while {b} looks.', { forAccess: { a: 'hands' }, tags: ['nudity'], needs: { b: ['hands'] }, secs: 20, where: 'together' }),
+  st('st4-64', 4, 'Undress {b} completely at a calm pace while {b} stays lying down, pausing to kiss each new patch of skin.', { forAccess: { b: 'mobility' }, tags: ['nudity'], needs: { a: ['hands'] }, where: 'together' }),
+  st('st4-65', 4, 'Strip as slowly as you can while lying on your side, with {b} narrating what {b:they} see and only touching where you say.', { forAccess: { a: 'stamina' }, tags: ['nudity'], needs: { a: ['hands'] }, where: 'together' }),
+  st('st2-66', 2, 'Seated on camera, take off one layer slowly and describe the feeling of the fabric moving over your shoulders.', { forAccess: { a: 'mobility' }, needs: { a: ['hands'] }, where: 'apart' }),
+  st('st3-68', 3, 'Lie back and tell {b} step by step what you would like {b:them} to slide off you first, down to your underwear.', { forAccess: { a: 'hands' }, where: 'apart' }),
 ];
 
 // ============================================================================
@@ -1299,6 +1356,19 @@ export const WILD_CARDS: LaneCard[] = [
   w('w4-60', 4, 'Wild Moment! Ask {b} to read you a filthy message from your own history, then top it.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'mutual' }, where: 'apart' }),
   w('w4-61', 4, 'Wild Moment! Take turns saying "I want you to..." and finishing with something explicit, five rounds.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'mutual' }, where: 'apart' }),
   w('w4-62', 4, 'Wild Moment! Describe in detail how you would bring {b} to a climax and how you would hold {b:them} after.', { tags: ['climax'], where: 'apart' }),
+  // Access cards
+  w('w1-63', 1, 'Wild Moment! Share a seated slow dance: {b} sits and you sway beside {b:them}, holding hands, or you both sway in your seats together.', { forAccess: { b: 'mobility' }, where: 'together' }),
+  w('w1-64', 1, 'Wild Moment! Lie together for 30 seconds and breathe in sync, with a hand on each other\'s chest.', { forAccess: { a: 'stamina' }, secs: 30, where: 'together' }),
+  w('w2-63', 2, 'Wild Moment! Offer {b} a 20-second face and scalp massage using your cheeks and hair, no hands needed.', { forAccess: { b: 'hands' }, secs: 20, where: 'together' }),
+  w('w2-64', 2, 'Wild Moment! Mark three spots on {b:their} body, one above and one below the waist, and name which one feels best with 30 seconds of light touch.', { forAccess: { b: 'sensation' }, secs: 30, where: 'together' }),
+  w('w2-65', 2, 'Wild Moment! Trade the chair and the bed: {b} gets a 20-second cuddle in your lap, or you get one in {b:theirs}, whichever is more comfortable.', { forAccess: { a: 'mobility' }, secs: 20, where: 'together' }),
+  w('w3-63', 3, 'Wild Moment! Pick a pillow-supported position for 40 seconds of unhurried make-out, then pause and check in before the next round.', { forAccess: { a: 'stamina' }, secs: 40, where: 'together' }),
+  w('w3-64', 3, 'Wild Moment! Narrate in voice what you see {b} do to your body in 30 seconds of touch, and say which spots you most want touched next.', { forAccess: { a: 'sensation' }, secs: 30, where: 'together' }),
+  w('w3-65', 3, 'Wild Moment! Let {b} guide your hands over {b:their} body for 30 seconds, and just follow along.', { forAccess: { a: 'hands' }, secs: 30, where: 'together' }),
+  w('w3-66', 3, 'Wild Moment! With the chair braked, {b} sits on your lap facing you for a slow 30-second make-out, if it is safe and wanted.', { forAccess: { a: 'mobility' }, needs: { b: ['straddle'] }, secs: 30, where: 'together' }),
+  w('w4-62', 4, 'Wild Moment! Try a position with outer-only friction: hips together, no penetration, for 45 seconds.', { forAccess: { a: 'noPenetration' }, secs: 45, where: 'together' }),
+  w('w4-63', 4, 'Wild Moment! Use a hands-free toy or pillow-pressed vibrator on {b} for 40 seconds while you whisper in {b:their} ear.', { forAccess: { b: 'hands' }, tags: ['toys'], dir: { toys: 'ab' }, props: ['vibrator'], needs: { b: ['feel-lower'] }, secs: 40, where: 'together' }),
+  w('w4-64', 4, 'Wild Moment! Lie side by side and use slow breath and eye contact for 45 seconds before any touch, then add one stroke at a time.', { forAccess: { b: 'sensation' }, secs: 45, where: 'together' }),
 ];
 
 // ============================================================================
@@ -1464,6 +1534,23 @@ export const FINALE_CARDS: LaneCard[] = [
   fn('fn4-34', 4, 'Show {b} on camera or describe slowly how you finish, and listen to {b} do the same.', { tags: ['climax', 'nudity'], where: 'apart' }),
   fn('fn4-35', 4, 'Stay on the line afterwards and tell each other exactly how it felt, then say goodnight.', { tags: ['climax'], where: 'apart' }),
   fn('fn4-36', 4, 'Winner commands {b} to touch {b:themself} slowly while you tell {b:them} what you would do, until {b:they} cannot hold on.', { tags: ['climax', 'dominance', 'dirty-talk'], dir: { dominance: 'ab', 'dirty-talk': 'ab' }, where: 'apart' }),
+  // Access cards
+  fn('fn1-37', 1, 'Spoon under the blankets or stay seated side by side with your arms around each other and share five slow breaths and a long kiss.', { forAccess: { b: 'mobility' }, where: 'together' }),
+  fn('fn1-38', 1, 'Lie in a comfortable pile of pillows, hold each other close, and share a three-minute unhurried kiss session with no pressure.', { forAccess: { a: 'stamina' }, where: 'together' }),
+  fn('fn2-37', 2, 'Swap a warm cheek-to-cheek cuddle and kiss at whatever height is most comfortable, for as long as you like.', { forAccess: { b: 'mobility' }, where: 'together' }),
+  fn('fn2-38', 2, 'Trade a slow neck-and-ear kissing session where {b} guides every touch with whispered words only, for two minutes.', { forAccess: { a: 'hands' }, secs: 120, where: 'together' }),
+  fn('fn2-39', 2, 'Lie face to face and take it in bursts of ten seconds, with a rest in between, until both of you are warm and smiling.', { forAccess: { b: 'stamina' }, where: 'together' }),
+  fn('fn3-37', 3, 'Winner finds three spots above the waist that feel amazing, and the other spends two minutes kissing exactly those and narrating the reaction.', { forAccess: { a: 'sensation' }, secs: 120, where: 'together' }),
+  fn('fn3-38', 3, 'Sit {b} on the edge of the bed or lay {b:them} back, and spend three minutes teasing {b:their} neck, {b:chest} and thighs with your mouth.', { forAccess: { b: 'mobility' }, secs: 180, where: 'together' }),
+  fn('fn3-39', 3, 'Skin to skin on your sides, pressed close, rock your hips together slowly and kiss until you cannot wait, with no penetration.', { forAccess: { b: 'noPenetration' }, tags: ['nudity'], where: 'together' }),
+  fn('fn4-37', 4, 'Winner lies back with pillows under the hips while the other brings them to a peak with touch above and below the waist, whichever feels best.', { forAccess: { a: 'sensation' }, needs: { b: ['hands'] }, tags: ['climax'], where: 'together' }),
+  fn('fn4-38', 4, 'Winner picks a pillow-supported position and a gentle pace, and the pair enjoy each other in short bursts with breaks to breathe and kiss.', { forAccess: { a: 'stamina' }, tags: ['climax'], where: 'together' }),
+  fn('fn4-39', 4, 'Finish each other with outercourse: grinding, thighs, mouths or hands, with no penetration, until both of you have had enough.', { forAccess: { a: 'noPenetration' }, tags: ['climax'], where: 'together' }),
+  fn('fn4-40', 4, 'Winner lies back and tells the other exactly how and where to touch using only voice, while the other uses hands-free touch such as lips, cheek and body, until the winner finishes.', { forAccess: { a: 'hands' }, tags: ['climax', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, where: 'together' }),
+  fn('fn4-41', 4, 'Winner narrates what sensations they can feel and where, while the other follows with mouth and breath until the winner finishes, wherever the pleasure lands.', { forAccess: { a: 'sensation' }, tags: ['climax', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, where: 'together' }),
+  fn('fn1-39', 1, 'Stay on the call in bed and tell {b} the three nicest things you noticed about {b:them} tonight, whispering to the screen.', { forAccess: { a: 'stamina' }, where: 'apart' }),
+  fn('fn3-40', 3, 'Describe your favourite non-genital spot on your body and let {b} talk you through touching it slowly while you listen.', { forAccess: { a: 'sensation' }, where: 'apart' }),
+  fn('fn4-42', 4, 'Voice-led finale: tell {b} exactly where and how you are touching yourself with your hands free or toys, in short slow bursts with pauses.', { forAccess: { a: 'hands' }, tags: ['climax', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, needs: { a: ['feel-lower'] }, where: 'apart' }),
 ];
 
 export const DECKS: Record<DeckKind, readonly LaneCard[]> = {
