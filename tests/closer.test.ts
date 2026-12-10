@@ -40,7 +40,8 @@ import {
   saveCardLocally,
   SAVED_STORAGE_KEY,
 } from '../src/games/closer/saved';
-import { eligible } from '../src/couple/content';
+import { dirAllowed, eligible } from '../src/couple/content';
+import { DIR_TAGS, isDirTag, parseCouple, type DirTag } from '../src/couple/setup';
 import { MatchRunner } from '../src/shell/runner';
 
 const T0 = 1_000_000;
@@ -417,5 +418,58 @@ describe('closer views, parsing, and runner', () => {
     expect(game.maxPlayers).toBe(2);
     expect(game.passAndPlay).toBe(true);
     expect(game.hiddenInfo).toBe(false);
+  });
+});
+
+describe('closer give/receive dir', () => {
+  it('every directional tag has an explicit valid dir', () => {
+    for (const c of CARDS) {
+      for (const t of c.tags ?? []) {
+        if (!isDirTag(t)) continue;
+        expect(['ab', 'ba', 'mutual', 'talk'], `${c.id} ${t}`).toContain(c.dir?.[t]);
+      }
+    }
+  });
+
+  it('drawn cards respect prefs for the real actor', () => {
+    const mk = (p0: object, p1: object) =>
+      parseCouple({
+        ...DEFAULT_COUPLE,
+        heat: 4,
+        partners: [
+          { name: 'A', body: 'penis', pronoun: 'he', prefs: p0 },
+          { name: 'B', body: 'vulva', pronoun: 'she', prefs: p1 },
+        ],
+      });
+    for (const t of DIR_TAGS as readonly DirTag[]) {
+      const cases = [
+        [{ [t]: 'give' }, { [t]: 'receive' }],
+        [{ [t]: 'receive' }, { [t]: 'give' }],
+        [{ [t]: 'none' }, {}],
+        [{}, { [t]: 'none' }],
+      ];
+      for (const [p0, p1] of cases) {
+        const couple = mk(p0!, p1!);
+        for (const actor of [0, 1] as const) {
+          const a = couple.partners[actor];
+          const b = couple.partners[actor === 0 ? 1 : 0];
+          for (const c of eligible(CARDS, couple, actor)) {
+            if (!c.tags?.includes(t)) continue;
+            expect(dirAllowed(t, c.dir?.[t] ?? 'ab', a, b), `${c.id} ${t}`).toBe(true);
+          }
+        }
+        for (let seed = 1; seed <= 20; seed++) {
+          const built = buildCloserDeck(makeRng(seed), makeSettings({ length: 36 }, couple));
+          for (const c of built) {
+            if (!c.tags?.includes(t)) continue;
+            for (const actor of [0, 1] as const) {
+              const a = couple.partners[actor];
+              const b = couple.partners[actor === 0 ? 1 : 0];
+              expect(dirAllowed(t, c.dir?.[t] ?? 'ab', a, b), `${c.id} ${t}`).toBe(true);
+            }
+          }
+        }
+      }
+    }
   });
 });
