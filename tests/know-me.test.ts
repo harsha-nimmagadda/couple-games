@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_COUPLE,
+  dirAllowed,
+  DIR_TAGS,
   eligible,
+  parseCouple,
   LIMITS,
   PROPS,
   TOKENS,
@@ -546,5 +549,106 @@ describe('know-me filters, validation, and runner', () => {
     expect(scheduledHeat(16, 16, 4, true)).toBe(4);
     expect(scheduledHeat(1, 16, 4, false)).toBe(4);
     expect(game.settings.parse({ rounds: 99, ramp: 'nope', forfeits: 'bad', couple: null })).toEqual(game.settings.defaults);
+  });
+});
+
+describe('know-me give/receive directions', () => {
+  const DIRS = ['ab', 'ba', 'mutual', 'talk'];
+  const items = [
+    ...QUESTIONS.map((c) => ({ pool: 'q', c })),
+    ...FORFEITS.map((c) => ({ pool: 'f', c })),
+  ];
+
+  it('every directional tag has an explicit valid dir', () => {
+    for (const { c } of items) {
+      for (const t of c.tags ?? []) {
+        if (!(DIR_TAGS as readonly string[]).includes(t)) continue;
+        expect(DIRS, `${c.id} ${t}`).toContain((c.dir as Record<string, string> | undefined)?.[t]);
+      }
+    }
+  });
+
+  it('questions are talk-only', () => {
+    for (const q of QUESTIONS) for (const d of Object.values(q.dir ?? {})) expect(d).toBe('talk');
+  });
+
+  it('eligible items pass dirAllowed for the real actor under varied prefs', () => {
+    const pools = [
+      { name: 'questions', cards: QUESTIONS },
+      { name: 'forfeits', cards: FORFEITS },
+    ];
+    for (const tag of DIR_TAGS) {
+      for (const actor of [0, 1] as const) {
+        const other = (1 - actor) as 0 | 1;
+        const variants: Array<[string, string]> = [
+          ['give', 'receive'],
+          ['receive', 'give'],
+          ['none', 'both'],
+          ['both', 'none'],
+          ['both', 'both'],
+        ];
+        for (const [pa, pb] of variants) {
+          const prefs: Record<number, Record<string, string>> = { [actor]: { [tag]: pa! }, [other]: { [tag]: pb! } };
+          const couple = parseCouple({
+            ...DEFAULT_COUPLE,
+            heat: 4,
+            partners: [
+              { ...DEFAULT_COUPLE.partners[0], prefs: prefs[0] },
+              { ...DEFAULT_COUPLE.partners[1], prefs: prefs[1] },
+            ],
+          });
+          for (const { name, cards } of pools) {
+            for (const h of [1, 2, 3, 4] as Heat[]) {
+              for (const c of eligible(cards, couple, actor, { heat: h, minHeat: h })) {
+                for (const t of c.tags ?? []) {
+                  if (!(DIR_TAGS as readonly string[]).includes(t)) continue;
+                  const d = (c.dir as Record<string, 'ab' | 'ba' | 'mutual' | 'talk'>)[t]!;
+                  expect(
+                    dirAllowed(t as (typeof DIR_TAGS)[number], d, couple.partners[actor], couple.partners[other]),
+                    `${name} ${c.id} ${t}/${d} actor ${actor} ${pa}/${pb}`,
+                  ).toBe(true);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('drawn forfeits and questions respect prefs for the real actor', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      for (const actor of [0, 1] as const) {
+        const prefs = Object.fromEntries(DIR_TAGS.map((t) => [t, 'give']));
+        const rprefs = Object.fromEntries(DIR_TAGS.map((t) => [t, 'receive']));
+        const couple = parseCouple({
+          ...DEFAULT_COUPLE,
+          heat: 4,
+          partners: [
+            { ...DEFAULT_COUPLE.partners[0], prefs: actor === 0 ? prefs : rprefs },
+            { ...DEFAULT_COUPLE.partners[1], prefs: actor === 0 ? rprefs : prefs },
+          ],
+        });
+        let s = init(players, makeSettings({ rounds: 10, forfeits: 'every3' }, couple), seed, T0);
+        let guard = 0;
+        while (s.phase !== 'over' && guard++ < 40) {
+          const id = s.phase === 'answer' ? s.question!.id : s.phase === 'forfeit' ? s.forfeit!.id : null;
+          const seat = s.phase === 'answer' ? s.subject : s.phase === 'forfeit' ? s.forfeit!.target : 0;
+          if (id) {
+            const c = QUESTION_BY_ID.get(id) ?? FORFEIT_BY_ID.get(id)!;
+            for (const t of c.tags ?? []) {
+              if (!(DIR_TAGS as readonly string[]).includes(t)) continue;
+              const d = (c.dir as Record<string, 'ab' | 'ba' | 'mutual' | 'talk'>)[t]!;
+              expect(dirAllowed(t as (typeof DIR_TAGS)[number], d, couple.partners[seat], couple.partners[1 - seat])).toBe(true);
+            }
+          }
+          if (s.phase === 'forfeit') s = must(s, seat, { t: 'done' });
+          else {
+            s = playRoundOutcome(s, guard % 2 === 0);
+            s = must(s, 0, { t: 'next' });
+          }
+        }
+      }
+    }
   });
 });
