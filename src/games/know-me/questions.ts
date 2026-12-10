@@ -1271,7 +1271,7 @@ export const QUESTIONS_ACCESS: KnowQuestion[] = [
   ], { forAccess: { a: 'hands' }, tags: ['nudity', 'climax'] }),
   tot('q4-tot-30', 4, 'Short rounds with breaks, or one slow build to finish?', ['Short rounds, breaks', 'One slow build'], { forAccess: { a: 'stamina' }, tags: ['nudity'] }),
   txt('q4-tx-30', 4, 'What would you want {b} to do to you in an all-outercourse night?', { forAccess: { a: 'noPenetration' }, tags: ['nudity'] }),
-  scale('q4-sc-30', 4, 'How much do you love watching {b} get {b:themselves} off without needing to be touched?', 'Fine', 'My favourite', { forAccess: { b: 'sensation' }, tags: ['nudity'] }),
+  scale('q4-sc-30', 4, 'How much do you love watching {b} get off without needing to be touched?', 'Fine', 'My favourite', { forAccess: { b: 'sensation' }, tags: ['nudity'] }),
   tot('q4-tot-31', 4, 'Would you rather {b} take the lead on top with the chair braked, or you take control from the bed edge?', ['{b} on top, chair braked', 'Me from the bed edge'], { forAccess: { b: 'mobility' }, tags: ['nudity'] }),
 ];
 
