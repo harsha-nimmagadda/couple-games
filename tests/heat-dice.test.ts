@@ -11,7 +11,8 @@ import {
   type Pronoun,
   type PropTag,
 } from '../src/couple';
-import { eligible, fill } from '../src/couple/content';
+import { dirAllowed, eligible, fill, type Card } from '../src/couple/content';
+import { DIR_TAGS, isDirTag, parseCouple, type DirTag, type Pref } from '../src/couple/setup';
 import { makeRng } from '../src/games/rng';
 import type { PlayerInfo } from '../src/games/types';
 import { jsonSize } from '../src/games/util';
@@ -21,6 +22,7 @@ import {
   ACTION_FACES,
   formatDiceSentence,
   isValidCombo,
+  rollDice,
   TIME_BY_ID,
   TIME_FACES,
   WHERE_BY_ID,
@@ -40,7 +42,7 @@ import {
   type HeatDiceSettings,
   type HeatDiceState,
 } from '../src/games/heat-dice/engine';
-import { WHEEL_BY_ID, WHEEL_CARDS, WHEEL_SIZE } from '../src/games/heat-dice/wheel';
+import { buildWheelWedges, WHEEL_BY_ID, WHEEL_CARDS, WHEEL_SIZE } from '../src/games/heat-dice/wheel';
 import { MatchRunner } from '../src/shell/runner';
 
 const T0 = 1_000_000;
@@ -495,5 +497,81 @@ describe('heat-dice views, parsing, and runner', () => {
     expect(game.passAndPlay).toBe(true);
     expect(game.hiddenInfo).toBe(false);
     expect(game.settings.parse({ rounds: 99, ramp: 'nope', mode: 'bogus', couple: null })).toEqual(game.settings.defaults);
+  });
+});
+
+describe('heat dice give/receive direction', () => {
+  const ALL_CARDS: Card[] = [...ACTION_FACES, ...WHERE_FACES, ...WHEEL_CARDS];
+  const VALID = ['ab', 'ba', 'mutual', 'talk'];
+
+  it('every directional tag has an explicit valid dir', () => {
+    for (const c of ALL_CARDS) {
+      for (const t of c.tags ?? []) {
+        if (!isDirTag(t)) continue;
+        expect(VALID, `${c.id} ${t}`).toContain(c.dir?.[t]);
+      }
+      for (const k of Object.keys(c.dir ?? {})) expect(c.tags, `${c.id} dir ${k} without tag`).toContain(k);
+    }
+  });
+
+  const coupleWith = (prefs: [Partial<Record<DirTag, Pref>>, Partial<Record<DirTag, Pref>>], apart: boolean, heat: Heat = 4): CoupleSetup =>
+    parseCouple({
+      ...DEFAULT_COUPLE,
+      heat,
+      apart,
+      partners: [
+        { ...DEFAULT_COUPLE.partners[0], prefs: prefs[0] },
+        { ...DEFAULT_COUPLE.partners[1], prefs: prefs[1] },
+      ],
+    });
+
+  const passes = (c: Card, couple: CoupleSetup, actor: 0 | 1): boolean => {
+    const a = couple.partners[actor];
+    const b = couple.partners[actor === 0 ? 1 : 0];
+    return (c.tags ?? []).every((t) => !isDirTag(t) || dirAllowed(t, c.dir?.[t] ?? 'ab', a, b));
+  };
+
+  it('dice and wheel draws respect give/receive for the real actor', () => {
+    const prefSets = (t: DirTag, actor: 0 | 1): [Partial<Record<DirTag, Pref>>, Partial<Record<DirTag, Pref>>][] => {
+      const o = actor === 0 ? 1 : 0;
+      const mk = (pa: Pref, pb: Pref) => {
+        const out: [Partial<Record<DirTag, Pref>>, Partial<Record<DirTag, Pref>>] = [{}, {}];
+        out[actor] = { [t]: pa };
+        out[o] = { [t]: pb };
+        return out;
+      };
+      return [mk('give', 'receive'), mk('receive', 'give'), mk('none', 'both'), mk('both', 'none')];
+    };
+    for (const t of DIR_TAGS) {
+      for (const actor of [0, 1] as const) {
+        for (const prefs of prefSets(t, actor)) {
+          for (const apart of [false, true]) {
+            const couple = coupleWith(prefs, apart);
+            for (const c of eligible(ACTION_FACES, couple, actor)) expect(passes(c, couple, actor), `${c.id} ${t}`).toBe(true);
+            for (const c of eligible(WHERE_FACES, couple, actor)) expect(passes(c, couple, actor), `${c.id} ${t}`).toBe(true);
+            for (let seed = 1; seed <= 25; seed++) {
+              const rng = makeRng(seed * 31 + actor);
+              const r = rollDice(rng, couple, actor, (1 + (seed % 4)) as Heat);
+              if (r) {
+                expect(passes(r.action, couple, actor), `${r.action.id} ${t}`).toBe(true);
+                expect(passes(r.where, couple, actor), `${r.where.id} ${t}`).toBe(true);
+                expect(isValidCombo(r.action, r.where, r.time, couple, actor)).toBe(true);
+              }
+              const w = buildWheelWedges(makeRng(seed * 17 + actor), couple, actor, (1 + (seed % 4)) as Heat, []);
+              for (const c of w) expect(passes(c, couple, actor), `${c.id} ${t}`).toBe(true);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('combined combos respect oral give for mouth actions below the waist', () => {
+    const couple = coupleWith([{ oral: 'receive' }, { oral: 'receive' }], false);
+    for (const act of ACTION_FACES) {
+      for (const wh of WHERE_FACES) {
+        if (act.mouth && wh.belowWaist) expect(isValidCombo(act, wh, TIME_FACES[0]!, couple, 0)).toBe(false);
+      }
+    }
   });
 });
