@@ -66,7 +66,10 @@ export function scheduledHeat(round: number, rounds: RoundsOpt, maxHeat: Heat, r
 
 // ---- state & actions --------------------------------------------------------------------------
 
-export type Phase = 'ready' | 'active' | 'resolved' | 'reward' | 'over';
+/** 'choosing' = the resister is spending a Partner's choice token to pick the teaser's round card from 3 options. */
+export type Phase = 'ready' | 'choosing' | 'active' | 'resolved' | 'reward' | 'over';
+/** How many cards a Partner's choice token offers. */
+export const CHOICE_OPTIONS = 3;
 export type RoundOutcome = 'held' | 'broke';
 export type EndReason = 'rounds' | 'ended' | 'empty' | 'left';
 
@@ -76,6 +79,8 @@ export interface ActiveCard {
   heat: Heat;
   secs: number;
   stepsCount: number;
+  /** Set when the resister picked this card with a Partner's choice token. */
+  chosenBy?: 0 | 1;
 }
 
 export interface RewardCard {
@@ -102,6 +107,12 @@ export interface SlowBurnState {
   lastRoundType: RoundType | null;
   scores: [number, number];
   skipped: [number, number];
+  /** Unspent Partner's choice tokens per seat. */
+  forfeits: [number, number];
+  /** Partner's choice in progress: who is choosing and the card ids on offer. */
+  chooser: 0 | 1 | null;
+  options: string[];
+  mode: PlayMode;
   rewardCard: RewardCard | null;
   rewardActor: 0 | 1;
   gone: [boolean, boolean];
@@ -115,7 +126,11 @@ export type SlowBurnAction =
   | { t: 'skip' }
   | { t: 'done' }
   | { t: 'heat'; delta: 1 | -1 }
-  | { t: 'end' };
+  | { t: 'end' }
+  /** Spend a Partner's choice token on the other partner's card (ready phase, before the timer starts). */
+  | { t: 'spend' }
+  /** The token spender picks one of the offered cards for the teaser. */
+  | { t: 'pickFor'; id: string };
 
 export function parseAction(x: unknown): SlowBurnAction | null {
   if (!isObj(x) || typeof x.t !== 'string') return null;
@@ -126,7 +141,10 @@ export function parseAction(x: unknown): SlowBurnAction | null {
     case 'skip':
     case 'done':
     case 'end':
+    case 'spend':
       return { t: x.t };
+    case 'pickFor':
+      return typeof x.id === 'string' && CARD_BY_ID.has(x.id) ? { t: 'pickFor', id: x.id } : null;
     case 'heat':
       return x.delta === 1 || x.delta === -1 ? { t: 'heat', delta: x.delta } : null;
     default:
@@ -149,13 +167,19 @@ export interface SlowBurnPub {
   roundOutcome: RoundOutcome | null;
   scores: [number, number];
   skipped: [number, number];
+  forfeits: [number, number];
+  /** Who is choosing with a token (phase 'choosing'). */
+  chooser: 0 | 1 | null;
+  /** Card ids on offer: shared screen only (one phone); online they go via privateView. */
+  options: string[] | null;
   rewardCard: RewardCard | null;
   rewardActor: 0 | 1;
   gone: [boolean, boolean];
   endReason: EndReason | null;
 }
 
-export type SlowBurnPriv = null;
+/** Online: the token spender's private list of cards on offer. */
+export type SlowBurnPriv = { options: string[] } | null;
 export type SlowBurnView = PartyView<SlowBurnPub, SlowBurnPriv>;
 
 export function publicView(s: SlowBurnState): SlowBurnPub {
@@ -172,6 +196,9 @@ export function publicView(s: SlowBurnState): SlowBurnPub {
     roundOutcome: s.roundOutcome,
     scores: [s.scores[0], s.scores[1]],
     skipped: [s.skipped[0], s.skipped[1]],
+    forfeits: [s.forfeits[0], s.forfeits[1]],
+    chooser: s.phase === 'choosing' ? s.chooser : null,
+    options: s.phase === 'choosing' && s.mode === 'pass' ? [...s.options] : null,
     rewardCard: s.rewardCard,
     rewardActor: s.rewardActor,
     gone: [s.gone[0], s.gone[1]],
@@ -179,17 +206,27 @@ export function publicView(s: SlowBurnState): SlowBurnPub {
   };
 }
 
-export function privateView(): SlowBurnPriv {
+export function privateView(s: SlowBurnState, seat: Seat): SlowBurnPriv {
+  if (s.phase === 'choosing' && s.mode !== 'pass' && seat === s.chooser) return { options: [...s.options] };
   return null;
 }
 
-const PHASES: readonly Phase[] = ['ready', 'active', 'resolved', 'reward', 'over'];
+const PHASES: readonly Phase[] = ['ready', 'choosing', 'active', 'resolved', 'reward', 'over'];
 const ROUND_OUTCOMES: readonly RoundOutcome[] = ['held', 'broke'];
 const END_REASONS: readonly EndReason[] = ['rounds', 'ended', 'empty', 'left'];
 
 export function parseView(x: unknown): SlowBurnView | null {
   if (!isObj(x) || !isObj(x.pub)) return null;
-  if (x.priv !== null && x.priv !== undefined) return null;
+  const validIds = (v: unknown): v is string[] =>
+    Array.isArray(v) &&
+    v.length >= 1 &&
+    v.length <= CHOICE_OPTIONS &&
+    v.every((id) => typeof id === 'string' && CARD_BY_ID.get(id) !== undefined && CARD_BY_ID.get(id)!.deck !== 'reward');
+  let priv: SlowBurnPriv = null;
+  if (x.priv !== null && x.priv !== undefined) {
+    if (!isObj(x.priv) || !validIds(x.priv.options)) return null;
+    priv = { options: [...x.priv.options] };
+  }
   const p = x.pub;
   if (!isInt(p.round, 1, 16)) return null;
   if (p.rounds !== 6 && p.rounds !== 10 && p.rounds !== 16) return null;
@@ -208,6 +245,7 @@ export function parseView(x: unknown): SlowBurnView | null {
     if (!isInt(c.secs, 1, 3600)) return null;
     const expectedSteps = raw.steps?.length ?? 0;
     if (!isInt(c.stepsCount, 0, 100) || c.stepsCount !== expectedSteps) return null;
+    if (!(c.chosenBy === undefined || c.chosenBy === 0 || c.chosenBy === 1)) return null;
     card = {
       id: c.id,
       deck: c.deck as RoundType,
@@ -215,6 +253,7 @@ export function parseView(x: unknown): SlowBurnView | null {
       secs: c.secs,
       stepsCount: c.stepsCount,
     };
+    if (c.chosenBy !== undefined) card.chosenBy = c.chosenBy as 0 | 1;
   }
 
   const maxStep = card && card.stepsCount > 0 ? card.stepsCount - 1 : 0;
@@ -230,6 +269,21 @@ export function parseView(x: unknown): SlowBurnView | null {
   if (!(p.roundOutcome === null || ROUND_OUTCOMES.includes(p.roundOutcome as RoundOutcome))) return null;
   if (!isIntArray(p.scores, 2, 0, 100_000)) return null;
   if (!isIntArray(p.skipped, 2, 0, 100_000)) return null;
+  if (!isIntArray(p.forfeits, 2, 0, 100_000)) return null;
+  const chooser = p.chooser === undefined ? null : p.chooser;
+  if (!(chooser === null || chooser === 0 || chooser === 1)) return null;
+  if ((p.phase === 'choosing') !== (chooser !== null)) return null;
+  if (p.phase === 'choosing' && !card) return null;
+  const options = p.options === undefined ? null : p.options;
+  if (!(options === null || validIds(options))) return null;
+  if (options !== null) {
+    if (p.phase !== 'choosing') return null;
+    if (card && options.some((id) => CARD_BY_ID.get(id)!.deck !== card.deck)) return null;
+  }
+  if (priv) {
+    if (p.phase !== 'choosing') return null;
+    if (card && priv.options.some((id) => CARD_BY_ID.get(id)!.deck !== card.deck)) return null;
+  }
 
   let rewardCard: RewardCard | null = null;
   if (p.rewardCard !== null) {
@@ -259,12 +313,15 @@ export function parseView(x: unknown): SlowBurnView | null {
       roundOutcome: p.roundOutcome as RoundOutcome | null,
       scores: [p.scores[0]!, p.scores[1]!],
       skipped: [p.skipped[0]!, p.skipped[1]!],
+      forfeits: [p.forfeits[0]!, p.forfeits[1]!],
+      chooser: chooser as 0 | 1 | null,
+      options: options ? [...(options as string[])] : null,
       rewardCard,
       rewardActor: p.rewardActor,
       gone: [p.gone[0]!, p.gone[1]!],
       endReason: p.endReason as EndReason | null,
     },
-    priv: null,
+    priv,
   };
 }
 
@@ -326,6 +383,20 @@ function drawRoundCard(
     if (drawn) return drawn;
   }
   return undefined;
+}
+
+/** Up to CHOICE_OPTIONS distinct cards of the current round type for the teaser, nearest the current heat first. */
+function drawOptions(s: SlowBurnState, rng: ReturnType<typeof makeRng>): string[] {
+  if (!s.card) return [];
+  const avoid = [...s.usedIds];
+  const out: string[] = [];
+  for (let i = 0; i < CHOICE_OPTIONS; i++) {
+    const d = drawFromDeck(DECKS[s.card.deck], s.settings.couple, s.actor, s.heat, avoid, rng);
+    if (!d) break;
+    out.push(d.id);
+    avoid.push(d.id);
+  }
+  return out;
 }
 
 function emptyTypeCounts(): Record<RoundType, number> {
@@ -448,7 +519,7 @@ export function init(
   rawSettings: SlowBurnSettings,
   seed: number,
   _now: number,
-  _mode: PlayMode = 'online',
+  mode: PlayMode = 'online',
 ): SlowBurnState {
   const settings = parseSettings(rawSettings);
   const heat = scheduledHeat(1, settings.rounds, settings.couple.heat, settings.ramp);
@@ -476,6 +547,10 @@ export function init(
       lastRoundType: null,
       scores: [0, 0],
       skipped: [0, 0],
+      forfeits: [0, 0],
+      chooser: null,
+      options: [],
+      mode,
       rewardCard: null,
       rewardActor: 0,
       gone: [false, false],
@@ -504,6 +579,10 @@ export function init(
     lastRoundType: rt,
     scores: [0, 0],
     skipped: [0, 0],
+    forfeits: [0, 0],
+    chooser: null,
+    options: [],
+    mode,
     rewardCard: null,
     rewardActor: 0,
     gone: [false, false],
@@ -551,7 +630,10 @@ export function apply(s: SlowBurnState, seat: Seat, a: SlowBurnAction, now: numb
       if (s.phase !== 'ready' && s.phase !== 'active') return null;
       const skipped: [number, number] = [s.skipped[0], s.skipped[1]];
       skipped[seat]++;
-      return advanceRound({ ...s, roundStartedAt: null, skipped });
+      // Skipping earns the other partner a Partner's choice token (also the refund for a chosen card).
+      const forfeits: [number, number] = [s.forfeits[0], s.forfeits[1]];
+      forfeits[seat === 0 ? 1 : 0]++;
+      return advanceRound({ ...s, roundStartedAt: null, skipped, forfeits });
     }
 
     case 'done': {
@@ -568,10 +650,39 @@ export function apply(s: SlowBurnState, seat: Seat, a: SlowBurnAction, now: numb
       const nextHeat = clampHeat(s.heat + a.delta, maxHeat);
       if (nextHeat === s.heat) return null;
       const base = scheduledHeat(s.round, s.settings.rounds, maxHeat, s.settings.ramp);
+      const t: SlowBurnState = { ...s, heat: nextHeat, heatOffset: nextHeat - base };
+      if (s.phase !== 'choosing') return t;
+      // Choosing with a token: deal fresh options at the new heat.
+      const rng = makeRng(t.rng);
+      const options = drawOptions(t, rng);
+      return options.length ? { ...t, rng: rng.state(), options } : t;
+    }
+
+    case 'spend': {
+      // Only the resister, while the teaser's card is showing and before the timer starts, with a token.
+      const resister: 0 | 1 = s.actor === 0 ? 1 : 0;
+      if (s.phase !== 'ready' || !s.card || seat !== resister || s.forfeits[seat] < 1) return null;
+      const rng = makeRng(s.rng);
+      const options = drawOptions(s, rng);
+      if (!options.length) return null;
+      const forfeits: [number, number] = [s.forfeits[0], s.forfeits[1]];
+      forfeits[seat]--;
+      return { ...s, rng: rng.state(), phase: 'choosing', chooser: seat, options, forfeits };
+    }
+
+    case 'pickFor': {
+      if (s.phase !== 'choosing' || seat !== s.chooser || !s.options.includes(a.id)) return null;
+      const raw = CARD_BY_ID.get(a.id);
+      if (!raw || raw.deck === 'reward') return null;
       return {
         ...s,
-        heat: nextHeat,
-        heatOffset: nextHeat - base,
+        phase: 'ready',
+        card: { ...toActiveCard(raw, s.settings.couple), chosenBy: seat },
+        stepIndex: 0,
+        durationMs: cardSecs(raw.secs, s.settings.couple) * 1000,
+        usedIds: [...s.usedIds, raw.id],
+        chooser: null,
+        options: [],
       };
     }
 
@@ -639,9 +750,10 @@ export function summary(p: SlowBurnPub): ViewSummary {
     } else {
       winners = [0, 1];
     }
+    const favours = p.forfeits[0] + p.forfeits[1] > 0 ? ' · leftover tokens become favours to claim tonight' : '';
     const text = p.rewardCard
-      ? `Willpower: ${p.scores[0]} – ${p.scores[1]} · Winner's request unlocked!`
-      : `Willpower: ${p.scores[0]} – ${p.scores[1]}`;
+      ? `Willpower: ${p.scores[0]} – ${p.scores[1]} · Winner's request unlocked!${favours}`
+      : `Willpower: ${p.scores[0]} – ${p.scores[1]}${favours}`;
     return {
       toAct: [],
       passTo: null,
@@ -657,7 +769,16 @@ export function summary(p: SlowBurnPub): ViewSummary {
   const status = typeLabel ? `${roundText} · ${typeLabel} · ${heatLabel}` : `${roundText} · ${heatLabel}`;
 
   const resister: 0 | 1 = p.actor === 0 ? 1 : 0;
-  const toAct = p.phase === 'active' ? (live.includes(resister) ? [resister] : []) : live;
+  const toAct =
+    p.phase === 'active'
+      ? live.includes(resister)
+        ? [resister]
+        : []
+      : p.phase === 'choosing' && p.chooser !== null
+        ? live.includes(p.chooser)
+          ? [p.chooser]
+          : []
+        : live;
 
   return {
     toAct,
