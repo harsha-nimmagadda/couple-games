@@ -41,6 +41,7 @@ import {
 import {
   apply,
   buildBoard,
+  CHOICE_OPTIONS,
   init,
   leave,
   parseAction,
@@ -782,6 +783,206 @@ describe('lovers-lane numb-below-the-waist coverage', () => {
         for (const zone of numb) expect(z.has(zone), `${c.id} touches ${zone}`).toBe(false);
         for (const zone of z) expect(feelOf(couple.partners[1]!, zone), c.id).not.toBe('none');
       }
+    }
+  });
+});
+
+describe("Partner's choice tokens (forfeits)", () => {
+  /** Drive the match with harmless moves until `stop` holds (or the game ends). */
+  function drive(s: LoversLaneState, stop: (s: LoversLaneState) => boolean): LoversLaneState {
+    for (let i = 0; i < 400 && !stop(s) && s.phase !== 'finale' && s.phase !== 'over'; i++) {
+      const partner = s.actor === 0 ? 1 : 0;
+      if (s.phase === 'roll') s = must(s, s.actor, { t: 'roll' });
+      else if (s.phase === 'choice') s = must(s, partner, { t: 'chooseKind', kind: 'kiss' });
+      else s = must(s, s.actor, { t: 'done' });
+    }
+    return s;
+  }
+  const onCard = (s: LoversLaneState) => s.phase === 'card' && s.card !== null && s.origin !== 'rest';
+
+  /** Seat 0 skips a card so seat 1 holds a token; returns with seat 0 showing a fresh card square card. */
+  function withToken(mode: 'online' | 'pass' = 'online', couple?: Partial<CoupleSetup>, seed = 7): LoversLaneState {
+    let s = init(players, makeSettings({}, couple ?? {}), seed, T0, mode);
+    s = drive(s, (x) => onCard(x) && x.actor === 0);
+    s = must(s, 0, { t: 'skip' });
+    expect(s.forfeits).toEqual([0, 1]);
+    s = drive(s, (x) => onCard(x) && x.actor === 0);
+    expect(s.forfeits).toEqual([0, 1]);
+    expect(onCard(s) && s.actor === 0).toBe(true);
+    return s;
+  }
+
+  it('skipping earns the partner a token', () => {
+    let s = init(players, makeSettings(), 5, T0);
+    s = drive(s, onCard);
+    const actor = s.actor;
+    s = must(s, actor, { t: 'skip' });
+    expect(s.forfeits[actor === 0 ? 1 : 0]).toBe(1);
+    expect(s.forfeits[actor]).toBe(0);
+    expect(publicView(s).forfeits).toEqual(s.forfeits);
+  });
+
+  it('the partner spends a token on a showing card and picks one of 3 same-deck alternatives', () => {
+    let s = withToken();
+    const cur = s.card!;
+    expect(apply(s, 0, { t: 'spend' }, T0)).toBeNull(); // not on your own turn
+    s = must(s, 1, { t: 'spend' });
+    expect(s.phase).toBe('choosing');
+    expect(s.forfeits).toEqual([0, 0]);
+    expect(s.options).toHaveLength(CHOICE_OPTIONS);
+    expect(new Set(s.options).size).toBe(CHOICE_OPTIONS);
+    for (const id of s.options) {
+      expect(CARD_BY_ID.get(id)!.deck).toBe(cur.deck);
+      expect(id).not.toBe(cur.id);
+      expect(s.usedIds).not.toContain(id);
+    }
+    expect(apply(s, 0, { t: 'done' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'skip' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'roll' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'pickFor', id: s.options[0]! }, T0)).toBeNull(); // only the chooser picks
+    expect(apply(s, 1, { t: 'pickFor', id: cur.id }, T0)).toBeNull(); // must be offered
+    const pickId = s.options[1]!;
+    s = must(s, 1, { t: 'pickFor', id: pickId });
+    expect(s.phase).toBe('card');
+    expect(s.card).toMatchObject({ id: pickId, deck: cur.deck, chosenBy: 1 });
+    expect(s.usedIds).toContain(pickId);
+    expect(apply(s, 1, { t: 'spend' }, T0)).toBeNull(); // no second spend on one card
+  });
+
+  it('rejects illegal spends: no token, own turn, twice, rest/non-card squares, other phases', () => {
+    let s = init(players, makeSettings(), 3, T0);
+    expect(apply(s, 1, { t: 'spend' }, T0)).toBeNull(); // roll phase
+    s = drive(s, onCard);
+    expect(apply(s, s.actor === 0 ? 1 : 0, { t: 'spend' }, T0)).toBeNull(); // no token
+    expect(apply(s, s.actor, { t: 'spend' }, T0)).toBeNull();
+
+    const w = withToken();
+    const c = must(w, 1, { t: 'spend' });
+    expect(apply(c, 1, { t: 'spend' }, T0)).toBeNull(); // already choosing
+    // Rest square (no card) cannot take a token.
+    const rest = { ...w, origin: 'rest' as const, card: null };
+    expect(apply(rest, 1, { t: 'spend' }, T0)).toBeNull();
+    // A finished turn / roll phase cannot.
+    const next = must(w, 0, { t: 'done' });
+    expect(apply(next, 1, { t: 'spend' }, T0)).toBeNull();
+    // Finale choices are not spendable.
+    let f = withToken();
+    f = { ...f, phase: 'finale', card: null, origin: null, winner: 0, finaleChoices: [] };
+    expect(apply(f, 1, { t: 'spend' }, T0)).toBeNull();
+    expect(apply({ ...w, phase: 'over' }, 1, { t: 'spend' }, T0)).toBeNull();
+    // Nothing to offer -> nothing is spent.
+    expect(apply(w, 1, { t: 'pickFor', id: w.card!.id }, T0)).toBeNull();
+  });
+
+  it('skipping a chosen card gives the token back; board state is untouched', () => {
+    const w = withToken();
+    let s = must(w, 1, { t: 'spend' });
+    s = must(s, 1, { t: 'pickFor', id: s.options[0]! });
+    expect(s.pos).toEqual(w.pos);
+    expect(s.origin).toBe(w.origin);
+    s = must(s, 0, { t: 'skip' });
+    expect(s.forfeits).toEqual([0, 1]);
+    expect(s.phase).toBe('roll');
+  });
+
+  it('online the options are private to the chooser; on one phone they are on the shared screen', () => {
+    const on = must(withToken('online'), 1, { t: 'spend' });
+    expect(publicView(on).options).toBeNull();
+    expect(publicView(on).chooser).toBe(1);
+    expect(privateView(on, 1)).toEqual({ options: on.options });
+    expect(privateView(on, 0)).toBeNull();
+    const actorJson = JSON.stringify({ pub: publicView(on), priv: privateView(on, 0) });
+    for (const id of on.options) expect(actorJson).not.toContain(id);
+    const view = JSON.parse(JSON.stringify({ pub: publicView(on), priv: privateView(on, 1) }));
+    expect(parseView(view)).toEqual(view);
+    expect(summary(publicView(on)).toAct).toEqual([1]);
+
+    const pass = must(withToken('pass'), 1, { t: 'spend' });
+    expect(publicView(pass).options).toEqual(pass.options);
+    expect(privateView(pass, 1)).toBeNull();
+    const pv = JSON.parse(JSON.stringify({ pub: publicView(pass), priv: null }));
+    expect(parseView(pv)).toEqual(pv);
+  });
+
+  it('offered options respect the actor filters (limits, prefs, access, body map)', () => {
+    const couple = parseCouple({
+      heat: 4,
+      limits: ['nudity'],
+      partners: [
+        { name: 'A', body: 'vulva', access: ['mobility'], feel: { genitals: 'none' } },
+        { name: 'B', body: 'penis', prefs: { oral: 'none' } },
+      ],
+    });
+    let offered = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const s = must(withToken('online', couple, seed), 1, { t: 'spend' });
+      const deck = DECKS[s.card!.deck];
+      const allowed = new Set(eligible(deck, couple, 0).map((c) => c.id));
+      for (const id of s.options) {
+        offered++;
+        expect(allowed.has(id), id).toBe(true);
+        expect(CARD_BY_ID.get(id)!.heat).toBeLessThanOrEqual(squareZoneMaxHeat(s.pos[0], s.settings.boardLength, couple.heat));
+      }
+    }
+    expect(offered).toBeGreaterThan(0);
+  });
+
+  it('rejects malformed token actions and views', () => {
+    expect(parseAction({ t: 'pickFor', id: 'nope' })).toBeNull();
+    expect(parseAction({ t: 'pickFor' })).toBeNull();
+    expect(parseAction({ t: 'spend' })).toEqual({ t: 'spend' });
+    const on = must(withToken(), 1, { t: 'spend' });
+    const other = [...CARD_BY_ID.values()].find((c) => c.deck !== on.card!.deck)!.id;
+    expect(parseView(JSON.parse(JSON.stringify({ pub: publicView(on), priv: { options: [other] } })))).toBeNull(); // wrong deck
+    expect(parseView(JSON.parse(JSON.stringify({ pub: publicView(on), priv: { options: ['zz'] } })))).toBeNull();
+    expect(parseView(JSON.parse(JSON.stringify({ pub: { ...publicView(on), chooser: null }, priv: null })))).toBeNull(); // choosing needs a chooser
+    expect(parseView(JSON.parse(JSON.stringify({ pub: { ...publicView(on), chooser: 0 }, priv: null })))).toBeNull(); // chooser is the actor
+    expect(parseView(JSON.parse(JSON.stringify({ pub: { ...publicView(on), card: null }, priv: null })))).toBeNull();
+    expect(parseView(JSON.parse(JSON.stringify({ pub: { ...publicView(on), forfeits: [0] }, priv: null })))).toBeNull();
+    const w = withToken();
+    expect(parseView(JSON.parse(JSON.stringify({ pub: publicView(w), priv: { options: [other] } })))).toBeNull(); // priv only while choosing
+    expect(parseView(JSON.parse(JSON.stringify({ pub: { ...publicView(w), chooser: 1 }, priv: null })))).toBeNull();
+    const bad = JSON.parse(JSON.stringify({ pub: publicView(w), priv: null }));
+    bad.pub.card.chosenBy = 2;
+    expect(parseView(bad)).toBeNull();
+  });
+
+  it('summary shows leftover tickets as favours at the end', () => {
+    let s = withToken();
+    s = { ...s, phase: 'over', endReason: 'ended' };
+    const sum = summary(publicView(s));
+    expect(sum.outcome!.text).toContain('favours');
+    expect(sum.scores![1]).toContain('🎟️');
+  });
+
+  it('full simulated matches with tokens earned and spent stay valid', () => {
+    for (const mode of ['pass', 'online'] as const) {
+      const settings = makeSettings({ boardLength: 24 }, { heat: 4 });
+      const r = new MatchRunner(game, players, settings, { manual: true, now: () => T0, seed: 99, mode });
+      let guard = 0;
+      let spent = 0;
+      while (!r.over && guard++ < 800) {
+        const pub = r.view(null).pub as ReturnType<typeof publicView>;
+        const partner = pub.actor === 0 ? 1 : 0;
+        expect(parseView(JSON.parse(JSON.stringify(r.view(0))))).not.toBeNull();
+        expect(parseView(JSON.parse(JSON.stringify(r.view(1))))).not.toBeNull();
+        if (pub.phase === 'roll') expect(r.submit(pub.actor, { t: 'roll' })).toBe(true);
+        else if (pub.phase === 'choice') expect(r.submit(partner, { t: 'chooseKind', kind: 'kiss' })).toBe(true);
+        else if (pub.phase === 'choosing') {
+          const opts = pub.options ?? (r.view(pub.chooser!).priv as { options: string[] }).options;
+          expect(r.submit(pub.chooser!, { t: 'pickFor', id: opts[0]! })).toBe(true);
+        } else if (pub.phase === 'card') {
+          if (pub.card && pub.card.chosenBy === undefined && pub.forfeits[partner]! > 0 && pub.origin !== 'rest') {
+            expect(r.submit(partner, { t: 'spend' })).toBe(true);
+            spent++;
+          } else if (pub.card && pub.forfeits[0] + pub.forfeits[1] === 0 && pub.card.chosenBy === undefined) {
+            expect(r.submit(pub.actor, { t: 'skip' })).toBe(true);
+          } else expect(r.submit(pub.actor, { t: 'done' })).toBe(true);
+        } else if (pub.phase === 'finale') expect(r.submit(pub.winner!, { t: 'pickFinale', index: 0 })).toBe(true);
+      }
+      expect(r.over).toBe(true);
+      expect(spent).toBeGreaterThan(0);
+      r.stop();
     }
   });
 });
