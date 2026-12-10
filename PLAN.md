@@ -112,6 +112,11 @@ maxima, `apart` from the lobby toggle). Game settings parse it with `parseCouple
 settings (e.g. rounds, starting heat, ramp) live next to it. Engines filter content with `eligible` at init / per
 turn using the seeded rng.
 
+**No hedging in card text.** Cards never say "if it is safe and wanted", "with consent", "check in", "if you both
+want" etc. Consent and safety live in the app (safe word, Skip, limits, give/receive, access, body map), so cards are
+written as confident invitations. `tests/card-tone.test.ts` enforces it. (Conversation cards may still discuss feeling
+safe, or how you like to be asked.)
+
 **Consent features (all games)**: every card has **Skip** (no shame; games may give a light forfeit but never
 force); the shell's **safe-word button** is always in the top bar and pauses both phones with a calm check-in
 screen; heat never exceeds `couple.heat`; limits are absolute.

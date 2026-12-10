@@ -296,7 +296,7 @@ export const WHEEL_3: WheelCard[] = [
 
 export const WHEEL_4: WheelCard[] = [
   w('w4-01', 4, 'Position choice', 'Move into a position of {b:their} choice and spend 60 seconds exploring it together.', { tags: ['nudity'], secs: 60, where: 'together' }),
-  w('w4-02', 4, "Partner's choice", '{b} commands the next 60 seconds completely — any consensual touch, pace, or position.', { tags: ['dominance', 'nudity'], dir: { dominance: 'ba' }, secs: 60, where: 'together' }),
+  w('w4-02', 4, "Partner's choice", '{b} commands the next 60 seconds completely — any touch, pace, or position.', { tags: ['dominance', 'nudity'], dir: { dominance: 'ba' }, secs: 60, where: 'together' }),
   w('w4-03', 4, '60-sec oral', 'Go down on {b} and give {b:them} slow, attentive oral pleasure on {b:their} {b:genitals} for 60 seconds.', { tags: ['oral', 'nudity'], dir: { oral: 'ab' }, secs: 60, where: 'together', needs: { b: ['feel-lower'] } }),
   w('w4-04', 4, 'Clit focus', 'Focus entirely on {b:their} {b:clit} with tongue or fingers at {b:their} favourite pace for 60 seconds.', { body: { b: 'vulva' }, tags: ['nudity', 'oral'], dir: { oral: 'ab' }, secs: 60, where: 'together', needs: { b: ['feel-lower'] } }),
   w('w4-05', 4, 'Hand pleasure', 'Stroke and pleasure {b:their} {b:genitals} firmly while maintaining close eye contact for 60 seconds.', { tags: ['nudity'], secs: 60, where: 'together', needs: { b: ['feel-lower'] } }),
@@ -310,7 +310,7 @@ export const WHEEL_4: WheelCard[] = [
   w('w4-13', 4, 'Anal tease', 'Lube up gently and tease around {b:their} ass with slow circular fingertip strokes for 45 seconds.', { props: ['oil'], tags: ['anal', 'nudity'], dir: { anal: 'ab' }, secs: 45, where: 'together', needs: { b: ['roll'], a: ['hands'] } }),
   w('w4-14', 4, 'Mirror sex/touch', 'Face a mirror while {b} touches or enters you from behind for 60 seconds.', { props: ['mirror'], tags: ['nudity'], secs: 60, where: 'together', needs: { a: ['stand', 'penetration'], b: ['stand', 'penetration'] } }),
   w('w4-15', 4, 'Restrained tease', 'Bind {b:their} wrists softly and pleasure {b:their} {b:genitals} at your own pace for 60 seconds.', { props: ['restraints'], tags: ['restraint', 'nudity'], dir: { restraint: 'ab' }, secs: 60, where: 'together', needs: { a: ['hands'], b: ['feel-lower'] } }),
-  w('w4-16', 4, 'Finish round', 'Keep going on {b} — or let {b} take over — with full permission to climax if you both want.', { tags: ['climax', 'nudity'], secs: 90, where: 'together', needs: { a: ['long'], b: ['feel-lower'] } }),
+  w('w4-16', 4, 'Finish round', 'Keep going on {b} — or let {b} take over — with full permission to climax.', { tags: ['climax', 'nudity'], secs: 90, where: 'together', needs: { a: ['long'], b: ['feel-lower'] } }),
   w('w4-17', 4, 'Spank & touch', 'Alternate light spanks on {b:their} bare bum with slow strokes between {b:their} thighs for 45 seconds.', { tags: ['spanking', 'nudity'], dir: { spanking: 'ab' }, secs: 45, where: 'together', needs: { b: ['roll', 'feel-lower'] } }),
   w('w4-18', 4, 'All hands', 'Straddle {b} bare skin-to-skin and grind slowly until the 60-second timer finishes.', { tags: ['nudity'], secs: 60, where: 'together', needs: { a: ['straddle'] } }),
   w('w4-19', 4, 'Show me', 'Touch your own {a:genitals} while {b} watches from inches away and guides your rhythm for 45 seconds.', { tags: ['nudity'], secs: 45, where: 'together', needs: { a: ['feel-lower'] } }),
@@ -369,7 +369,7 @@ export const WHEEL_4: WheelCard[] = [
   w('w4-66', 4, 'Pillow ride', 'Straddle a pillow on camera and ride it slowly while {b} watches for 45 seconds.', { tags: ['nudity'], secs: 45, where: 'apart', needs: { a: ['straddle'] } }),
   w('w4-67', 4, 'Hands on command', 'Place your hands exactly where {b} tells you, one command at a time, for 60 seconds.', { tags: ['dominance', 'nudity'], dir: { dominance: 'ba' }, secs: 60, where: 'apart' }),
   w('w4-68', 4, 'Voice only', 'Turn the camera off, close your eyes, and listen to {b}\'s voice while you touch yourself for 45 seconds.', { tags: ['nudity'], secs: 45, where: 'apart' }),
-  w('w4-69', 4, 'Ten to finish', 'Count slowly down from ten while you touch yourself, and finish on zero if you both want.', { tags: ['climax', 'nudity'], secs: 60, where: 'apart', needs: { a: ['feel-lower'] } }),
+  w('w4-69', 4, 'Ten to finish', 'Count slowly down from ten while you touch yourself, and finish on zero.', { tags: ['climax', 'nudity'], secs: 60, where: 'apart', needs: { a: ['feel-lower'] } }),
   w('w4-70', 4, 'If I were there', 'Tell {b}, step by step, everything you would do the moment you got your hands on {b:them}.', { tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'ab' }, where: 'apart' }),
   w('w4-71', 4, 'Copy me', 'Ask {b} to describe how {b:they} touch {b:themself} and copy every move exactly, for 60 seconds.', { tags: ['nudity', 'dominance'], dir: { dominance: 'ba' }, secs: 60, where: 'apart' }),
   w('w4-72', 4, 'Show the glow', 'Show {b} your hands after touching yourself and describe what you want {b:them} to do with them.', { tags: ['dirty-talk', 'photos', 'nudity'], dir: { 'dirty-talk': 'ab' }, where: 'apart' }),
@@ -403,7 +403,7 @@ export const WHEEL_ACCESS: WheelCard[] = [
   w('w1-91', 1, 'Your level', 'Describe how you will meet {b:their} eyes and mouth at {b:their} height when you next see each other, and what you will kiss first.', { forAccess: { b: 'mobility' }, where: 'apart' }),
 
   // ---- Heat 2 ----
-  w('w2-77', 2, 'Lap and lock', 'With the chair braked, sit astride {b:their} lap if it is safe and wanted, and kiss {b:their} neck and shoulders for 40 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['straddle'] }, secs: 40, where: 'together' }),
+  w('w2-77', 2, 'Lap and lock', 'With the chair braked, sit astride {b:their} lap, and kiss {b:their} neck and shoulders for 40 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['straddle'] }, secs: 40, where: 'together' }),
   w('w2-78', 2, 'Sit on me', 'Brake your chair, invite {b} onto your lap facing you, and kiss slowly for 40 seconds.', { forAccess: { a: 'mobility' }, needs: { b: ['straddle'] }, secs: 40, where: 'together' }),
   w('w2-79', 2, 'Kneel at the chair', 'Kneel in front of {b:their} seat and kiss {b:their} hands, wrists, and inner arms, working up to {b:their} lips, for 35 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['kneel'] }, secs: 35, where: 'together' }),
   w('w2-80', 2, 'Everything to you', 'Bring a drink and a blanket to {b:their} chair or the edge of the bed, then kiss {b:them} as thanks for 30 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['move'] }, secs: 30, where: 'together' }),

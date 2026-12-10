@@ -375,7 +375,7 @@ export const DESIRE_CARDS: CloserCard[] = [
   card('desire', 'ds-29', 'warm', 3, 'When do you feel boldest asking {b} for exactly the touch you want?'),
   card('desire', 'ds-30', 'warm', 3, 'What about {b:their} desire for you makes you feel most cherished?'),
 
-  // Heat 4 — Explicit, frank consensual sexual intimacy (15)
+  // Heat 4 — Explicit, frank sexual intimacy (15)
   card('desire', 'ds-31', 'deep', 4, 'Describe in detail how you love {b} touching your {a:genitals} when you want a slow build to climax.', { tags: ['climax', 'nudity'] }),
   card('desire', 'ds-32', 'deep', 4, 'What specific oral rhythm or technique from {b} makes your knees go weak every time?', { tags: ['oral', 'nudity'], dir: { oral: 'talk' } }),
   card('desire', 'ds-33', 'deep', 4, 'Which sex position lets you feel {b} deepest—physically and eye-to-eye—at the same time?', { tags: ['nudity'] }),
@@ -385,7 +385,7 @@ export const DESIRE_CARDS: CloserCard[] = [
   card('desire', 'ds-37', 'deep', 4, 'How do you love being edged—held right near climax and brought back—before {b} finally lets you finish?', { tags: ['climax'] }),
   card('desire', 'ds-38', 'deep', 4, 'What kind of morning or late-night quickie with {b} hits the spot when you want pure urgent heat?', { tags: ['nudity'] }),
   card('desire', 'ds-39', 'deep', 4, 'What do you love watching or feeling when {b} is right on the brink of coming?', { tags: ['climax', 'nudity'] }),
-  card('desire', 'ds-40', 'deep', 4, 'Is there an explicit act or angle you are curious to try slowly together with lots of check-ins?', { tags: ['nudity'] }),
+  card('desire', 'ds-40', 'deep', 4, 'Is there an explicit act or angle you are curious to try slowly together?', { tags: ['nudity'] }),
   card('desire', 'ds-41', 'deep', 4, 'How do you feel about light anal touch or teasing mixed into foreplay or sex?', { tags: ['anal', 'nudity'], dir: { anal: 'talk' } }),
   card('desire', 'ds-42', 'deep', 4, 'What kind of gentle restraint—having your wrists pinned above your head while {b} takes {b:their} time—excites you?', { tags: ['restraint', 'dominance'], dir: { restraint: 'talk', dominance: 'talk' } }),
   card('desire', 'ds-43', 'warm', 4, 'What kind of skin-on-skin aftercare right after orgasm makes you feel safest and closest to {b}?', { tags: ['climax', 'nudity'] }),

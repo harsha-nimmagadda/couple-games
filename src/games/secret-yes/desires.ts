@@ -534,7 +534,7 @@ const TOYS: DesireItem[] = [
   sym('t11', 'toys', 3, 'Putting on lingerie or a favourite outfit for a private video-call reveal', {
     where: 'apart',
   }),
-  sym('t12', 'toys', 3, 'Taking consensual Polaroids or vault-locked photos to keep just between you', {
+  sym('t12', 'toys', 3, 'Taking Polaroids or vault-locked photos to keep just between you', {
     tags: ['photos', 'nudity'],
     where: 'together',
   }),
@@ -578,7 +578,7 @@ const POWER: DesireItem[] = [
     'w04',
     'power',
     4,
-    'Using soft silk ties or cuffs on {b}’s wrists with enthusiastic check-ins',
+    'Using soft silk ties or cuffs on {b}’s wrists',
     'Having your wrists tied with soft silk ties or cuffs by {b}',
     '{a} tying {b}’s wrists softly with silk ties or cuffs',
     { tags: ['dominance', 'restraint'], where: 'together' },
@@ -618,7 +618,7 @@ const POWER: DesireItem[] = [
     matchText: 'Praise & devotion dynamic with enthusiastic body worship',
     where: 'together',
   }),
-  sym('w10', 'power', 3, 'Wearing a ribbon, choker, or collar for the evening as a consensual cue', {
+  sym('w10', 'power', 3, 'Wearing a ribbon, choker, or collar for the evening as a playful cue', {
     tags: ['dominance'],
   }),
 ];
@@ -669,7 +669,7 @@ const ROLEPLAY: DesireItem[] = [
     tags: ['roleplay'],
     where: 'together',
   }),
-  sym('rp13', 'roleplay', 4, 'Boss & assistant consensual power-switch fantasy', {
+  sym('rp13', 'roleplay', 4, 'Boss & assistant power-switch fantasy', {
     tags: ['roleplay', 'dominance'],
   }),
   sym('rp14', 'roleplay', 2, 'Inventing a brand-new scenario together right before getting into bed', {
@@ -812,7 +812,7 @@ const KINKY: DesireItem[] = [
     'k03',
     'kinky',
     3,
-    'Light consensual nibbling and soft biting along {b}’s neck, shoulders, and thighs',
+    'Light nibbling and soft biting along {b}’s neck, shoulders, and thighs',
     'Feeling {b}’s light nibbling and soft biting along your neck, shoulders, and thighs',
     '{a} lightly nibbling {b}’s neck, shoulders, and thighs',
     { where: 'together' },
@@ -821,8 +821,8 @@ const KINKY: DesireItem[] = [
     'k04',
     'kinky',
     4,
-    'Slow anal fingering on {b} with plenty of lube and gentle check-ins',
-    'Receiving slow anal fingering from {b} with plenty of lube and check-ins',
+    'Slow anal fingering on {b} with plenty of lube',
+    'Receiving slow anal fingering from {b} with plenty of lube',
     '{a} giving {b} slow anal fingering with lube',
     { tags: ['anal'], where: 'together' },
   ),
@@ -830,12 +830,12 @@ const KINKY: DesireItem[] = [
     'k05',
     'kinky',
     4,
-    'Gentle continuing touch on {b} right after climax (always with a quick check-in)',
+    'Gentle continuing touch on {b} right after climax',
     'Overstimulation: gentle continuing touch right after you climax',
     '{a} giving {b} gentle post-climax stimulation',
     { tags: ['climax'], where: 'together' },
   ),
-  sym('k06', 'kinky', 4, 'Trying anal sex slowly with plenty of warm-up, lube, and check-ins', {
+  sym('k06', 'kinky', 4, 'Trying anal sex slowly with plenty of warm-up and lube', {
     tags: ['anal'],
     where: 'together',
   }),
