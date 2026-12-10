@@ -6,7 +6,7 @@ import { h, svgEl } from '../../ui/dom';
 import type { GameUI, Seat, UICtx } from '../types';
 import { ACTION_BY_ID, formatDiceSentence, TIME_BY_ID, WHERE_BY_ID } from './dice';
 import type { HeatDiceAction, HeatDicePriv, HeatDicePub, HeatDiceSettings, HeatDiceView } from './engine';
-import { WHEEL_BY_ID, WHEEL_SIZE } from './wheel';
+import { WHEEL_BY_ID, WHEEL_SIZE, wheelText } from './wheel';
 
 const DICE_ANIM_MS = 900;
 const WHEEL_ANIM_MS = 2600;
@@ -341,7 +341,7 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
       syncWheelWedges(pub.wheelWedges, animating ? null : pick.index, couple, pub.actor);
     }
 
-    const text = card ? fill(card.text, couple, pub.actor) : pick.id;
+    const text = card ? fill(wheelText(card, couple), couple, pub.actor) : pick.id;
     const title = card ? fill(card.label, couple, pub.actor) : 'Wheel spin';
     cardView.set({
       id: `wheel-${pub.rollN}-${animating ? 'wait' : 'done'}`,

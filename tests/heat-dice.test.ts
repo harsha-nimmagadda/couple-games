@@ -11,8 +11,8 @@ import {
   type Pronoun,
   type PropTag,
 } from '../src/couple';
-import { dirAllowed, eligible, fill, type Card } from '../src/couple/content';
-import { DIR_TAGS, isDirTag, parseCouple, type DirTag, type Pref } from '../src/couple/setup';
+import { accessAllowed, dirAllowed, eligible, fill, NEEDS, type Card } from '../src/couple/content';
+import { ACCESS_FLAGS, DIR_TAGS, isDirTag, type AccessFlag, parseCouple, type DirTag, type Pref } from '../src/couple/setup';
 import { makeRng } from '../src/games/rng';
 import type { PlayerInfo } from '../src/games/types';
 import { jsonSize } from '../src/games/util';
@@ -42,7 +42,7 @@ import {
   type HeatDiceSettings,
   type HeatDiceState,
 } from '../src/games/heat-dice/engine';
-import { buildWheelWedges, WHEEL_BY_ID, WHEEL_CARDS, WHEEL_SIZE } from '../src/games/heat-dice/wheel';
+import { buildWheelWedges, WHEEL_BY_ID, WHEEL_CARDS, WHEEL_SIZE, wheelSecs } from '../src/games/heat-dice/wheel';
 import { MatchRunner } from '../src/shell/runner';
 
 const T0 = 1_000_000;
@@ -573,5 +573,136 @@ describe('heat dice give/receive direction', () => {
         if (act.mouth && wh.belowWaist) expect(isValidCombo(act, wh, TIME_FACES[0]!, couple, 0)).toBe(false);
       }
     }
+  });
+});
+
+describe('heat dice physical access', () => {
+  const ALL_FACES: Card[] = [...ACTION_FACES, ...WHERE_FACES, ...TIME_FACES, ...WHEEL_CARDS];
+  const accessCouple = (flags: [AccessFlag[], AccessFlag[]], apart: boolean, heat: Heat = 4): CoupleSetup => ({
+    ...DEFAULT_COUPLE,
+    heat,
+    apart,
+    props: PROPS.map((p) => p.id),
+    partners: [
+      { ...DEFAULT_COUPLE.partners[0], access: flags[0] },
+      { ...DEFAULT_COUPLE.partners[1], access: flags[1] },
+    ],
+  });
+
+  it('(a) every needs and forAccess value is valid', () => {
+    for (const c of ALL_FACES) {
+      for (const role of ['a', 'b'] as const) {
+        for (const n of c.needs?.[role] ?? []) expect(NEEDS, `${c.id} needs ${n}`).toContain(n);
+        const f = c.forAccess?.[role];
+        if (f) expect(ACCESS_FLAGS, `${c.id} forAccess ${f}`).toContain(f);
+      }
+    }
+  });
+
+  it('has at least 40 new access-specific items spread across heats', () => {
+    const items = ALL_FACES.filter((c) => c.forAccess);
+    expect(items.length).toBeGreaterThanOrEqual(40);
+    for (const f of ACCESS_FLAGS) expect(items.filter((c) => c.forAccess?.a === f || c.forAccess?.b === f).length, f).toBeGreaterThan(5);
+    for (const h of [1, 2, 3, 4]) expect(items.filter((c) => c.heat === h).length, `heat ${h}`).toBeGreaterThan(5);
+  });
+
+  it('(b) no drawn item violates accessAllowed for the real actor, for every flag on every seat', () => {
+    for (const flag of ACCESS_FLAGS) {
+      for (const seat of [0, 1] as const) {
+        for (const apart of [false, true]) {
+          const flags: [AccessFlag[], AccessFlag[]] = [[], []];
+          flags[seat] = [flag];
+          const couple = accessCouple(flags, apart);
+          for (const actor of [0, 1] as const) {
+            for (let seed = 1; seed <= 40; seed++) {
+              const heat = (1 + (seed % 4)) as Heat;
+              const r = rollDice(makeRng(seed * 13 + actor), couple, actor, heat);
+              if (r) {
+                for (const c of [r.action, r.where, r.time]) expect(accessAllowed(c, couple, actor), `${c.id} ${flag}`).toBe(true);
+                expect(isValidCombo(r.action, r.where, r.time, couple, actor)).toBe(true);
+              }
+              for (const c of buildWheelWedges(makeRng(seed * 7 + actor), couple, actor, heat, [])) {
+                expect(accessAllowed(c, couple, actor), `${c.id} ${flag}`).toBe(true);
+              }
+            }
+          }
+          // full simulated matches
+          for (const mode of ['dice', 'wheel'] as const) {
+            let s = init(players, makeSettings({ rounds: 10, ramp: true, mode }, couple), 99 + seat, T0);
+            let guard = 0;
+            while (s.phase !== 'over' && guard++ < 60) {
+              const actor = s.actor;
+              s = must(s, actor, { t: 'roll' });
+              if (s.phase === 'over') break;
+              if (mode === 'dice') {
+                for (const c of [ACTION_BY_ID.get(s.dice!.actionId)!, WHERE_BY_ID.get(s.dice!.whereId)!, TIME_BY_ID.get(s.dice!.timeId)!]) {
+                  expect(accessAllowed(c, couple, actor), `${c.id} ${flag}`).toBe(true);
+                }
+              } else {
+                expect(accessAllowed(WHEEL_BY_ID.get(s.wheelPick!.id)!, couple, actor), `${s.wheelPick!.id} ${flag}`).toBe(true);
+              }
+              s = must(s, actor, { t: 'done' });
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('(c) forAccess items hide without the flag and appear with it', () => {
+    for (const flag of ACCESS_FLAGS) {
+      for (const role of ['a', 'b'] as const) {
+        const items = ALL_FACES.filter((c) => c.forAccess?.[role] === flag);
+        expect(items.length, `${role}:${flag}`).toBeGreaterThan(0);
+        for (const apart of [false, true]) {
+          for (const actor of [0, 1] as const) {
+            const seat = role === 'a' ? actor : ((actor === 0 ? 1 : 0) as 0 | 1);
+            const none = accessCouple([[], []], apart);
+            const withFlag = accessCouple(seat === 0 ? [[flag], []] : [[], [flag]], apart);
+            for (const c of items) expect(eligible([c], none, actor).length, `${c.id} without`).toBe(0);
+            const shown = eligible(items, withFlag, actor);
+            // each (flag, role) has items for both modes at some heat
+            if (!apart && actor === 0) expect(eligible(items, withFlag, actor).length, `${role}:${flag} together`).toBeGreaterThan(0);
+            for (const c of shown) expect(accessAllowed(c, withFlag, actor)).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('(d) mobility on one partner leaves healthy pools at every heat', () => {
+    const counts: string[] = [];
+    for (const seat of [0, 1] as const) {
+      for (const apart of [false, true]) {
+        for (const heat of [1, 2, 3, 4] as Heat[]) {
+          const flags: [AccessFlag[], AccessFlag[]] = [[], []];
+          flags[seat] = ['mobility'];
+          const couple = accessCouple(flags, apart, heat);
+          for (const actor of [0, 1] as const) {
+            const acts = eligible(ACTION_FACES, couple, actor, { heat, minHeat: heat }).length;
+            const whs = eligible(WHERE_FACES, couple, actor, { heat }).length;
+            const wheel = eligible(WHEEL_CARDS, couple, actor, { heat, minHeat: heat }).length;
+            counts.push(`mobility=seat${seat} ${apart ? 'apart' : 'together'} heat${heat} actor${actor}: actions=${acts} wheres=${whs} wheel=${wheel}`);
+            expect(acts, counts[counts.length - 1]).toBeGreaterThanOrEqual(5);
+            expect(whs).toBeGreaterThanOrEqual(5);
+            expect(wheel, counts[counts.length - 1]).toBeGreaterThanOrEqual(12);
+            expect(buildWheelWedges(makeRng(5), couple, actor, heat, [])).toHaveLength(WHEEL_SIZE);
+            expect(rollDice(makeRng(5), couple, actor, heat)).not.toBeNull();
+          }
+        }
+      }
+    }
+    if (process.env.ACCESS_COUNTS) console.log(counts.join('\n'));
+  });
+
+  it('shortens timers for low stamina', () => {
+    const couple = accessCouple([['stamina'], []], false, 4);
+    const base = accessCouple([[], []], false, 4);
+    let s = init(players, makeSettings({ mode: 'wheel' }, couple), 4, T0);
+    s = must(s, s.actor, { t: 'roll' });
+    const card = WHEEL_BY_ID.get(s.wheelPick!.id)!;
+    if (card.secs) expect(s.wheelPick!.secs).toBeLessThanOrEqual(45);
+    expect(wheelSecs(card, base)).toBe(card.secs ?? null);
+    expect(TIME_BY_ID.get('tm-90')!.needs?.a).toContain('long');
   });
 });

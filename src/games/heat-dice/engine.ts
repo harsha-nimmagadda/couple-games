@@ -3,7 +3,8 @@ import { makeRng } from '../rng';
 import type { GameEngine, Outcome, PartyView, PlayerInfo, PlayMode, Seat, ViewSummary } from '../types';
 import { bool, isInt, isIntArray, isObj, isStr, pick } from '../util';
 import { ACTION_BY_ID, rollDice, TIME_BY_ID, WHERE_BY_ID } from './dice';
-import { buildWheelWedges, WHEEL_BY_ID, WHEEL_SIZE } from './wheel';
+import { buildWheelWedges, WHEEL_BY_ID, WHEEL_SIZE, wheelSecs } from './wheel';
+import { cardSecs } from '../../couple/content';
 
 // ---- settings ---------------------------------------------------------------------------------
 
@@ -394,7 +395,7 @@ export function apply(s: HeatDiceState, seat: Seat, a: HeatDiceAction, _now: num
             whereId: res.where.id,
             timeId: res.time.id,
             heat: res.heat,
-            secs: res.time.secs,
+            secs: cardSecs(res.time.secs, s.settings.couple),
           },
           wheelWedges: null,
           wheelPick: null,
@@ -414,7 +415,7 @@ export function apply(s: HeatDiceState, seat: Seat, a: HeatDiceAction, _now: num
       if (!card) {
         return { ...s, rng: rng.state(), phase: 'over', dice: null, wheelWedges: null, wheelPick: null, endReason: 'empty' };
       }
-      const secs = card.secs ?? null;
+      const secs = wheelSecs(card, s.settings.couple);
       return {
         ...s,
         rng: rng.state(),
