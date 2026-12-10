@@ -17,7 +17,8 @@ import {
   type Pronoun,
   type PropTag,
 } from '../src/couple';
-import { eligible } from '../src/couple/content';
+import { accessAllowed, cardSecs, eligible, NEEDS } from '../src/couple/content';
+import { ACCESS_FLAGS, hasAccess, type AccessFlag } from '../src/couple/setup';
 import { makeRng } from '../src/games/rng';
 import type { PlayerInfo } from '../src/games/types';
 import { jsonSize } from '../src/games/util';
@@ -374,4 +375,102 @@ describe('truth-or-dare give/receive direction', () => {
       }
     });
   }
+});
+
+describe('truth-or-dare physical access', () => {
+  const FLAGS = ACCESS_FLAGS;
+  const accessCouple = (flagA: AccessFlag | null, flagB: AccessFlag | null, heat: Heat = 4, apart = false): CoupleSetup => ({
+    ...DEFAULT_COUPLE,
+    heat,
+    apart,
+    partners: [
+      { ...DEFAULT_COUPLE.partners[0], access: flagA ? [flagA] : [] },
+      { ...DEFAULT_COUPLE.partners[1], access: flagB ? [flagB] : [] },
+    ],
+  });
+
+  it('every needs / forAccess value is valid', () => {
+    for (const c of CARDS) {
+      for (const role of ['a', 'b'] as const) {
+        for (const n of c.needs?.[role] ?? []) expect(NEEDS, `${c.id} ${role}`).toContain(n);
+        expect((c.needs?.[role] ?? []).length === 0 && c.needs?.[role] !== undefined, `${c.id} empty needs`).toBe(false);
+        const f = c.forAccess?.[role];
+        if (f) expect(FLAGS, `${c.id} forAccess ${role}`).toContain(f);
+      }
+    }
+  });
+
+  it('drawn cards never violate accessAllowed for the real actor, for each flag on each seat', () => {
+    for (const flag of FLAGS) {
+      for (const seat of [0, 1] as const) {
+        for (const apart of [false, true]) {
+          const couple = accessCouple(seat === 0 ? flag : null, seat === 1 ? flag : null, 4, apart);
+          for (let seed = 1; seed <= 25; seed++) {
+            let s = init(players, makeSettings({ rounds: 30 }, couple), seed, T0);
+            while (s.phase === 'pick') {
+              const n = apply(s, s.actor, { t: 'choose', kind: 'random' }, T0);
+              if (!n || n.phase !== 'card') break;
+              const card = CARD_BY_ID.get(n.card!.id)!;
+              expect(accessAllowed(card, couple, n.actor), `${card.id} ${flag} seat ${seat} seed ${seed}`).toBe(true);
+              s = must(n, n.actor, { t: 'done' });
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('forAccess items only appear for the partner who has the flag, and exist for every flag', () => {
+    for (const flag of FLAGS) {
+      const written = CARDS.filter((c) => c.forAccess?.a === flag || c.forAccess?.b === flag);
+      expect(written.length, flag).toBeGreaterThanOrEqual(5);
+      for (const seat of [0, 1] as const) {
+        const withFlag = accessCouple(seat === 0 ? flag : null, seat === 1 ? flag : null);
+        const without = accessCouple(null, null);
+        for (const actor of [0, 1] as const) {
+          for (const c of eligible(CARDS, without, actor)) expect(c.forAccess, c.id).toBeUndefined();
+          const pool = eligible(CARDS, withFlag, actor);
+          for (const c of pool) {
+            if (c.forAccess?.a) expect(hasAccess(withFlag.partners[actor], c.forAccess.a), c.id).toBe(true);
+            if (c.forAccess?.b) expect(hasAccess(withFlag.partners[actor === 0 ? 1 : 0], c.forAccess.b), c.id).toBe(true);
+          }
+          expect(pool.some((c) => c.forAccess), `${flag} seat ${seat} actor ${actor}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('mobility on one partner leaves healthy pools at every heat', () => {
+    const counts: string[] = [];
+    for (const seat of [0, 1] as const) {
+      for (const h of [1, 2, 3, 4] as const) {
+        for (const apart of [false, true]) {
+          const couple = accessCouple(seat === 0 ? 'mobility' : null, seat === 1 ? 'mobility' : null, h, apart);
+          for (const actor of [0, 1] as const) {
+            const d = eligible(DARES, couple, actor).filter((c) => c.heat === h).length;
+            const t = eligible(TRUTHS, couple, actor).filter((c) => c.heat === h).length;
+            const msg = `mob seat${seat} h${h} apart=${apart} actor${actor}: dares ${d} truths ${t}`;
+            counts.push(msg);
+            expect(t, msg).toBeGreaterThanOrEqual(70);
+            expect(d, msg).toBeGreaterThanOrEqual(apart ? 30 : 40);
+          }
+        }
+      }
+    }
+    console.log(counts.join('\n'));
+  });
+
+  it('shortens timers when someone has low stamina', () => {
+    const couple = accessCouple('stamina', null, 4);
+    for (let seed = 1; seed <= 20; seed++) {
+      let s = init(players, makeSettings({}, couple), seed, T0);
+      for (let i = 0; i < 10 && s.phase === 'pick'; i++) {
+        const n = apply(s, s.actor, { t: 'choose', kind: 'dare' }, T0);
+        if (!n || n.phase !== 'card') break;
+        const base = CARD_BY_ID.get(n.card!.id)!.secs;
+        if (base) expect(n.card!.secs).toBe(cardSecs(base, couple));
+        s = must(n, n.actor, { t: 'done' });
+      }
+    }
+  });
 });
