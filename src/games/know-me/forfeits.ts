@@ -231,7 +231,7 @@ export const FORFEITS_2_MORE: KnowForfeit[] = [
 export const FORFEITS_3_MORE: KnowForfeit[] = [
   f('f3-29', 3, 'Sit {b} on the edge of the bed and kiss slowly up the inside of {b:their} thigh for 30 seconds.', { needs: { a: ['kneel'], b: ['feel-lower'] }, tags: ['nudity'], secs: 30, where: 'together' }),
   f('f3-30', 3, 'Press your bare chest against {b:theirs} and kiss slowly, skin to skin, for 30 seconds.', { tags: ['nudity'], secs: 30, where: 'together' }),
-  f('f3-31', 3, 'Trace {b:their} spine with your tongue and lips, from the base to the neck.', { tags: ['nudity'], where: 'together' }),
+  f('f3-31', 3, 'Trace {b:their} spine with your tongue and lips, from the base to the neck.', { needs: { b: ['roll'] }, tags: ['nudity'], where: 'together' }),
   f('f3-32', 3, 'Straddle {b} and grind slowly while kissing {b:their} mouth for 40 seconds.', { needs: { a: ['straddle'] }, secs: 40, where: 'together' }),
   f('f3-33', 3, 'Peel off {b:their} top and spend 30 seconds kissing and tasting the skin beneath.', { needs: { a: ['hands'] }, tags: ['nudity'], secs: 30, where: 'together' }),
   f('f3-34', 3, 'Pin {b:their} wrists lightly above {b:their} head and kiss {b:their} neck and chest for 30 seconds.', { tags: ['dominance'], dir: { dominance: 'ab' }, secs: 30, where: 'together' }),
@@ -285,7 +285,7 @@ export const FORFEITS_4_MORE: KnowForfeit[] = [
   f('f4-45', 4, 'Whisper dirty praise while stroking {b} slowly: tell {b:them} exactly how good {b:they} look.', { needs: { a: ['hands'], b: ['feel-lower'] }, tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'ab' }, where: 'together' }),
   f('f4-46', 4, 'Kiss and tongue {b:their} inner thighs for 30 seconds without touching {b:their} {b:genitals}, then move there.', { needs: { b: ['feel-lower'] }, tags: ['oral', 'nudity'], dir: { oral: 'ab' }, secs: 30, where: 'together' }),
   f('f4-47', 4, 'Finish {b} however {b:they} choose, no rush, while you hold {b:them} close.', { needs: { b: ['feel-lower'] }, tags: ['climax', 'nudity'], where: 'together' }),
-  f('f4-48', 4, 'Switch position three times in two minutes, kissing between each, and end wherever feels best.', { needs: { a: ['long'], b: ['long'] }, tags: ['nudity'], secs: 120, where: 'together' }),
+  f('f4-48', 4, 'Switch position three times in two minutes, kissing between each, and end wherever feels best.', { needs: { a: ['long', 'roll'], b: ['long', 'roll'] }, tags: ['nudity'], secs: 120, where: 'together' }),
   f('f4-49', 4, 'Describe in explicit detail how you want {b} to pleasure you tonight.', { tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'ab' }, where: 'apart' }),
   f('f4-50', 4, 'Touch yourself slowly for 30 seconds on video while {b} tells you when to speed up or slow down.', { needs: { a: ['feel-lower'] }, tags: ['dominance', 'nudity'], dir: { dominance: 'ba' }, secs: 30, where: 'apart' }),
   f('f4-51', 4, 'Send {b} an audio clip of you describing, breathily, how you would take {b:them} right now.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'ab' }, where: 'apart' }),
