@@ -3343,6 +3343,8 @@ export const REWARD_CARDS: readonly SlowBurnCard[] = [
   rw("rw4-29", 4, 120, "Winner's request: {b} strips fully on camera, slowly, then follows {a}'s commands for one minute.", { where: "apart", tags: ["dominance"], dir: { dominance: "ab" } }),
   rw("rw4-30", 4, 120, "Winner's request: {b} sends {a} a private, spoken fantasy that is entirely about {a}'s pleasure.", { where: "apart" }),
   // Access cards (written for a partner with a physical access need)
+  rw("rw4-33", 4, 120, "Winner's request: {b} talks {a} slowly through every place {a} can feel best, naming each one and what {b:they} would do there, while {a} lies back and listens.", { where: "apart", tags: ["dirty-talk"], dir: { "dirty-talk": "ba" }, forAccess: { a: "sensation" } }),
+  rw("rw4-34", 4, 120, "Winner's request: {b} gives {a} a low, unhurried spoken fantasy so {a}'s hands stay free to rest, with every detail built around {a}'s mouth, neck, and ears.", { where: "apart", tags: ["dirty-talk"], dir: { "dirty-talk": "ba" }, forAccess: { a: "hands" } }),
   rw("rw1-28", 1, 60, "Winner's request: {b} sits at {a}'s eye level and gives {a} a slow, uninterrupted forehead-and-lips kiss, then tells {a} three things {b:they} adore.", { where: 'together', forAccess: { a: 'mobility' } }),
   rw("rw2-28", 2, 60, "Winner's request: {b} brakes {a:their} chair, kneels in front of it, and kisses {a} slowly from the knuckles to the neck.", { where: 'together', needs: { b: ['kneel'] }, forAccess: { a: 'mobility' } }),
   rw("rw3-29", 3, 90, "Winner's request: {a} sits against the pillows on the bed edge while {b} kisses {a:their} neck, chest, and belly in a long, slow line.", { where: 'together', forAccess: { a: 'mobility' } }),
