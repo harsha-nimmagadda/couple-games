@@ -9,6 +9,7 @@ import {
   type LimitTag,
   type Pronoun,
 } from '../src/couple';
+import { ACCESS_FLAGS, NEEDS, accessAllowed, type AccessFlag } from '../src/couple';
 import { dirAllowed, eligible, DIR_TAGS, isDirTag, parseCouple, type DirTag, type Pref } from '../src/couple';
 import { makeRng } from '../src/games/rng';
 import type { PlayerInfo } from '../src/games/types';
@@ -673,5 +674,113 @@ describe('secret-yes give/receive direction tags', () => {
     for (const e of oral) expect(e.giver).toBe(0);
     // sym oral-act items (mutual) need both partners fully 'both'
     expect(entries.some((e) => e.key === 'o09')).toBe(false);
+  });
+});
+
+describe('secret-yes physical access', () => {
+  const FLAGS = ['mobility', 'sensation', 'hands', 'stamina', 'noPenetration'] as const;
+  const withAccess = (flags0: readonly AccessFlag[], flags1: readonly AccessFlag[], heat: Heat = 4, apart = false): CoupleSetup => ({
+    ...DEFAULT_COUPLE,
+    heat,
+    apart,
+    partners: [
+      { ...DEFAULT_COUPLE.partners[0], ...(flags0.length ? { access: [...flags0] } : {}) },
+      { ...DEFAULT_COUPLE.partners[1], ...(flags1.length ? { access: [...flags1] } : {}) },
+    ],
+  });
+
+  it('every needs / forAccess value is valid, and pair halves mirror each other', () => {
+    for (const d of DESIRES) {
+      for (const role of ['a', 'b'] as const) {
+        for (const n of d.needs?.[role] ?? []) expect(NEEDS).toContain(n);
+        const f = d.forAccess?.[role];
+        if (f) expect(ACCESS_FLAGS).toContain(f);
+        expect(d.needs?.[role]?.length ?? 1, `${d.id} empty needs`).toBeGreaterThan(0);
+      }
+    }
+    for (const p of PAIRS_BY_ID.values()) {
+      expect(p.give.needs?.a ?? []).toEqual(p.receive.needs?.b ?? []);
+      expect(p.give.needs?.b ?? []).toEqual(p.receive.needs?.a ?? []);
+      expect(p.give.forAccess?.a).toBe(p.receive.forAccess?.b);
+      expect(p.give.forAccess?.b).toBe(p.receive.forAccess?.a);
+    }
+  });
+
+  it('never deals an item the real actor cannot do, for every flag on each seat, over many seeds', () => {
+    for (const flag of FLAGS) {
+      for (const seat of [0, 1] as const) {
+        for (let seed = 1; seed <= 15; seed++) {
+          for (const apart of [false, true]) {
+            const flags: [AccessFlag[], AccessFlag[]] = [[], []];
+            flags[seat] = [flag];
+            const couple = withAccess(flags[0], flags[1], 4, apart);
+            const s = init(players, makeSettings({ count: 'all' }, couple), seed, T0);
+            for (const e of s.entries) {
+              for (const actor of [0, 1] as const) {
+                const item = DESIRE_BY_ID.get(e.itemIds[actor])!;
+                expect(accessAllowed(item, couple, actor), `${flag} seat ${seat}: ${item.id}`).toBe(true);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('plays a full simulated match with access flags set without ever showing a blocked item', () => {
+    const couple = withAccess(['mobility', 'hands'], ['sensation', 'stamina', 'noPenetration']);
+    let s = init(players, makeSettings({ count: 40 }, couple), 11, T0, 'online');
+    for (const seat of [0, 1] as const) {
+      s = answerSeatAll(s, seat, (id) => {
+        expect(accessAllowed(DESIRE_BY_ID.get(id)!, couple, seat)).toBe(true);
+        return 'yes';
+      });
+    }
+    expect(s.phase).toBe('reveal');
+  });
+
+  it('forAccess items only appear when the written-for partner has the flag, and appear when they do', () => {
+    const access = DESIRES.filter((d) => d.forAccess);
+    expect(access.length).toBeGreaterThanOrEqual(40);
+    for (const flag of FLAGS) {
+      expect(access.filter((d) => d.forAccess?.a === flag || d.forAccess?.b === flag).length, flag).toBeGreaterThanOrEqual(8);
+    }
+    for (const flag of FLAGS) {
+      const none = buildDeck(withAccess([], []), [...ALL_CATEGORIES], 'all', 1).entries;
+      for (const e of none) for (const id of e.itemIds) expect(DESIRE_BY_ID.get(id)!.forAccess).toBeUndefined();
+      for (const seat of [0, 1] as const) {
+        const flags: [AccessFlag[], AccessFlag[]] = [[], []];
+        flags[seat] = [flag];
+        const couple = withAccess(flags[0], flags[1]);
+        const { entries } = buildDeck(couple, [...ALL_CATEGORIES], 'all', 1);
+        const written = entries.filter((e) => e.itemIds.some((id) => DESIRE_BY_ID.get(id)!.forAccess));
+        expect(written.length, `${flag} seat ${seat}`).toBeGreaterThan(0);
+        for (const e of written) {
+          for (const actor of [0, 1] as const) {
+            const f = DESIRE_BY_ID.get(e.itemIds[actor])!.forAccess;
+            if (f?.a) expect(couple.partners[actor].access).toContain(f.a);
+            if (f?.b) expect(couple.partners[actor === 0 ? 1 : 0].access).toContain(f.b);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps healthy pools with mobility on either partner at every heat', () => {
+    const report: string[] = [];
+    for (const seat of [0, 1] as const) {
+      const flags: [AccessFlag[], AccessFlag[]] = [[], []];
+      flags[seat] = ['mobility'];
+      for (const heat of [1, 2, 3, 4] as const) {
+        for (const apart of [false, true]) {
+          const couple = withAccess(flags[0], flags[1], 4, apart);
+          const { entries } = buildDeck(couple, [...ALL_CATEGORIES], 'all', 1);
+          const n = entries.filter((e) => e.heat === heat).length;
+          report.push(`seat${seat} h${heat} ${apart ? 'apart' : 'together'}=${n}`);
+          expect(n, `mobility seat ${seat} heat ${heat} apart=${apart}`).toBeGreaterThanOrEqual(apart ? 25 : 45);
+        }
+      }
+    }
+    console.log(report.join('\n'));
   });
 });
