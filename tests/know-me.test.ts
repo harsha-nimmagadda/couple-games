@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  accessAllowed,
+  ACCESS_FLAGS,
   DEFAULT_COUPLE,
   dirAllowed,
   DIR_TAGS,
   eligible,
   parseCouple,
   LIMITS,
+  NEEDS,
   PROPS,
   TOKENS,
   type Body,
+  type AccessFlag,
   type CoupleSetup,
   type Heat,
   type LimitTag,
@@ -650,5 +654,107 @@ describe('know-me give/receive directions', () => {
         }
       }
     }
+  });
+});
+
+describe('know-me physical access', () => {
+  const withAccess = (heat: Heat, apart: boolean, a0: AccessFlag[], a1: AccessFlag[]): CoupleSetup => ({
+    ...DEFAULT_COUPLE,
+    heat,
+    apart,
+    limits: [],
+    props: [],
+    partners: [
+      { ...DEFAULT_COUPLE.partners[0], access: a0 },
+      { ...DEFAULT_COUPLE.partners[1], access: a1 },
+    ],
+  });
+  const all = [...QUESTIONS, ...FORFEITS];
+
+  it('uses only valid needs and forAccess values', () => {
+    for (const c of all) {
+      for (const role of ['a', 'b'] as const) {
+        for (const n of c.needs?.[role] ?? []) expect(NEEDS, `${c.id} need ${n}`).toContain(n);
+        const fa = c.forAccess?.[role];
+        if (fa) expect(ACCESS_FLAGS, `${c.id} forAccess ${fa}`).toContain(fa);
+      }
+    }
+    expect(QUESTIONS.filter((q) => q.forAccess).length).toBeGreaterThanOrEqual(30);
+    expect(FORFEITS.filter((f) => f.forAccess).length).toBeGreaterThanOrEqual(40);
+  });
+
+  it('never draws an item the real actor cannot do, over full simulated matches', () => {
+    for (const flag of ACCESS_FLAGS) {
+      for (const seat of [0, 1] as const) {
+        for (let seed = 1; seed <= 12; seed++) {
+          const acc: [AccessFlag[], AccessFlag[]] = seat === 0 ? [[flag], []] : [[], [flag]];
+          const couple = withAccess(4, seed % 2 === 0, acc[0], acc[1]);
+          let s = init(players, makeSettings({ rounds: 10, ramp: seed % 3 === 0, forfeits: 'every3' }, couple), seed, T0);
+          let guard = 0;
+          while (s.phase !== 'over' && guard++ < 80) {
+            if (s.phase === 'answer') {
+              const q = QUESTION_BY_ID.get(s.question!.id)!;
+              expect(accessAllowed(q, couple, s.subject), `${q.id} flag ${flag} seat ${seat}`).toBe(true);
+              s = playRoundOutcome(s, false);
+              s = must(s, 0, { t: 'next' });
+            } else if (s.phase === 'forfeit') {
+              const f = FORFEIT_BY_ID.get(s.forfeit!.id)!;
+              expect(accessAllowed(f, couple, s.forfeit!.target), `${f.id} flag ${flag} seat ${seat}`).toBe(true);
+              s = must(s, s.forfeit!.target, { t: 'done' });
+            } else {
+              s = must(s, 0, { t: 'next' });
+            }
+          }
+          expect(s.phase).toBe('over');
+        }
+      }
+    }
+  });
+
+  it('forAccess items only show for the partner with the flag, and exist when they have it', () => {
+    for (const flag of ACCESS_FLAGS) {
+      for (const heat of [1, 2, 3, 4] as const) {
+        const none = withAccess(heat, false, [], []);
+        const opts = { heat, minHeat: heat };
+        for (const actor of [0, 1] as const) {
+          for (const c of eligible(all, none, actor, opts)) expect(c.forAccess, c.id).toBeUndefined();
+        }
+        for (const apart of [false, true]) {
+          const has = withAccess(heat, apart, [flag], [flag]);
+          const forFlag = (c: { forAccess?: { a?: AccessFlag; b?: AccessFlag } }) => c.forAccess?.a === flag || c.forAccess?.b === flag;
+          for (const actor of [0, 1] as const) {
+            for (const c of eligible(all, has, actor, opts)) {
+              if (c.forAccess) expect(forFlag(c), c.id).toBe(true);
+            }
+          }
+        }
+      }
+      const one = withAccess(4, false, [flag], []);
+      const shown = [0, 1].flatMap((actor) => eligible(all, one, actor as 0 | 1, { heat: 4, minHeat: 1 }));
+      expect(shown.some((c) => c.forAccess), `flag ${flag}`).toBe(true);
+    }
+    // a card written for a's flag never appears when a lacks it
+    const couple = withAccess(4, false, [], ['mobility']);
+    for (const c of eligible(all, couple, 0, { heat: 4, minHeat: 1 })) expect(c.forAccess?.a).toBeUndefined();
+  });
+
+  it('keeps healthy pools with mobility on one partner', () => {
+    const counts: string[] = [];
+    for (const seat of [0, 1] as const) {
+      for (const apart of [false, true]) {
+        for (const h of [1, 2, 3, 4] as const) {
+          const couple = withAccess(h, apart, seat === 0 ? ['mobility'] : [], seat === 1 ? ['mobility'] : []);
+          for (const actor of [0, 1] as const) {
+            const opts = { heat: h, minHeat: h };
+            const q = eligible(QUESTIONS, couple, actor, opts).length;
+            const f = eligible(FORFEITS, couple, actor, opts).length;
+            counts.push(`mob=${seat} apart=${apart} h${h} actor${actor}: q=${q} f=${f}`);
+            expect(q).toBeGreaterThanOrEqual(80);
+            expect(f).toBeGreaterThanOrEqual(apart ? 12 : 15);
+          }
+        }
+      }
+    }
+    console.log(counts.join('\n'));
   });
 });

@@ -1,4 +1,4 @@
-import { eligible, pickCard } from '../../couple/content';
+import { cardSecs, eligible, pickCard } from '../../couple/content';
 import { DEFAULT_COUPLE, HEATS, parseCouple, type CoupleSetup, type Heat } from '../../couple/setup';
 import { makeRng } from '../rng';
 import type { GameEngine, Outcome, PartyView, PlayerInfo, PlayMode, Seat, ViewSummary } from '../types';
@@ -152,7 +152,7 @@ function drawQuestion(
 
   for (const h of order) {
     const pool = eligible(QUESTIONS, couple, subject, { heat: h, minHeat: h });
-    const picked = pickCard(rng, pool, usedIds);
+    const picked = pickCard(rng, pool, usedIds, { couple, actor: subject });
     if (picked) return picked;
   }
   return undefined;
@@ -171,13 +171,13 @@ function drawForfeit(
 
   for (const h of order) {
     const pool = eligible(FORFEITS, couple, target, { heat: h, minHeat: h });
-    const picked = pickCard(rng, pool, usedIds);
+    const picked = pickCard(rng, pool, usedIds, { couple, actor: target });
     if (picked) return picked;
   }
   // If all forfeits at all eligible heats were already drawn, allow reuse so the game never stalls.
   for (const h of order) {
     const pool = eligible(FORFEITS, couple, target, { heat: h, minHeat: h });
-    const picked = pickCard(rng, pool, []);
+    const picked = pickCard(rng, pool, [], { couple, actor: target });
     if (picked) return picked;
   }
   return undefined;
@@ -442,7 +442,7 @@ function startNextForfeitOrAdvance(s: KnowMeState, queue: (0 | 1)[]): KnowMeStat
     const rng = makeRng(s.rng);
     const card = drawForfeit(s.settings.couple, target, s.heat, s.usedForfeitIds, rng);
     if (card) {
-      const secs = card.secs ?? null;
+      const secs = card.secs ? cardSecs(card.secs, s.settings.couple) : null;
       return {
         ...s,
         rng: rng.state(),
