@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACCESS_FLAGS,
   DEFAULT_COUPLE,
   DIR_TAGS,
+  NEEDS,
+  accessAllowed,
+  type AccessFlag,
   dirAllowed,
   eligible,
   isDirTag,
@@ -546,7 +550,7 @@ describe('direction tags', () => {
       for (const [p0, p1] of PREF_PAIRS) {
         const couple = coupleWith(t, p0, p1);
         for (let seed = 1; seed <= 12; seed++) {
-          let st = init(players, makeSettings({ couple, rounds: 6 }), seed, T0);
+          let st = init(players, makeSettings({ rounds: 6 }, couple), seed, T0);
           const check = (id: string, actor: 0 | 1) => {
             const c = CARD_BY_ID.get(id)!;
             const a = couple.partners[actor];
@@ -565,5 +569,137 @@ describe('direction tags', () => {
         }
       }
     }
+  });
+});
+
+describe('physical access', () => {
+  const withAccess = (flags: [AccessFlag[], AccessFlag[]], over: Partial<CoupleSetup> = {}): CoupleSetup =>
+    parseCouple({
+      ...DEFAULT_COUPLE,
+      heat: 4,
+      ...over,
+      partners: [
+        { ...DEFAULT_COUPLE.partners[0], ...(flags[0].length ? { access: flags[0] } : {}) },
+        { ...DEFAULT_COUPLE.partners[1], ...(flags[1].length ? { access: flags[1] } : {}) },
+      ],
+    });
+
+  it('every needs / forAccess value is valid', () => {
+    for (const c of CARDS) {
+      for (const role of ['a', 'b'] as const) {
+        for (const n of c.needs?.[role] ?? []) expect(NEEDS, `${c.id} needs.${role}`).toContain(n);
+        const f = c.forAccess?.[role];
+        if (f) expect(ACCESS_FLAGS, `${c.id} forAccess.${role}`).toContain(f);
+      }
+    }
+  });
+
+  it('tags needs on the physical decks and ships access cards for every flag', () => {
+    expect(CARDS.filter((c) => c.needs).length).toBeGreaterThan(300);
+    for (const f of ACCESS_FLAGS.filter((x) => x !== 'noPenetration')) {
+      expect(CARDS.filter((c) => c.forAccess?.a === f || c.forAccess?.b === f).length, f).toBeGreaterThanOrEqual(5);
+    }
+    expect(CARDS.filter((c) => c.forAccess).length).toBeGreaterThanOrEqual(40);
+  });
+
+  it('drawn round and reward cards satisfy accessAllowed for the real actor, per flag and seat', () => {
+    for (const flag of ACCESS_FLAGS) {
+      for (const seat of [0, 1] as const) {
+        for (let seed = 1; seed <= 40; seed++) {
+          const flags: [AccessFlag[], AccessFlag[]] = seat === 0 ? [[flag], []] : [[], [flag]];
+          const couple = withAccess(flags, { apart: seed % 3 === 0 });
+          let st = init(players, makeSettings({ rounds: 10 }, couple), seed, T0);
+          const check = (id: string, actor: 0 | 1) => {
+            const c = CARD_BY_ID.get(id)!;
+            expect(accessAllowed(c, couple, actor), `${id} ${flag} seat ${seat} actor ${actor}`).toBe(true);
+          };
+          for (let guard = 0; guard < 80 && st.phase !== 'over'; guard++) {
+            if (st.card) check(st.card.id, st.actor);
+            if (st.phase === 'ready') st = must(st, 0, { t: 'start' });
+            else if (st.phase === 'active') st = must(st, st.actor === 0 ? 1 : 0, { t: 'broke' });
+            else if (st.phase === 'resolved') st = must(st, 0, { t: 'next' });
+            else if (st.phase === 'reward') {
+              if (st.rewardCard) check(st.rewardCard.id, st.rewardActor);
+              st = must(st, 0, { t: 'done' });
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('forAccess cards only appear when their partner has the flag, and exist when they do', () => {
+    for (const flag of ACCESS_FLAGS) {
+      const plain = withAccess([[], []]);
+      for (const actor of [0, 1] as const) {
+        expect(eligible(CARDS, plain, actor).some((c) => c.forAccess), `${flag} none`).toBe(false);
+        const flags: [AccessFlag[], AccessFlag[]] = [[], []];
+        flags[actor === 0 ? 1 : 0] = [flag]; // the partner (b) has it
+        const hasB = withAccess(flags);
+        for (const c of eligible(CARDS, hasB, actor)) {
+          if (c.forAccess?.b) expect(c.forAccess.b).toBe(flag);
+          expect(c.forAccess?.a).toBeUndefined();
+        }
+        if (flag !== 'noPenetration') {
+          expect(eligible(CARDS, hasB, actor).some((c) => c.forAccess?.b === flag), `${flag} b actor ${actor}`).toBe(true);
+        }
+      }
+      for (const actor of [0, 1] as const) {
+        const flags: [AccessFlag[], AccessFlag[]] = [[], []];
+        flags[actor] = [flag]; // the actor (a) has it
+        const hasA = withAccess(flags);
+        expect(eligible(CARDS, hasA, actor).some((c) => c.forAccess?.a === flag), `${flag} a actor ${actor}`).toBe(true);
+      }
+    }
+  });
+
+  it('mobility on one partner still leaves healthy pools at every heat', () => {
+    const rows: string[] = [];
+    for (const seat of [0, 1] as const) {
+      for (const apart of [false, true]) {
+        for (const h of [1, 2, 3, 4] as const) {
+          const couple = withAccess(seat === 0 ? [['mobility'], []] : [[], ['mobility']], { apart, heat: h });
+          for (const actor of [0, 1] as const) {
+            const counts = ALL_ROUND_TYPES.map((rt) => `${rt}=${eligible(DECKS[rt], couple, actor, { minHeat: h }).length}`);
+            const rw = eligible(REWARD_CARDS, couple, actor, { minHeat: h }).length;
+            rows.push(`mobility seat ${seat} ${apart ? 'apart' : 'together'} heat ${h} actor ${actor}: ${counts.join(' ')} reward=${rw}`);
+            for (const rt of ALL_ROUND_TYPES) {
+              expect(eligible(DECKS[rt], couple, actor, { minHeat: h }).length, `${rt} h${h} ${apart}`).toBeGreaterThanOrEqual(12);
+            }
+            expect(rw, `reward h${h}`).toBeGreaterThanOrEqual(6);
+          }
+        }
+      }
+    }
+    console.log(rows.join('\n'));
+  });
+
+  it('hands or stamina on a partner still leaves every deck well stocked at every heat', () => {
+    for (const flag of ['hands', 'stamina'] as const) {
+      for (const seat of [0, 1] as const) {
+        for (const actor of [0, 1] as const) {
+          for (const apart of [false, true]) {
+            for (const h of [1, 2, 3, 4] as const) {
+              const couple = withAccess(seat === 0 ? [[flag], []] : [[], [flag]], { apart, heat: h });
+              const min = apart ? 4 : flag === 'hands' ? 10 : 15;
+              for (const rt of ALL_ROUND_TYPES) {
+                expect(
+                  eligible(DECKS[rt], couple, actor, { minHeat: h }).length,
+                  `${flag} seat ${seat} actor ${actor} ${rt} h${h} ${apart ? 'apart' : 'together'}`,
+                ).toBeGreaterThanOrEqual(min);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('low stamina shortens the timer through cardSecs', () => {
+    const plain = init(players, makeSettings({ roundTypes: ['countdown-tease'] }, withAccess([[], []], { heat: 2 })), 3, T0);
+    const tired = init(players, makeSettings({ roundTypes: ['countdown-tease'] }, withAccess([[], ['stamina']], { heat: 2 })), 3, T0);
+    expect(plain.card!.secs).toBeGreaterThan(60);
+    expect(tired.card!.secs).toBeLessThanOrEqual(45);
+    expect(tired.durationMs).toBe(tired.card!.secs * 1000);
   });
 });

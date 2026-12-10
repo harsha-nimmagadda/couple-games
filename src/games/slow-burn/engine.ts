@@ -1,4 +1,4 @@
-import { eligible, pickCard } from '../../couple/content';
+import { cardSecs, eligible, pickCard } from '../../couple/content';
 import { DEFAULT_COUPLE, HEATS, parseCouple, type CoupleSetup, type Heat } from '../../couple/setup';
 import { makeRng, shuffle } from '../rng';
 import type { GameEngine, PartyView, PlayerInfo, PlayMode, Seat, ViewSummary } from '../types';
@@ -285,7 +285,7 @@ function drawFromDeck(
 
   for (const h of order) {
     const pool = eligible(deck, couple, actor, { heat: h, minHeat: h });
-    const picked = pickCard(rng, pool, usedIds);
+    const picked = pickCard(rng, pool, usedIds, { couple, actor });
     if (picked) return picked;
   }
   return undefined;
@@ -339,12 +339,12 @@ function emptyTypeCounts(): Record<RoundType, number> {
   };
 }
 
-function toActiveCard(c: SlowBurnCard): ActiveCard {
+function toActiveCard(c: SlowBurnCard, couple: CoupleSetup): ActiveCard {
   return {
     id: c.id,
     deck: c.deck as RoundType,
     heat: c.heat,
-    secs: c.secs,
+    secs: cardSecs(c.secs, couple),
     stepsCount: c.steps?.length ?? 0,
   };
 }
@@ -430,10 +430,10 @@ function advanceRound(s: SlowBurnState): SlowBurnState {
     actor: nextActor,
     phase: 'ready',
     heat,
-    card: toActiveCard(drawn),
+    card: toActiveCard(drawn, s.settings.couple),
     stepIndex: 0,
     roundStartedAt: null,
-    durationMs: drawn.secs * 1000,
+    durationMs: cardSecs(drawn.secs, s.settings.couple) * 1000,
     roundOutcome: null,
     usedIds: [...s.usedIds, drawn.id],
     typeCounts,
@@ -493,10 +493,10 @@ export function init(
     phase: 'ready',
     heat,
     heatOffset: 0,
-    card: toActiveCard(drawn),
+    card: toActiveCard(drawn, settings.couple),
     stepIndex: 0,
     roundStartedAt: null,
-    durationMs: drawn.secs * 1000,
+    durationMs: cardSecs(drawn.secs, settings.couple) * 1000,
     roundOutcome: null,
     timerN: 0,
     usedIds: [drawn.id],
