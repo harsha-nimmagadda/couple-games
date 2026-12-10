@@ -259,6 +259,11 @@ describe('physical access', () => {
     { id: 'chair-a', heat: 1, text: 'x', forAccess: { a: 'mobility' } },
     { id: 'plain', heat: 1, text: 'x' },
   ];
+  it('mobility also blocks rolling over / lying face-down for that role', () => {
+    const roll: Card[] = [{ id: 'roll-b', heat: 1, text: 'x', needs: { b: ['roll'] } }];
+    expect(eligible(roll, mk([], ['mobility']), 0)).toEqual([]);
+    expect(eligible(roll, mk(['mobility']), 0).length).toBe(1);
+  });
   const ids = (c: CoupleSetup, actor: 0 | 1 = 0) => eligible(cards, c, actor).map((x) => x.id);
   it('hides what a partner cannot do, per role', () => {
     expect(ids(mk())).toEqual(['kneel-a', 'carry-b', 'hands-a', 'long-b', 'pen', 'plain']);
