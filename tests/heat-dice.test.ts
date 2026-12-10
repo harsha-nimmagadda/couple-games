@@ -30,6 +30,8 @@ import {
 } from '../src/games/heat-dice/dice';
 import {
   apply,
+  CHOICE_OPTIONS,
+  diceKey,
   init,
   leave,
   parseAction,
@@ -704,5 +706,185 @@ describe('heat dice physical access', () => {
     if (card.secs) expect(s.wheelPick!.secs).toBeLessThanOrEqual(45);
     expect(wheelSecs(card, base)).toBe(card.secs ?? null);
     expect(TIME_BY_ID.get('tm-90')!.needs?.a).toContain('long');
+  });
+});
+
+describe("heat-dice Partner's choice tokens", () => {
+  /** Seat 0 rolls and skips so seat 1 holds a token; seat 1 then rolls, so seat 0 may spend... seat 1 holds it. */
+  function withToken(gameMode: 'dice' | 'wheel' = 'dice', mode: 'online' | 'pass' = 'online', couple: Partial<CoupleSetup> = {}, overrides: Partial<HeatDiceSettings> = {}) {
+    let s = init(players, makeSettings({ mode: gameMode, ...overrides }, couple), 7, T0, mode);
+    s = must(s, 0, { t: 'roll' });
+    s = must(s, 0, { t: 'skip' }); // seat 1 earns a token; seat 1's turn
+    expect(s.forfeits).toEqual([0, 1]);
+    s = must(s, 1, { t: 'roll' });
+    s = must(s, 0, { t: 'done' }); // seat 0's turn again, seat 1 holds the token
+    expect(s.actor).toBe(0);
+    s = must(s, 0, { t: 'roll' });
+    expect(s.phase).toBe('result');
+    return s;
+  }
+
+  for (const gm of ['dice', 'wheel'] as const) {
+    it(`${gm}: the partner spends a token after the roll and picks one of 3 alternatives`, () => {
+      let s = withToken(gm);
+      const before = JSON.stringify(s.dice ?? s.wheelPick);
+      expect(apply(s, 0, { t: 'spend' }, T0)).toBeNull(); // not on your own turn
+      const spent = must(s, 1, { t: 'spend' });
+      expect(spent.phase).toBe('choosing');
+      expect(spent.forfeits).toEqual([0, 0]);
+      expect(spent.options).toHaveLength(CHOICE_OPTIONS);
+      expect(new Set(spent.options).size).toBe(CHOICE_OPTIONS);
+      expect(apply(spent, 0, { t: 'done' }, T0)).toBeNull();
+      expect(apply(spent, 0, { t: 'skip' }, T0)).toBeNull();
+      expect(apply(spent, 1, { t: 'spend' }, T0)).toBeNull();
+      expect(apply(spent, 0, { t: 'pickFor', id: spent.options[0]! }, T0)).toBeNull(); // only chooser
+      expect(apply(spent, 1, { t: 'pickFor', id: 'nope' }, T0)).toBeNull();
+      const id = spent.options[1]!;
+      s = must(spent, 1, { t: 'pickFor', id });
+      expect(s.phase).toBe('result');
+      expect(s.chooser).toBeNull();
+      expect(JSON.stringify(s.dice ?? s.wheelPick)).not.toBe(before);
+      expect((s.dice ?? s.wheelPick)!.chosenBy).toBe(1);
+      expect(s.timerN).toBeGreaterThan(spent.timerN - 1);
+      expect(apply(s, 1, { t: 'spend' }, T0)).toBeNull(); // no second spend on one card
+      if (gm === 'wheel') expect(s.wheelWedges![s.wheelPick!.index]).toBe(id);
+      expect(parseView(JSON.parse(JSON.stringify({ pub: publicView(s), priv: null })))).not.toBeNull();
+    });
+  }
+
+  it('cannot spend without a token, before rolling, or after the card is done', () => {
+    let s = init(players, makeSettings(), 3, T0);
+    s = must(s, 0, { t: 'roll' });
+    expect(apply(s, 1, { t: 'spend' }, T0)).toBeNull(); // no token
+    const t = withToken();
+    const finished = must(t, 0, { t: 'done' }); // card finished: seat 1's turn, seat 1 cannot spend on own turn
+    expect(apply(finished, 1, { t: 'spend' }, T0)).toBeNull();
+    expect(finished.phase).toBe('ready');
+    expect(apply(finished, 0, { t: 'spend' }, T0)).toBeNull(); // not rolled yet / no token
+  });
+
+  it('skipping a chosen card gives the token back', () => {
+    let s = must(withToken(), 1, { t: 'spend' });
+    s = must(s, 1, { t: 'pickFor', id: s.options[0]! });
+    s = must(s, 0, { t: 'skip' });
+    expect(s.forfeits).toEqual([0, 1]);
+  });
+
+  it('online the options are private to the chooser; on one phone they are public', () => {
+    for (const gm of ['dice', 'wheel'] as const) {
+      const on = must(withToken(gm, 'online'), 1, { t: 'spend' });
+      expect(publicView(on).options).toBeNull();
+      expect(publicView(on).chooser).toBe(1);
+      expect(privateView(on, 1)).toEqual({ options: on.options });
+      expect(privateView(on, 0)).toBeNull();
+      const actorJson = JSON.stringify({ pub: publicView(on), priv: privateView(on, 0) });
+      for (const id of on.options) expect(actorJson).not.toContain(id);
+      const view = JSON.parse(JSON.stringify({ pub: publicView(on), priv: privateView(on, 1) }));
+      expect(parseView(view)).toEqual(view);
+      expect(summary(publicView(on)).toAct).toEqual([1]);
+
+      const pass = must(withToken(gm, 'pass'), 1, { t: 'spend' });
+      expect(publicView(pass).options).toEqual(pass.options);
+      expect(privateView(pass, 1)).toBeNull();
+      const pv = JSON.parse(JSON.stringify({ pub: publicView(pass), priv: null }));
+      expect(parseView(pv)).toEqual(pv);
+    }
+  });
+
+  it('offered options respect the actor filters and re-deal on a heat change', () => {
+    const couple = parseCouple({
+      heat: 4,
+      partners: [
+        { name: 'A', body: 'vulva', access: ['mobility'], feel: { genitals: 'none' } },
+        { name: 'B', body: 'penis', prefs: { oral: 'none' } },
+      ],
+    });
+    for (const gm of ['dice', 'wheel'] as const) {
+      for (let seed = 1; seed <= 15; seed++) {
+        let s = init(players, makeSettings({ ramp: false, mode: gm }, couple), seed, T0);
+        s = must(s, 0, { t: 'roll' });
+        s = must(s, 0, { t: 'skip' });
+        s = must(s, 1, { t: 'roll' });
+        s = must(s, 0, { t: 'done' });
+        s = must(s, 0, { t: 'roll' });
+        s = must(s, 1, { t: 'spend' });
+        const check = (st: HeatDiceState) => {
+          for (const id of st.options) {
+            if (gm === 'wheel') {
+              const c = WHEEL_BY_ID.get(id)!;
+              expect(eligible([c], couple, 0, { heat: st.heat }), id).toHaveLength(1);
+            } else {
+              const [a, w, t] = id.split('|');
+              expect(isValidCombo(ACTION_BY_ID.get(a!)!, WHERE_BY_ID.get(w!)!, TIME_BY_ID.get(t!)!, couple, 0), id).toBe(true);
+              expect(Math.max(ACTION_BY_ID.get(a!)!.heat, WHERE_BY_ID.get(w!)!.heat, TIME_BY_ID.get(t!)!.heat)).toBeLessThanOrEqual(4);
+            }
+          }
+        };
+        expect(s.options.length).toBeGreaterThan(0);
+        check(s);
+        const cooler = apply(s, 0, { t: 'heat', delta: -1 }, T0)!;
+        expect(cooler.phase).toBe('choosing');
+        expect(cooler.heat).toBe(3);
+        check(cooler);
+        if (gm === 'wheel') for (const id of cooler.options) expect(WHEEL_BY_ID.get(id)!.heat).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  it('dice options never repeat the current roll', () => {
+    const s = must(withToken('dice'), 1, { t: 'spend' });
+    const cur = `${s.dice!.actionId}|${s.dice!.whereId}`;
+    for (const id of s.options) expect(id.startsWith(cur + '|')).toBe(false);
+    expect(diceKey('a', 'b', 'c')).toBe('a|b|c');
+  });
+
+  it('rejects malformed token actions and views', () => {
+    expect(parseAction({ t: 'pickFor', id: 'nope' })).toBeNull();
+    expect(parseAction({ t: 'pickFor' })).toBeNull();
+    expect(parseAction({ t: 'spend' })).toEqual({ t: 'spend' });
+    const on = must(withToken(), 1, { t: 'spend' });
+    const pub = JSON.parse(JSON.stringify(publicView(on)));
+    expect(parseAction({ t: 'pickFor', id: on.options[0] })).not.toBeNull();
+    expect(parseView({ pub, priv: { options: ['bogus'] } })).toBeNull();
+    expect(parseView({ pub: { ...pub, chooser: null }, priv: null })).toBeNull(); // choosing needs a chooser
+    expect(parseView({ pub: { ...pub, chooser: pub.actor }, priv: null })).toBeNull(); // chooser is not the actor
+    expect(parseView({ pub: { ...pub, phase: 'result' }, priv: null })).toBeNull(); // chooser outside choosing
+    expect(parseView({ pub: { ...pub, options: ['bogus'] }, priv: null })).toBeNull();
+    expect(parseView({ pub, priv: { options: on.options } })).not.toBeNull();
+  });
+
+  it('plays full matches with tokens spent, in every mode', () => {
+    for (const mode of ['pass', 'online'] as const) {
+      for (const gameMode of ['dice', 'wheel'] as const) {
+        const settings = makeSettings({ rounds: 10, ramp: true, mode: gameMode }, { heat: 4 });
+        const r = new MatchRunner(game, players, settings, { manual: true, now: () => T0, seed: 5, mode });
+        let guard = 0;
+        let spends = 0;
+        while (!r.over && guard++ < 200) {
+          const pub = r.view(null).pub as ReturnType<typeof publicView>;
+          const partner = pub.actor === 0 ? 1 : 0;
+          expect(parseView(JSON.parse(JSON.stringify(r.view(0))))).not.toBeNull();
+          expect(parseView(JSON.parse(JSON.stringify(r.view(1))))).not.toBeNull();
+          if (pub.phase === 'ready') {
+            expect(r.submit(pub.actor, { t: 'roll' })).toBe(true);
+          } else if (pub.phase === 'result') {
+            if (pub.forfeits[partner] > 0 && guard % 2 === 0) {
+              expect(r.submit(partner, { t: 'spend' })).toBe(true);
+              spends++;
+            } else {
+              expect(r.submit(pub.actor, guard % 3 === 0 ? { t: 'skip' } : { t: 'done' })).toBe(true);
+            }
+          } else if (pub.phase === 'choosing') {
+            const opts = (mode === 'pass' ? pub.options : (r.view(pub.chooser!).priv as { options: string[] } | null)?.options) ?? [];
+            expect(opts.length).toBeGreaterThan(0);
+            expect(r.submit(pub.chooser!, { t: 'pickFor', id: opts[0]! })).toBe(true);
+          }
+        }
+        expect(r.over).toBe(true);
+        expect(spends).toBeGreaterThan(0);
+        expect(r.summary().outcome).not.toBeNull();
+        r.stop();
+      }
+    }
   });
 });
