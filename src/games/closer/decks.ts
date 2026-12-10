@@ -133,6 +133,11 @@ export const SPARK_CARDS: CloserCard[] = [
   card('spark', 'sp-82', 'warm', 1, 'What would you like to thank {b} for tonight, however small it seems?'),
   card('spark', 'sp-83', 'warm', 1, 'What is the best part of waking up or winding down beside {b}?'),
   card('spark', 'sp-84', 'warm', 1, 'Which three words would you put on a tiny sign hanging in our home?'),
+  // Access-aware cards
+  card('spark', 'sp-85', 'light', 1, 'What has your body taught you about {b} that you would never have learned any other way?', { forAccess: { a: 'stamina' } }),
+  card('spark', 'sp-86', 'light', 1, 'What is the most comfortable spot you have found for a lazy, close afternoon with {b}: bed, couch, chair, or somewhere surprising?', { forAccess: { a: 'mobility' } }),
+  card('spark', 'sp-87', 'light', 1, 'What is a small thing you do now that you used to do differently, and that {b} has made feel normal and easy?', { forAccess: { a: 'hands' } }),
+  card('spark', 'sp-88', 'light', 1, 'What is something your body does really well that has nothing to do with doing it fast or doing it for long?', { forAccess: { a: 'stamina' } }),
 ];
 
 // ============================================================================
@@ -221,6 +226,11 @@ export const US_CARDS: CloserCard[] = [
   card('us', 'us-78', 'warm', 1, 'What is one old photo, note, or ticket stub of ours that makes your heart squeeze?'),
   card('us', 'us-79', 'warm', 1, 'What is a way {b} has made you braver?'),
   card('us', 'us-80', 'warm', 1, 'Which moment of {b}\'s thoughtfulness did you tell someone else about afterwards?'),
+  // Access-aware cards
+  card('us', 'us-81', 'deep', 1, 'What is a moment when {b} adapted something for us without making it a big deal, and how did that feel to you?', { forAccess: { a: 'mobility' } }),
+  card('us', 'us-82', 'warm', 1, 'What has {b} figured out about your body that took you a while to put into words yourself?', { forAccess: { a: 'sensation' } }),
+  card('us', 'us-83', 'deep', 1, 'When did you first feel completely at ease letting {b} help you, and what did {b:they} do that made that possible?', { forAccess: { a: 'hands' } }),
+  card('us', 'us-84', 'warm', 1, 'What is something about the way your body works that has actually made the two of you closer?', { forAccess: { b: 'stamina' } }),
 ];
 
 // ============================================================================
@@ -315,6 +325,15 @@ export const DEEPER_CARDS: CloserCard[] = [
   card('deeper', 'dp-84', 'warm', 1, 'What has {b} given you that you could never put a price on?'),
   card('deeper', 'dp-85', 'warm', 1, 'What do you want to say to {b} that you were afraid might sound too soft?'),
   card('deeper', 'dp-86', 'warm', 1, 'What feels like a gift in your relationship that you do not want to take for granted?'),
+  // Access-aware cards
+  card('deeper', 'dp-87', 'deep', 1, 'How has your body changed over the years, and which of those changes do you want {b} to understand better?', { forAccess: { a: 'mobility' } }),
+  card('deeper', 'dp-88', 'deep', 1, 'What does care from {b} feel like when it is intimacy, and what does it feel like when it tips into caregiving? Where is the line for you?', { forAccess: { a: 'mobility' } }),
+  card('deeper', 'dp-89', 'deep', 1, 'When you are in pain or worn out, what do you most want {b} to say or do, and what would you rather {b:they} did not?', { forAccess: { a: 'stamina' } }),
+  card('deeper', 'dp-90', 'deep', 1, 'What is it like for you to ask {b} for help during sex or closeness, and what would make asking easier?', { forAccess: { a: 'hands' } }),
+  card('deeper', 'dp-91', 'deep', 1, 'How do you feel about {b:their} body changing, or {b:their} limits, and is there anything you worry about saying out loud?', { forAccess: { b: 'mobility' } }),
+  card('deeper', 'dp-92', 'deep', 1, 'What does it feel like for you to be touched where you can feel less, and what do you wish {b} knew about that?', { forAccess: { a: 'sensation' } }),
+  card('deeper', 'dp-93', 'deep', 1, 'Is there any fear you carry about being seen as a patient or a project rather than a lover? What helps you feel like a lover?', { forAccess: { a: 'mobility' } }),
+  card('deeper', 'dp-94', 'deep', 1, 'What does {b} do that makes you feel like penetration, or its absence, is a small part of what makes sex good for us?', { forAccess: { a: 'noPenetration' } }),
 ];
 
 // ============================================================================
@@ -455,6 +474,30 @@ export const DESIRE_CARDS: CloserCard[] = [
   card('desire', 'ds-125', 'warm', 4, 'What does being completely satisfied with {b} feel like in your body and your heart?', { tags: ['nudity', 'climax'] }),
   card('desire', 'ds-126', 'warm', 4, 'What is your favourite way to hold {b} after sex?', { tags: ['nudity'] }),
   card('desire', 'ds-127', 'warm', 4, 'What do you want {b} to know about how much you enjoy making love to {b:them}?'),
+  // Access-aware cards
+  card('desire', 'ds-128', 'light', 2, 'What is the most attractive way {b} has ever used the chair or {b:their} way of moving to flirt with you?', { forAccess: { b: 'mobility' } }),
+  card('desire', 'ds-129', 'light', 2, 'What kind of kiss at seated height, with {b} close and leaning in, makes your whole body wake up?', { forAccess: { a: 'mobility' } }),
+  card('desire', 'ds-130', 'light', 2, 'Which spot above the waist, like your neck, ears, lips, or scalp, do you wish {b} would spend more time on?', { forAccess: { a: 'sensation' } }),
+  card('desire', 'ds-131', 'warm', 2, 'What makes you feel wanted by {b} when sex is not on the table tonight because of pain or tiredness?', { forAccess: { a: 'stamina' } }),
+  card('desire', 'ds-132', 'warm', 2, 'What new way of feeling close with {b} have you found that you did not expect to love as much as you do?', { forAccess: { a: 'mobility' } }),
+  card('desire', 'ds-133', 'light', 2, "What do you love about being kissed, held, and teased with {b} without anyone's hands doing the heavy lifting?", { forAccess: { a: 'hands' } }),
+  card('desire', 'ds-134', 'deep', 3, 'If {b} sat on your lap with the chair braked and your hands free to roam, what would you want to do first?', { forAccess: { a: 'mobility' } }),
+  card('desire', 'ds-135', 'deep', 3, 'Where on your body do you feel the most now, and what pressure, temperature, or breath turns that spot up to full volume?', { forAccess: { a: 'sensation' } }),
+  card('desire', 'ds-136', 'deep', 3, 'What would you like {b} to narrate out loud while you watch {b:their} face, so your turn-on comes through your eyes and ears?', { forAccess: { a: 'sensation' } }),
+  card('desire', 'ds-137', 'deep', 3, 'What would it feel like if {b} guided your hands over {b:their} body, slowly, showing you exactly where and how?', { forAccess: { a: 'hands' } }),
+  card('desire', 'ds-138', 'deep', 3, 'What do you love about grinding, thigh pressure, and slow friction as the main event rather than the warm-up?', { forAccess: { a: 'noPenetration' } }),
+  card('desire', 'ds-139', 'deep', 3, 'What would a slow side-lying session with plenty of pillows and no rush look like for the two of you?', { forAccess: { a: 'stamina' } }),
+  card('desire', 'ds-140', 'deep', 3, 'What do you want to say or whisper in {b:their} ear to lead {b:them} through touching you, with your voice doing the work?', { forAccess: { a: 'hands' } }),
+  card('desire', 'ds-141', 'deep', 3, 'How would you like to turn a transfer from chair to bed into slow, teasing foreplay?', { forAccess: { a: 'mobility' } }),
+  card('desire', 'ds-142', 'deep', 3, 'What boundary or preference would you like {b} to know about when you are on the edge of the bed, on a wedge, or propped on pillows?', { forAccess: { b: 'mobility' } }),
+  card('desire', 'ds-143', 'deep', 4, 'Which erogenous zones have you found or reclaimed above the line where sensation changes, and how do you want {b} to explore them?', { forAccess: { a: 'sensation' } }),
+  card('desire', 'ds-144', 'deep', 4, 'If we made a map of your body, marking where touch lights up, where it fades, and where it is surprising, how would you want to draw it with {b}?', { forAccess: { a: 'sensation' } }),
+  card('desire', 'ds-145', 'deep', 4, 'What would you want us to do for a whole hour of outercourse, with no penetration and nobody keeping score?', { forAccess: { a: 'noPenetration' } }),
+  card('desire', 'ds-146', 'deep', 4, 'How does a toy used externally, set against skin and left to hum, change the way you build toward an orgasm?', { forAccess: { a: 'noPenetration' } }),
+  card('desire', 'ds-147', 'deep', 4, 'What do you want {b} to do with a hands-free or app-controlled toy while you simply lie back and watch {b:them} react?', { forAccess: { a: 'hands' } }),
+  card('desire', 'ds-148', 'deep', 4, 'What does orgasm feel like for you now, whether it is in your whole body, your head, or somewhere unexpected? What do you want {b} to notice?', { forAccess: { a: 'sensation' } }),
+  card('desire', 'ds-149', 'deep', 4, 'What is the most intense thing we could try with you in the chair or propped on the bed, with {b} doing the moving?', { forAccess: { a: 'mobility' } }),
+  card('desire', 'ds-150', 'warm', 4, 'After sex, what helps your body settle: heat, pillows, stillness, slow touch? What do you want {b} to do?', { forAccess: { a: 'stamina' } }),
 ];
 
 // ============================================================================
@@ -547,6 +590,23 @@ export const TINY_ACTS_CARDS: CloserCard[] = [
   card('tiny-acts', 'ta-79', 'warm', 1, 'Send a picture of something small and ordinary that made you smile today and explain why it did.', { where: 'apart' }),
   card('tiny-acts', 'ta-80', 'warm', 1, 'Look at {b} on screen, hold up one hand, and wait for {b:them} to match it, palm to palm, for 45 seconds.', { where: 'apart', secs: 45 }),
   card('tiny-acts', 'ta-81', 'warm', 1, 'Leave {b} a voicemail right now saying exactly how you want {b:them} to feel when {b:they} wake up tomorrow.', { where: 'apart' }),
+  // Access-aware cards
+  card('tiny-acts', 'ta-82', 'light', 1, 'Bring your face down to {b:their} seated height and share three slow kisses, letting {b:them} set the pace.', { forAccess: { b: 'mobility' }, where: 'together', needs: { a: ['kneel'] } }),
+  card('tiny-acts', 'ta-83', 'light', 1, 'Sit knee to knee with the chair braked and share a hand-to-hand massage, taking turns.', { forAccess: { a: 'mobility' }, where: 'together', needs: { a: ['hands'], b: ['hands'] } }),
+  card('tiny-acts', 'ta-84', 'deep', 1, 'Trace a slow line from {b:their} wrist up to {b:their} shoulder and ask which spots feel best.', { forAccess: { b: 'sensation' }, where: 'together' }),
+  card('tiny-acts', 'ta-85', 'deep', 1, 'Lie side by side, face to face, and share slow breaths for 45 seconds with your foreheads touching.', { forAccess: { a: 'stamina' }, secs: 45, where: 'together' }),
+  card('tiny-acts', 'ta-86', 'light', 1, 'Let {b} guide your hand onto the place on {b:their} body where {b:they} want your touch, and stay there gently.', { forAccess: { a: 'hands' }, where: 'together' }),
+  card('tiny-acts', 'ta-87', 'deep', 1, 'Use your cheek or your lips to stroke along {b:their} arm and shoulder, slowly, listening for what feels good.', { forAccess: { a: 'hands' }, where: 'together' }),
+  card('tiny-acts', 'ta-88', 'warm', 1, 'Wrap {b} in a warm, snug blanket hug from the side with pillows tucked behind both of you, and stay for 30 seconds.', { forAccess: { a: 'stamina' }, secs: 30, where: 'together' }),
+  card('tiny-acts', 'ta-89', 'light', 1, 'Bring one thing {b} needs right to the chair, like a drink, a blanket, or a pillow, and give it with a kiss.', { forAccess: { b: 'mobility' }, where: 'together', needs: { a: ['move'] } }),
+  card('tiny-acts', 'ta-90', 'deep', 1, 'Take 60 seconds to map where {b} can feel the lightest touch, using a fingertip, a breath, and a warm palm in turn.', { forAccess: { b: 'sensation' }, secs: 60, where: 'together' }),
+  card('tiny-acts', 'ta-91', 'warm', 1, 'Say out loud one way you two have found to feel close that you never expected to love, then kiss {b:their} hand.', { forAccess: { a: 'mobility' }, where: 'together' }),
+  card('tiny-acts', 'ta-92', 'warm', 1, 'Rest your head on {b:their} lap or against {b:their} side and tell {b:them} what you love about being held this way.', { forAccess: { b: 'stamina' }, where: 'together' }),
+  card('tiny-acts', 'ta-93', 'light', 1, 'Give {b} a voice-led touch: tell {b:them} exactly where and how to stroke your arm, then say thank you.', { forAccess: { a: 'hands' }, where: 'together' }),
+  card('tiny-acts', 'ta-94', 'light', 1, 'Tell {b} on camera, in slow detail, where you would like to be kissed most when you are next together.', { forAccess: { a: 'sensation' }, where: 'apart' }),
+  card('tiny-acts', 'ta-95', 'deep', 1, 'Describe a perfect slow, low-effort evening in bed together and invite {b} to add one detail.', { forAccess: { a: 'stamina' }, where: 'apart' }),
+  card('tiny-acts', 'ta-96', 'warm', 1, 'Tell {b} one thing about how {b:they} move, or {b:their} chair, that you find quietly sexy.', { forAccess: { b: 'mobility' }, where: 'apart' }),
+  card('tiny-acts', 'ta-97', 'deep', 1, 'Use your voice alone to lead {b} through three slow breaths, matching them with {b:their} chest.', { forAccess: { a: 'hands' }, secs: 30, where: 'apart' }),
 ];
 
 // ============================================================================
@@ -635,6 +695,13 @@ export const FUTURE_CARDS: CloserCard[] = [
   card('future', 'fu-78', 'warm', 1, 'What is a hope for our future that makes you smile the moment you think of it?'),
   card('future', 'fu-79', 'warm', 1, 'How would you like us to keep falling in love as the years pass?'),
   card('future', 'fu-80', 'warm', 1, 'What is something simple you are looking forward to doing with {b} this weekend?'),
+  // Access-aware cards
+  card('future', 'fu-81', 'deep', 1, 'What would you want an accessible, restful trip together to look like, with step-free paths and plenty of slow mornings?', { forAccess: { a: 'mobility' } }),
+  card('future', 'fu-82', 'warm', 1, 'How do you want us to keep finding new ways to feel close as our bodies keep changing?', { forAccess: { a: 'stamina' } }),
+  card('future', 'fu-83', 'deep', 1, 'What would you like to explore together in the coming year that has nothing to do with penetration?', { forAccess: { a: 'noPenetration' } }),
+  card('future', 'fu-84', 'deep', 1, 'What do you want {b} to know about how to plan intimate time around your good hours, rather than the clock?', { forAccess: { b: 'stamina' } }),
+  card('future', 'fu-85', 'warm', 1, 'What gear, furniture, or small changes would make our bedroom feel more like yours, and what would be fun to buy together?', { forAccess: { a: 'mobility' } }),
+  card('future', 'fu-86', 'warm', 1, 'What toys or aids, like hands-free or app-controlled ones, would you love to try next?', { forAccess: { a: 'hands' } }),
 ];
 
 export const CARDS: CloserCard[] = [
