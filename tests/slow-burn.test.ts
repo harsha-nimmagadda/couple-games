@@ -36,6 +36,7 @@ import {
   type RoundType,
 } from '../src/games/slow-burn/cards';
 import {
+  CHOICE_OPTIONS,
   apply,
   init,
   leave,
@@ -731,5 +732,192 @@ describe('numb below the waist (feel map)', () => {
     }
     console.log(rows.join(' '));
     for (const r of rows) if (!r.startsWith('reward')) expect(Number(r.split('=')[1]), r).toBeGreaterThanOrEqual(15);
+  });
+});
+
+describe("Partner's choice tokens", () => {
+  /** Seat 0 (teaser) skips round 1, so seat 1 holds a token; round 2 has seat 1 as teaser, then seat 0 is teaser in round 3. */
+  function withToken(mode: 'online' | 'pass' = 'online', couple: Partial<CoupleSetup> = {}, seed = 7) {
+    let s = init(players, makeSettings({}, couple), seed, T0, mode);
+    s = must(s, 0, { t: 'skip' });
+    expect(s.forfeits).toEqual([0, 1]);
+    expect(s.actor).toBe(1);
+    // seat 1 is now the teaser; seat 1 holds the token, so go on until seat 0 is the teaser again
+    s = must(s, 1, { t: 'start' });
+    s = must(s, 0, { t: 'broke' });
+    s = must(s, 0, { t: 'next' });
+    expect(s.actor).toBe(0);
+    expect(s.phase).toBe('ready');
+    expect(s.forfeits).toEqual([0, 1]);
+    return s;
+  }
+
+  it('skipping earns the other partner a token and leaves willpower scores alone', () => {
+    let s = init(players, makeSettings(), 5, T0);
+    s = must(s, 0, { t: 'skip' });
+    expect(s.forfeits).toEqual([0, 1]);
+    expect(s.scores).toEqual([0, 0]);
+    s = must(s, 1, { t: 'start' });
+    s = must(s, 1, { t: 'skip' }); // teaser skipping mid-timer gives the resister the token
+    expect(s.forfeits).toEqual([1, 1]);
+    expect(s.scores).toEqual([0, 0]);
+  });
+
+  it('the resister spends a token while the card shows and picks one of 3 same-type cards', () => {
+    let s = withToken();
+    const before = s.card!;
+    expect(apply(s, 0, { t: 'spend' }, T0)).toBeNull(); // the teacher cannot spend on their own card
+    s = must(s, 1, { t: 'spend' });
+    expect(s.phase).toBe('choosing');
+    expect(s.forfeits).toEqual([0, 0]);
+    expect(s.options).toHaveLength(CHOICE_OPTIONS);
+    expect(new Set(s.options).size).toBe(CHOICE_OPTIONS);
+    for (const id of s.options) {
+      expect(CARD_BY_ID.get(id)!.deck).toBe(before.deck);
+      expect(id).not.toBe(before.id);
+    }
+    expect(apply(s, 0, { t: 'start' }, T0)).toBeNull(); // no starting while choosing
+    expect(apply(s, 0, { t: 'skip' }, T0)).toBeNull();
+    expect(apply(s, 0, { t: 'pickFor', id: s.options[0]! }, T0)).toBeNull(); // only the chooser picks
+    expect(apply(s, 1, { t: 'pickFor', id: before.id }, T0)).toBeNull(); // must be one of the offered
+    const pickId = s.options[1]!;
+    s = must(s, 1, { t: 'pickFor', id: pickId });
+    expect(s.phase).toBe('ready');
+    expect(s.card).toMatchObject({ id: pickId, deck: before.deck, chosenBy: 1 });
+    expect(s.usedIds).toContain(pickId);
+    expect(s.durationMs).toBe(s.card!.secs * 1000);
+    expect(must(s, 0, { t: 'start' }).phase).toBe('active');
+  });
+
+  it('cannot spend without a token, twice, once the timer runs, or on the reward card', () => {
+    const none = init(players, makeSettings(), 3, T0);
+    expect(apply(none, 1, { t: 'spend' }, T0)).toBeNull();
+    const s = withToken();
+    const c = must(s, 1, { t: 'spend' });
+    expect(apply(c, 1, { t: 'spend' }, T0)).toBeNull();
+    const started = must(s, 0, { t: 'start' });
+    expect(apply(started, 1, { t: 'spend' }, T0)).toBeNull();
+    const resolved = must(started, 1, { t: 'broke' });
+    expect(apply(resolved, 1, { t: 'spend' }, T0)).toBeNull();
+    const reward = { ...resolved, phase: 'reward' as const, card: null };
+    expect(apply(reward, 1, { t: 'spend' }, T0)).toBeNull();
+    // after a pick the token is gone, so a second spend on the same card fails
+    const picked = must(c, 1, { t: 'pickFor', id: c.options[0]! });
+    expect(apply(picked, 1, { t: 'spend' }, T0)).toBeNull();
+  });
+
+  it('skipping a chosen card gives the token back', () => {
+    let s = must(withToken(), 1, { t: 'spend' });
+    s = must(s, 1, { t: 'pickFor', id: s.options[0]! });
+    s = must(s, 0, { t: 'skip' });
+    expect(s.forfeits).toEqual([0, 1]);
+  });
+
+  it('online the options are private to the chooser; on one phone they are on the shared screen', () => {
+    const on = must(withToken('online'), 1, { t: 'spend' });
+    expect(publicView(on).options).toBeNull();
+    expect(publicView(on).chooser).toBe(1);
+    expect(privateView(on, 1)).toEqual({ options: on.options });
+    expect(privateView(on, 0)).toBeNull();
+    expect(JSON.stringify({ pub: publicView(on), priv: privateView(on, 0) })).not.toContain(on.options[0]!);
+    const view = JSON.parse(JSON.stringify({ pub: publicView(on), priv: privateView(on, 1) }));
+    expect(parseView(view)).toEqual(view);
+    expect(summary(publicView(on)).toAct).toEqual([1]);
+
+    const pass = must(withToken('pass'), 1, { t: 'spend' });
+    expect(publicView(pass).options).toEqual(pass.options);
+    expect(privateView(pass, 1)).toBeNull();
+    const pv = JSON.parse(JSON.stringify({ pub: publicView(pass), priv: null }));
+    expect(parseView(pv)).toEqual(pv);
+  });
+
+  it('offered cards respect the teaser filters and change with the heat', () => {
+    const couple = parseCouple({
+      heat: 4,
+      partners: [
+        { name: 'A', body: 'vulva', access: ['mobility'], feel: { genitals: 'none' }, prefs: { oral: 'none' } },
+        { name: 'B', body: 'penis', limits: ['anal'] },
+      ],
+    });
+    for (let seed = 1; seed <= 25; seed++) {
+      let s = init(players, makeSettings({ ramp: false }, couple), seed, T0);
+      s = must(s, 0, { t: 'skip' });
+      s = must(s, 1, { t: 'skip' });
+      s = must(s, 0, { t: 'skip' });
+      const resister: 0 | 1 = s.actor === 0 ? 1 : 0;
+      expect(s.forfeits[resister]).toBeGreaterThan(0);
+      s = must(s, resister, { t: 'spend' });
+      const allowed = new Set(eligible(DECKS[s.card!.deck], s.settings.couple, s.actor).map((c) => c.id));
+      for (const id of s.options) expect(allowed.has(id), id).toBe(true);
+      const cooler = apply(s, 0, { t: 'heat', delta: -1 }, T0)!;
+      expect(cooler.phase).toBe('choosing');
+      for (const id of cooler.options) expect(CARD_BY_ID.get(id)!.heat).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('rejects malformed token actions and views', () => {
+    expect(parseAction({ t: 'pickFor', id: 'nope' })).toBeNull();
+    expect(parseAction({ t: 'pickFor' })).toBeNull();
+    expect(parseAction({ t: 'spend' })).toEqual({ t: 'spend' });
+    const on = must(withToken(), 1, { t: 'spend' });
+    const rewardId = REWARD_CARDS[0]!.id;
+    const v = JSON.parse(JSON.stringify({ pub: publicView(on), priv: { options: [rewardId] } }));
+    expect(parseView(v)).toBeNull(); // options must be round cards
+    const other = ALL_ROUND_TYPES.find((t) => t !== on.card!.deck)!;
+    const w = JSON.parse(JSON.stringify({ pub: publicView(on), priv: { options: [DECKS[other][0]!.id] } }));
+    expect(parseView(w)).toBeNull(); // and of the card's round type
+    const x = JSON.parse(JSON.stringify({ pub: { ...publicView(on), chooser: null }, priv: null }));
+    expect(parseView(x)).toBeNull(); // choosing needs a chooser
+    const y = JSON.parse(JSON.stringify({ pub: { ...publicView(withToken()), forfeits: [0] }, priv: null }));
+    expect(parseView(y)).toBeNull();
+  });
+
+  it('leftover tokens show as favours in the final summary', () => {
+    let s = init(players, makeSettings(), 9, T0);
+    s = must(s, 0, { t: 'skip' });
+    const over = must(s, 0, { t: 'end' });
+    expect(summary(publicView(over)).outcome?.text).toContain('favours');
+  });
+
+  it('plays full matches through MatchRunner with tokens spent', () => {
+    for (const mode of ['pass', 'online'] as const) {
+      let now = T0;
+      const settings = makeSettings({ rounds: 6, ramp: true }, { heat: 4 });
+      const r = new MatchRunner(game, players, settings, { manual: true, now: () => now, seed: 21, mode });
+      let guard = 0;
+      let spent = 0;
+      let picked = 0;
+      while (!r.over && guard++ < 200) {
+        const pub = r.view(null).pub as ReturnType<typeof publicView>;
+        const resister = pub.actor === 0 ? 1 : 0;
+        expect(parseView(JSON.parse(JSON.stringify(r.view(0))))).not.toBeNull();
+        expect(parseView(JSON.parse(JSON.stringify(r.view(1))))).not.toBeNull();
+        if (pub.phase === 'ready') {
+          if (guard === 1) {
+            expect(r.submit(pub.actor, { t: 'skip' })).toBe(true);
+          } else if (pub.forfeits[resister] > 0 && !pub.card!.chosenBy && spent < 2) {
+            expect(r.submit(resister, { t: 'spend' })).toBe(true);
+            spent++;
+          } else {
+            expect(r.submit(0, { t: 'start' })).toBe(true);
+          }
+        } else if (pub.phase === 'choosing') {
+          const opts = pub.options ?? (r.view(pub.chooser!).priv as { options: string[] }).options;
+          expect(r.submit(pub.chooser!, { t: 'pickFor', id: opts[0]! })).toBe(true);
+          picked++;
+        } else if (pub.phase === 'active') {
+          now += pub.timer!.limitMs;
+          r.tick();
+        } else if (pub.phase === 'resolved') {
+          expect(r.submit(0, { t: 'next' })).toBe(true);
+        } else if (pub.phase === 'reward') {
+          expect(r.submit(0, { t: 'done' })).toBe(true);
+        }
+      }
+      expect(r.over).toBe(true);
+      expect(spent).toBeGreaterThan(0);
+      expect(picked).toBe(spent);
+      r.stop();
+    }
   });
 });
