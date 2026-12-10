@@ -1,5 +1,6 @@
 import { h } from '../ui/dom';
 import { segmented } from '../ui/widgets';
+import { bodyMap } from './bodyMap';
 import {
   ACCESS,
   DEFAULT_COUPLE,
@@ -88,7 +89,7 @@ export function renderSetupScreen(mount: HTMLElement, opts: { onDone: (couple: C
     const accessBox = h('div', { class: 'us-chips us-access', attrs: { role: 'group', 'aria-label': `${label}: what my body can do` } });
     const renderAccess = () => {
       accessBox.replaceChildren(
-        ...ACCESS.map((item) => {
+        ...ACCESS.filter((item) => item.id !== 'sensation').map((item) => {
           const on = !!couple.partners[index].access?.includes(item.id);
           return h(
             'button',
@@ -126,6 +127,18 @@ export function renderSetupScreen(mount: HTMLElement, opts: { onDone: (couple: C
       h('span', { class: 'field-label', text: 'What my body can do (optional)' }),
       h('p', { class: 'dim us-safe-hint', text: 'Cards that need something you cannot do are swapped out, and some cards are written just for you.' }),
       accessBox,
+      h('span', { class: 'field-label', text: 'Where I can feel touch (optional)' }),
+      bodyMap(
+        couple.partners[index].name,
+        () => couple.partners[index].feel,
+        (feel) => {
+          const next: [Partner, Partner] = [{ ...couple.partners[0] }, { ...couple.partners[1] }];
+          next[index] = { ...next[index], feel };
+          if (!feel) delete next[index].feel;
+          couple = { ...couple, partners: next };
+          persist();
+        },
+      ),
     );
   };
 

@@ -593,3 +593,20 @@ textarea.pk-input { min-height: 96px; }
 /* Lobby couple summary */
 .lobby-couple { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid var(--border-soft); margin: 10px 0; }
 .lobby-couple-sum { font-size: .88rem; font-weight: 700; color: var(--gold); }
+
+/* Body map (Us screen) */
+.bm { margin-top: 6px; }
+.bm-figs { display: flex; justify-content: center; gap: 18px; }
+.bm-fig { margin: 0; text-align: center; }
+.bm-fig figcaption { font-size: 12px; color: var(--dim, #b9a3b0); margin-top: 2px; }
+.bm-figure { width: 120px; height: 236px; touch-action: manipulation; }
+.bm-zone { stroke: rgba(255, 255, 255, .35); stroke-width: 1.5; cursor: pointer; transition: fill .15s; }
+.bm-zone:focus-visible { outline: none; stroke: var(--accent); stroke-width: 3; }
+.bm-outline { fill: rgba(255, 255, 255, .06); cursor: default; }
+.bm-full, .bm-key.bm-full { fill: #f7a8c4; background: #f7a8c4; }
+.bm-reduced, .bm-key.bm-reduced { fill: #f5c26b; background: #f5c26b; }
+.bm-none, .bm-key.bm-none { fill: #4a3a44; background: #4a3a44; }
+.bm-legend { display: flex; justify-content: center; gap: 14px; font-size: 13px; margin: 8px 0 4px; }
+.bm-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.bm-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .35); }
+.bm-summary { font-size: 13px; text-align: center; margin: 4px 0 0; min-height: 1.2em; }
