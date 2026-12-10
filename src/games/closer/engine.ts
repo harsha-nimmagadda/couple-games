@@ -1,4 +1,4 @@
-import { eligible } from '../../couple/content';
+import { accessWeight, cardSecs, eligible } from '../../couple/content';
 import { DEFAULT_COUPLE, parseCouple, type CoupleSetup, type Heat } from '../../couple/setup';
 import { makeRng, shuffle } from '../rng';
 import type { GameEngine, Outcome, PartyView, PlayerInfo, PlayMode, Rng, Seat, ViewSummary } from '../types';
@@ -60,7 +60,31 @@ export function parseSettings(x: unknown): CloserSettings {
 
 // ---- arc deck builder -------------------------------------------------------------------------
 
-function interleaveByDeck(cards: readonly CloserCard[], rng: Rng): CloserCard[] {
+/** Shuffle, biasing by access weight (rarer reduced-sensation cards, more access-written cards) when any weight differs from 1. */
+function weightedShuffle(cards: readonly CloserCard[], rng: Rng, couple: CoupleSetup): CloserCard[] {
+  const w = (c: CloserCard) => Math.min(accessWeight(c, couple, 0), accessWeight(c, couple, 1));
+  if (cards.every((c) => w(c) === 1)) return shuffle(cards, rng);
+  const keyed = cards.map((c) => ({ c, k: -Math.log(1 - rng.next()) / w(c) }));
+  keyed.sort((x, y) => x.k - y.k);
+  return keyed.map((x) => x.c);
+}
+
+/** Seats from which the card is playable for the real actor. */
+function playableSeats(c: CloserCard, couple: CoupleSetup): (0 | 1)[] {
+  return ([0, 1] as const).filter((seat) => eligible([c], couple, seat).length > 0);
+}
+
+/**
+ * Who acts on this card. Cards written for a partner's access need are oriented so that the seat they were written for
+ * is the actor; everything else just alternates (`alt`).
+ */
+export function actorForCard(c: CloserCard | undefined, couple: CoupleSetup, alt: 0 | 1): 0 | 1 {
+  if (!c) return alt;
+  const seats = playableSeats(c, couple);
+  return seats.length === 1 ? seats[0]! : alt;
+}
+
+function interleaveByDeck(cards: readonly CloserCard[], rng: Rng, couple: CoupleSetup): CloserCard[] {
   const byDeck = new Map<DeckId, CloserCard[]>();
   for (const c of cards) {
     let list = byDeck.get(c.deck);
@@ -74,7 +98,7 @@ function interleaveByDeck(cards: readonly CloserCard[], rng: Rng): CloserCard[] 
   const queues: CloserCard[][] = [];
   const deckOrder = shuffle([...byDeck.keys()], rng);
   for (const deckId of deckOrder) {
-    const shuffled = shuffle(byDeck.get(deckId)!, rng);
+    const shuffled = weightedShuffle(byDeck.get(deckId)!, rng, couple);
     if (deckId === 'desire') {
       // Gently progress Desire cards from lower heat to higher heat within a stage.
       shuffled.sort((a, b) => a.heat - b.heat);
@@ -104,23 +128,29 @@ function interleaveByDeck(cards: readonly CloserCard[], rng: Rng): CloserCard[] 
 export function buildCloserDeck(rng: Rng, settings: CloserSettings): CloserCard[] {
   const selected = new Set<DeckId>(settings.decks);
   const pool = CARDS.filter((c) => selected.has(c.deck));
-  // Ensure cards are eligible regardless of which partner goes first.
-  const filtered0 = eligible(pool, settings.couple, 0);
-  const filtered = filtered0.filter((c) => eligible([c], settings.couple, 1).length > 0);
+  // Ordinary cards must work whichever partner goes first. Cards written for an access need only have to work for the
+  // seat they were written for (that seat is made the actor, see actorForCard).
+  const filtered = pool.filter((c) => {
+    const seats = playableSeats(c, settings.couple);
+    return c.forAccess ? seats.length > 0 : seats.length === 2;
+  });
   if (filtered.length === 0) return [];
 
   const target = Math.min(settings.length, filtered.length);
   const lightBucket = interleaveByDeck(
     filtered.filter((c) => c.arc === 'light'),
     rng,
+    settings.couple,
   );
   const deepBucket = interleaveByDeck(
     filtered.filter((c) => c.arc === 'deep'),
     rng,
+    settings.couple,
   );
   const warmBucket = interleaveByDeck(
     filtered.filter((c) => c.arc === 'warm'),
     rng,
+    settings.couple,
   );
 
   let lightCount: number;
@@ -239,7 +269,7 @@ export interface CloserPub {
 export type CloserPriv = null;
 export type CloserView = PartyView<CloserPub, CloserPriv>;
 
-function activeCardFromId(id: string | undefined): ActiveCard | null {
+function activeCardFromId(id: string | undefined, couple: CoupleSetup): ActiveCard | null {
   if (!id) return null;
   const c = CARD_BY_ID.get(id);
   if (!c) return null;
@@ -248,12 +278,12 @@ function activeCardFromId(id: string | undefined): ActiveCard | null {
     deck: c.deck,
     arc: c.arc,
     heat: c.heat,
-    secs: c.secs ?? null,
+    secs: c.secs ? cardSecs(c.secs, couple) : null,
   };
 }
 
 export function publicView(s: CloserState): CloserPub {
-  const card = s.phase === 'card' ? activeCardFromId(s.queue[s.index]) : null;
+  const card = s.phase === 'card' ? activeCardFromId(s.queue[s.index], s.settings.couple) : null;
   const timer =
     s.phase === 'finale'
       ? { n: s.timerN, limitMs: FINALE_SECS * 1000 }
@@ -365,7 +395,7 @@ function advanceCard(s: CloserState, completedCount: number, skippedCount: numbe
     return {
       ...s,
       index: nextIndex,
-      firstActor: s.firstActor === 0 ? 1 : 0,
+      firstActor: actorForCard(nextCard, s.settings.couple, s.firstActor === 0 ? 1 : 0),
       timerN: nextCard?.secs ? s.timerN + 1 : s.timerN,
       completedCount,
       skippedCount,
@@ -423,7 +453,7 @@ export function init(
     settings,
     queue,
     index: 0,
-    firstActor: 0,
+    firstActor: actorForCard(deck[0], settings.couple, 0),
     phase: 'card',
     timerN: deck[0]?.secs ? 1 : 0,
     savedIds: [],
