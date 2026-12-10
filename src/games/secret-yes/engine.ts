@@ -1,4 +1,4 @@
-import { eligible } from '../../couple/content';
+import { accessWeight, eligible } from '../../couple/content';
 import { DEFAULT_COUPLE, parseCouple, type CoupleSetup, type Heat } from '../../couple/setup';
 import { makeRng, shuffle } from '../rng';
 import type { GameEngine, Outcome, PartyView, PlayerInfo, PlayMode, Seat, ViewSummary } from '../types';
@@ -262,6 +262,21 @@ export function parseView(x: unknown): SecretYesView | null {
 
 // ---- deck & matching --------------------------------------------------------------------------
 
+/**
+ * Random order for the deck. When the couple has access needs, entries written for them come up more and entries whose
+ * pleasure leans on reduced-sensation areas come up less (weighted shuffle); otherwise a plain shuffle.
+ */
+function shuffleWeighted(pool: readonly DeckEntry[], couple: CoupleSetup, rng: ReturnType<typeof makeRng>): DeckEntry[] {
+  const weights = pool.map(
+    (e) => accessWeight(DESIRE_BY_ID.get(e.itemIds[0])!, couple, 0) * accessWeight(DESIRE_BY_ID.get(e.itemIds[1])!, couple, 1),
+  );
+  if (weights.every((w) => w === 1)) return shuffle(pool, rng);
+  return pool
+    .map((e, i) => ({ e, k: Math.pow(rng.next(), 1 / weights[i]!) }))
+    .sort((x, y) => y.k - x.k)
+    .map((x) => x.e);
+}
+
 /** Build eligible matchable entries (symmetric items + valid directional give/receive pairs). */
 export function buildDeck(couple: CoupleSetup, categories: readonly DesireCategory[], count: CountOpt, rngSeed: number): { entries: DeckEntry[]; rng: number } {
   const rng = makeRng(rngSeed);
@@ -316,7 +331,7 @@ export function buildDeck(couple: CoupleSetup, categories: readonly DesireCatego
     }
   }
 
-  const shuffled = shuffle(pool, rng);
+  const shuffled = shuffleWeighted(pool, couple, rng);
   const entries = count === 'all' ? shuffled : shuffled.slice(0, count);
   return { entries, rng: rng.state() };
 }
