@@ -380,7 +380,90 @@ export const WHEEL_4: WheelCard[] = [
   w('w4-77', 4, 'Name on lips', 'Say {b}\'s name slowly each time you move your hand, for 45 seconds.', { tags: ['nudity'], secs: 45, where: 'apart' }),
 ];
 
-export const WHEEL_CARDS: readonly WheelCard[] = [...WHEEL_1, ...WHEEL_2, ...WHEEL_3, ...WHEEL_4];
+
+// ============================================================================
+// ACCESS-SPECIFIC CARDS (written for a partner with a physical access need; shown only when it applies)
+// ============================================================================
+
+export const WHEEL_ACCESS: WheelCard[] = [
+  // ---- Heat 1 ----
+  w('w1-78', 1, 'Eye level', 'Bring your face to {b:their} height, from the chair, sofa, or edge of the bed, and share a slow kiss for 30 seconds.', { forAccess: { b: 'mobility' }, secs: 30, where: 'together' }),
+  w('w1-79', 1, 'Come to me', 'Hold your arms out and let {b} come to you for a slow hug and a kiss that lasts 30 seconds.', { forAccess: { a: 'mobility' }, secs: 30, where: 'together' }),
+  w('w1-80', 1, 'Beside the chair', 'Settle beside {b:their} chair or on the sofa next to {b:them} and rest your head on {b:their} shoulder for 40 seconds.', { forAccess: { b: 'mobility' }, secs: 40, where: 'together' }),
+  w('w1-81', 1, 'Warm spots', 'Brush one fingertip along {b:their} arms, neck, and shoulders and ask where it feels strongest, for 40 seconds.', { forAccess: { b: 'sensation' }, secs: 40, where: 'together' }),
+  w('w1-82', 1, 'Show me where', 'Guide {b}\'s hand to the places on you that feel best and tell {b:them} what each one does for you, for 40 seconds.', { forAccess: { a: 'sensation' }, secs: 40, where: 'together' }),
+  w('w1-83', 1, 'Lips and cheek', 'Use only your lips, nose, and cheek to caress {b:their} face and neck slowly for 40 seconds.', { forAccess: { a: 'hands' }, secs: 40, where: 'together' }),
+  w('w1-84', 1, 'Forearm kisses', 'Kiss slowly along {b:their} forearms and shoulders while {b:they} lie back and do nothing at all, for 40 seconds.', { forAccess: { b: 'hands' }, secs: 40, where: 'together' }),
+  w('w1-85', 1, 'Lazy spoon', 'Lie on your sides, spoon close, and breathe together with no goal for 45 seconds.', { forAccess: { b: 'stamina' }, secs: 45, where: 'together' }),
+  w('w1-86', 1, 'Rest and praise', 'Lie down with {b} and tell {b:them} three things you love about {b:them}, resting for a breath between each.', { forAccess: { a: 'stamina' }, where: 'together' }),
+  w('w1-87', 1, 'Pillow nest', 'Build a nest of pillows around {b:them} so every part of {b:their} body is supported, then cuddle in for 45 seconds.', { forAccess: { b: 'stamina' }, secs: 45, where: 'together' }),
+  w('w1-88', 1, 'Seat selfie', 'Send {b} a warm, smiling photo of you in your favourite spot to sit or lie, with one thing you want to do together.', { forAccess: { a: 'mobility' }, tags: ['photos'], where: 'apart' }),
+  w('w1-89', 1, 'Three favourite spots', 'Tell {b} the three places on your body you most love being touched, and why.', { forAccess: { a: 'sensation' }, where: 'apart' }),
+  w('w1-90', 1, 'Slow kiss story', 'Lie down, close your eyes, and let {b} describe a gentle kiss in slow motion for 45 seconds.', { forAccess: { a: 'stamina' }, secs: 45, where: 'apart' }),
+  w('w1-91', 1, 'Your level', 'Describe how you will meet {b:their} eyes and mouth at {b:their} height when you next see each other, and what you will kiss first.', { forAccess: { b: 'mobility' }, where: 'apart' }),
+
+  // ---- Heat 2 ----
+  w('w2-77', 2, 'Lap and lock', 'With the chair braked, sit astride {b:their} lap if it is safe and wanted, and kiss {b:their} neck and shoulders for 40 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['straddle'] }, secs: 40, where: 'together' }),
+  w('w2-78', 2, 'Sit on me', 'Brake your chair, invite {b} onto your lap facing you, and kiss slowly for 40 seconds.', { forAccess: { a: 'mobility' }, needs: { b: ['straddle'] }, secs: 40, where: 'together' }),
+  w('w2-79', 2, 'Kneel at the chair', 'Kneel in front of {b:their} seat and kiss {b:their} hands, wrists, and inner arms, working up to {b:their} lips, for 35 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['kneel'] }, secs: 35, where: 'together' }),
+  w('w2-80', 2, 'Everything to you', 'Bring a drink and a blanket to {b:their} chair or the edge of the bed, then kiss {b:them} as thanks for 30 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['move'] }, secs: 30, where: 'together' }),
+  w('w2-81', 2, 'Pulled in', 'Sit on the edge of the bed or in your chair and pull {b} close by the shirt for a slow, hot kiss lasting 30 seconds.', { forAccess: { a: 'mobility' }, secs: 30, where: 'together' }),
+  w('w2-82', 2, 'Neck map', 'Kiss and breathe warm air over {b:their} neck, ears, and shoulders and ask {b:them} to rate each spot out of ten, for 40 seconds.', { forAccess: { b: 'sensation' }, tags: ['temperature'], secs: 40, where: 'together' }),
+  w('w2-83', 2, 'Rate me', 'Have {b} kiss and nuzzle your neck, ears, and collarbone and rate every spot out of ten as {b:they} go, for 45 seconds.', { forAccess: { a: 'sensation' }, secs: 45, where: 'together' }),
+  w('w2-84', 2, 'Mouth only', 'Use only your lips, cheek, and hair to tease {b} for 40 seconds while {b:they} lie back and enjoy it.', { forAccess: { b: 'hands' }, secs: 40, where: 'together' }),
+  w('w2-85', 2, 'Voice-led', 'Tell {b} exactly where and how to touch you, slowly, one instruction at a time, for 40 seconds.', { forAccess: { a: 'hands' }, tags: ['dominance'], dir: { dominance: 'ba' }, secs: 40, where: 'together' }),
+  w('w2-86', 2, 'Short and sweet', 'Share three slow, deep kisses lying down, with a long pause and a breath between each, for 30 seconds.', { forAccess: { b: 'stamina' }, secs: 30, where: 'together' }),
+  w('w2-87', 2, 'Pause and breathe', 'Trade a kiss, rest ten seconds with your foreheads together, and repeat, lying down, for 45 seconds.', { forAccess: { a: 'stamina' }, secs: 45, where: 'together' }),
+  w('w2-88', 2, 'Seated striptease', 'Slowly take off one layer from where you are sitting, on camera, and tell {b} what you want {b:them} to do about it.', { forAccess: { a: 'mobility' }, tags: ['photos'], where: 'apart' }),
+  w('w2-89', 2, 'Mouth wish', 'Describe in a low voice how you would tease {b} with your mouth if you were there, for 30 seconds.', { forAccess: { b: 'hands' }, tags: ['dirty-talk'], dir: { 'dirty-talk': 'ab' }, secs: 30, where: 'apart' }),
+  w('w2-90', 2, 'Where it hums', 'Tell {b} which parts of your body hum when you imagine {b:their} touch, and describe each one, for 40 seconds.', { forAccess: { a: 'sensation' }, secs: 40, where: 'apart' }),
+  w('w2-91', 2, 'Lazy call', 'Lie down comfortably and tell {b} a slow, flirty story in a low voice, resting between sentences, for 45 seconds.', { forAccess: { a: 'stamina' }, secs: 45, where: 'apart' }),
+
+  // ---- Heat 3 ----
+  w('w3-77', 3, 'Straddle the chair', 'Brake {b:their} chair, straddle {b:their} lap facing {b:them}, and grind slowly while kissing {b:their} neck for 45 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['straddle'] }, secs: 45, where: 'together' }),
+  w('w3-78', 3, 'Lap ride', 'Brake your chair, let {b} straddle your lap, and hold {b:their} hips while you kiss {b:their} chest and neck for 45 seconds.', { forAccess: { a: 'mobility' }, needs: { b: ['straddle'] }, secs: 45, where: 'together' }),
+  w('w3-79', 3, 'Slow transfer', 'Help {b} transfer to the bed or sofa as foreplay, slow and close, with a kiss at every step, for 60 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['carry'] }, secs: 60, where: 'together' }),
+  w('w3-80', 3, 'Side-lying heat', 'Lie on your sides facing each other with pillows under your hips and between your knees, and kiss and touch for 45 seconds.', { forAccess: { a: 'mobility' }, tags: ['nudity'], secs: 45, where: 'together' }),
+  w('w3-81', 3, 'Kneel and kiss', 'Kneel in front of {b} while {b:they} stay seated, and kiss and caress {b:their} inner arms, stomach, and hips for 40 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['kneel'] }, secs: 40, where: 'together' }),
+  w('w3-82', 3, 'Above the line', 'Find where sensation changes on {b:their} body and spend 45 seconds kissing, breathing on, and teasing everything above it.', { forAccess: { b: 'sensation' }, tags: ['nudity'], secs: 45, where: 'together' }),
+  w('w3-83', 3, 'Neck, ears, lips', 'Have {b} spend 45 seconds on your neck, ears, lips, and nipples, nothing below the waist, and say when it sings.', { forAccess: { a: 'sensation' }, tags: ['nudity'], secs: 45, where: 'together' }),
+  w('w3-84', 3, 'Narrate it', 'Describe aloud, in explicit detail, what you are doing to {b:their} body as you do it, because watching and hearing is half the fun, for 40 seconds.', { forAccess: { b: 'sensation' }, tags: ['dirty-talk'], dir: { 'dirty-talk': 'ab' }, secs: 40, where: 'together' }),
+  w('w3-85', 3, 'Lie back and lead', 'Lie back and tell {b} to use mouth, breath, and body weight on you while your hands rest wherever is comfortable, for 45 seconds.', { forAccess: { a: 'hands' }, tags: ['dominance'], dir: { dominance: 'ba' }, secs: 45, where: 'together' }),
+  w('w3-86', 3, 'Hand over hand', 'Slide your hand under {b:theirs} and guide it slowly over your own body so {b} feels everything you do, for 40 seconds.', { forAccess: { b: 'hands' }, secs: 40, where: 'together' }),
+  w('w3-87', 3, 'Spoon heat', 'Spoon behind {b} with your hips pressed in and kiss {b:their} neck and shoulder in slow, lazy breaths for 45 seconds.', { forAccess: { b: 'stamina' }, secs: 45, where: 'together' }),
+  w('w3-88', 3, 'Pillow support', 'Prop yourself on pillows so nothing aches and tell {b} to touch you slowly, with breaks, for 45 seconds.', { forAccess: { a: 'stamina' }, tags: ['nudity'], secs: 45, where: 'together' }),
+  w('w3-89', 3, 'Rub, no entry', 'Grind slowly against {b} through your underwear, hips together, kissing deeply, for 45 seconds.', { forAccess: { b: 'noPenetration' }, tags: ['nudity'], secs: 45, where: 'together' }),
+  w('w3-90', 3, 'Thigh squeeze', 'Press your thighs together around {b:their} hand or hip and rock slowly while kissing {b:their} mouth for 45 seconds.', { forAccess: { a: 'noPenetration' }, tags: ['nudity'], secs: 45, where: 'together' }),
+  w('w3-91', 3, 'Seat and neck', 'Settle comfortably in your chair or bed and slowly touch your neck, ears, and chest while {b} describes what {b:they} would do, for 40 seconds.', { forAccess: { a: 'mobility' }, secs: 40, where: 'apart' }),
+  w('w3-92', 3, 'Above the waist', 'Tell {b} how it feels when you touch your lips, neck, and chest, and ask {b:them} what {b:they} would add, for 40 seconds.', { forAccess: { a: 'sensation' }, secs: 40, where: 'apart' }),
+  w('w3-93', 3, 'Voice only', 'Use only your voice to guide {b} for 45 seconds: say slowly where to touch and how, and what you will do next.', { forAccess: { b: 'hands' }, tags: ['dominance'], dir: { dominance: 'ab' }, secs: 45, where: 'apart' }),
+
+  // ---- Heat 4 ----
+  w('w4-78', 4, 'Ride slowly', 'With the chair braked and {b:their} back supported, straddle {b:them} facing {b:them} and move slowly, holding {b:their} face, for 60 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['straddle', 'penetration'], b: ['penetration'] }, tags: ['nudity'], secs: 60, where: 'together' }),
+  w('w4-79', 4, 'Grind on the chair', 'Brake {b:their} chair, straddle {b:their} lap, and grind slowly with skin or underwear between you, kissing deeply, for 60 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['straddle'] }, tags: ['nudity'], secs: 60, where: 'together' }),
+  w('w4-80', 4, 'You on my lap', 'Brake your chair and let {b} straddle your lap, facing you, to grind and kiss for 60 seconds while you hold {b:their} hips.', { forAccess: { a: 'mobility' }, needs: { b: ['straddle'] }, tags: ['nudity'], secs: 60, where: 'together' }),
+  w('w4-81', 4, 'Bed-edge oral', 'Sit on the edge of the bed or in your chair and let {b} kneel between your knees and go down on you for 60 seconds.', { forAccess: { a: 'mobility' }, needs: { a: ['feel-lower'], b: ['kneel'] }, tags: ['oral', 'nudity'], dir: { oral: 'ba' }, secs: 60, where: 'together' }),
+  w('w4-82', 4, 'Side by side', 'Lie side by side with a pillow between {b:their} knees and touch each other slowly, front to front, for 60 seconds.', { forAccess: { b: 'mobility' }, tags: ['nudity'], secs: 60, where: 'together' }),
+  w('w4-83', 4, 'Down on you', 'Kneel at the edge of the bed where {b} sits and go down on {b:them} slowly with tongue and lips for 60 seconds.', { forAccess: { b: 'mobility' }, needs: { a: ['kneel'], b: ['feel-lower'] }, tags: ['oral', 'nudity'], dir: { oral: 'ab' }, secs: 60, where: 'together' }),
+  w('w4-84', 4, 'Everywhere else', 'Spend 60 seconds on everything above {b:their} waist, neck, ears, nipples, lips, and inner arms, with tongue, breath, and hands, until {b:they} are flushed.', { forAccess: { b: 'sensation' }, tags: ['nudity'], secs: 60, where: 'together' }),
+  w('w4-85', 4, 'New hot spot', 'Spend 60 seconds finding a new erogenous spot on your body: have {b} try your scalp, ears, lips, and fingertips, and say which one makes you gasp.', { forAccess: { a: 'sensation' }, tags: ['nudity'], secs: 60, where: 'together' }),
+  w('w4-86', 4, 'Watch and tell', 'Pleasure {b} however feels good for 60 seconds while telling {b:them} in explicit detail what you are doing, because hearing it is part of it.', { forAccess: { b: 'sensation' }, tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'ab' }, secs: 60, where: 'together' }),
+  w('w4-87', 4, 'Toy, no hands', 'Lie back and let {b} use a vibrator on you while you tell {b:them} when to speed up or ease off, for 60 seconds.', { forAccess: { a: 'hands' }, needs: { a: ['feel-lower'] }, props: ['vibrator'], tags: ['toys', 'nudity'], dir: { toys: 'ba' }, secs: 60, where: 'together' }),
+  w('w4-88', 4, 'Mouth and hips', 'Use your mouth, hips, and body weight on {b} for 60 seconds while {b:they} rest their hands; no grip needed.', { forAccess: { b: 'hands' }, tags: ['nudity'], secs: 60, where: 'together' }),
+  w('w4-89', 4, 'Low-effort heat', 'Lie back on pillows while {b} does all the work with slow touch and kisses, and say when to pause, for 45 seconds.', { forAccess: { a: 'stamina' }, tags: ['nudity'], secs: 45, where: 'together' }),
+  w('w4-90', 4, 'Slow and held', 'Lie side by side and bring {b} toward the edge one slow stroke at a time, resting between each, over 45 seconds.', { forAccess: { b: 'stamina' }, needs: { b: ['feel-lower'] }, tags: ['climax', 'nudity'], secs: 45, where: 'together' }),
+  w('w4-91', 4, 'Thigh sex', 'Press {b} close, slide between {b:their} thighs, and move slowly together, kissing, for 60 seconds.', { forAccess: { a: 'noPenetration' }, tags: ['nudity'], secs: 60, where: 'together' }),
+  w('w4-92', 4, 'Skin on skin', 'Lie face to face, bare, and rub slowly against each other, bellies and hips together, with deep kisses, for 60 seconds.', { forAccess: { b: 'noPenetration' }, tags: ['nudity'], secs: 60, where: 'together' }),
+  w('w4-93', 4, 'Toy, outside only', 'Use a vibrator on {b:their} outer {b:genitals} and thighs only, nothing inside, for 60 seconds.', { forAccess: { b: 'noPenetration' }, needs: { a: ['hands'], b: ['feel-lower'] }, props: ['vibrator'], tags: ['toys', 'nudity'], dir: { toys: 'ab' }, secs: 60, where: 'together' }),
+  w('w4-94', 4, 'Edge, no entry', 'Tell {b} to edge you with hands and mouth only, stopping whenever you ask, for 60 seconds.', { forAccess: { a: 'noPenetration' }, needs: { a: ['feel-lower'] }, tags: ['climax', 'dominance', 'nudity'], dir: { dominance: 'ba' }, secs: 60, where: 'together' }),
+  w('w4-95', 4, 'Seated show', 'Prop the camera so {b} sees you seated or lying back, and touch yourself slowly while telling {b} what you want, for 60 seconds.', { forAccess: { a: 'mobility' }, tags: ['photos', 'nudity'], secs: 60, where: 'apart' }),
+  w('w4-96', 4, 'Shiver spots', 'Touch your nipples, neck, lips, and inner arms slowly and tell {b} which spot makes you shiver most, for 60 seconds.', { forAccess: { a: 'sensation' }, tags: ['nudity'], secs: 60, where: 'apart' }),
+  w('w4-97', 4, 'Hands-free voice', 'Let {b} drive a hands-free or app-controlled toy on you, and describe every sensation as it changes, for 60 seconds.', { forAccess: { a: 'hands' }, props: ['vibrator'], tags: ['toys', 'nudity'], dir: { toys: 'talk' }, secs: 60, where: 'apart' }),
+  w('w4-98', 4, 'Slow pauses', 'Lie back on pillows and touch yourself in slow strokes with long pauses while {b} counts your breaths, for 45 seconds.', { forAccess: { a: 'stamina' }, tags: ['nudity'], secs: 45, where: 'apart' }),
+  w('w4-99', 4, 'Outer only', 'Stroke your outer {a:genitals} and thighs slowly while telling {b} what you want, nothing inside, for 60 seconds.', { forAccess: { a: 'noPenetration' }, tags: ['nudity', 'dirty-talk'], dir: { 'dirty-talk': 'ab' }, secs: 60, where: 'apart' }),
+];
+
+export const WHEEL_CARDS: readonly WheelCard[] = [...WHEEL_1, ...WHEEL_2, ...WHEEL_3, ...WHEEL_4, ...WHEEL_ACCESS];
 export const WHEEL_BY_ID = new Map<string, WheelCard>(WHEEL_CARDS.map((c) => [c.id, c]));
 
 export const WHEEL_SIZE = 12;
