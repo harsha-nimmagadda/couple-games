@@ -41,6 +41,23 @@ const CSS = `
 .ll .ll-sq-tag { font-size: 12px; font-weight: 900; fill: #fff5f8; pointer-events: none; }
 .ll .ll-zone-lbl { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; opacity: .75; }
 
+.ll .ll-tickets {
+  display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: .86rem; font-weight: 800; color: var(--gold);
+}
+.ll .ll-ticket {
+  padding: 4px 10px; border-radius: 999px; background: rgba(245, 194, 107, .12); border: 1px solid rgba(245, 194, 107, .3);
+}
+.ll .ll-ticket-hint { width: 100%; text-align: center; font-size: .8rem; font-weight: 600; color: var(--dim); }
+.ll .ll-ticket-options { display: grid; gap: 10px; }
+.ll .ll-ticket-option {
+  display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 18px; cursor: pointer;
+  background: var(--panel); border: 2px solid var(--border-soft); color: var(--text); font: inherit; font-size: 1rem; font-weight: 700;
+  line-height: 1.35;
+}
+.ll .ll-ticket-option:hover, .ll .ll-ticket-option:focus-visible { border-color: var(--accent); outline: none; }
+.ll .ll-ticket-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .78rem; color: var(--dim); }
+.ll .ll-favours { text-align: center; font-weight: 800; color: var(--gold); margin-top: 10px; }
+
 .ll .ll-token {
   transition: transform 155ms cubic-bezier(.25, 1.3, .5, 1);
   pointer-events: none;
@@ -252,6 +269,20 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
 
   const actAs = (a: LoversLaneAction, seat: Seat) => ctx.act(a, seat);
   const anyLocalSeat = (): Seat => ctx.localSeats[0] ?? 0;
+
+  const nameOf = (seat: Seat): string => ctx.players[seat]?.name ?? ctx.settings.couple.partners[seat]!.name;
+
+  function ticketStrip(pub: LoversLanePub): HTMLElement | null {
+    if (pub.forfeits[0] === 0 && pub.forfeits[1] === 0) return null;
+    return h(
+      'div',
+      { class: 'll-tickets' },
+      ...([0, 1] as const).map((s) =>
+        pub.forfeits[s] > 0 ? h('span', { class: 'll-ticket', text: `🎟️ ${nameOf(s)}: ${pub.forfeits[s]} Partner's choice` }) : null,
+      ),
+      h('span', { class: 'll-ticket-hint', text: "Spend one on your partner's turn to pick their card" }),
+    );
+  }
 
   function clearAnim(): void {
     for (const t of animTimers) clearTimeout(t);
@@ -550,6 +581,9 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
           { label: ctx.players[0]?.name ?? 'Partner 1', value: `Square ${pub.pos[0]}/${pub.boardLength} · ${pub.completed[0]} done`, seat: 0, highlight: pub.winner === 0 },
           { label: ctx.players[1]?.name ?? 'Partner 2', value: `Square ${pub.pos[1]}/${pub.boardLength} · ${pub.completed[1]} done`, seat: 1, highlight: pub.winner === 1 },
         ]),
+        ...([0, 1] as const)
+          .filter((st) => pub.forfeits[st] > 0)
+          .map((st) => h('p', { class: 'll-favours', text: `🎟️ ${nameOf(st)} can claim ${pub.forfeits[st]} favour${pub.forfeits[st] === 1 ? '' : 's'} tonight` })),
       );
       scr.setFooter();
       return;
@@ -562,9 +596,11 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
           ? 'Roll'
           : pub.phase === 'choice'
             ? "Partner's choice"
-            : pub.phase === 'finale'
-              ? 'Finale'
-              : ORIGIN_TITLE[pub.origin ?? ''] ?? 'Card';
+            : pub.phase === 'choosing'
+              ? "Partner's choice"
+              : pub.phase === 'finale'
+                ? 'Finale'
+                : ORIGIN_TITLE[pub.origin ?? ''] ?? 'Card';
     scr.setHeader(`Turn ${pub.turn}`, headerSub);
 
     const turnBanner = h(
@@ -662,6 +698,36 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
       return;
     }
 
+    // phase === 'choosing' (partner spent a Partner's choice ticket on the actor's card)
+    if (pub.phase === 'choosing') {
+      lastCardId = null;
+      timer.sync(null, 0);
+      const chooser = pub.chooser ?? partnerSeat;
+      const chooserName = nameOf(chooser);
+      const options = pub.options ?? view.priv?.options ?? null;
+      const iChoose = ctx.localSeats.includes(chooser) && !!options;
+      if (iChoose) {
+        const list = h(
+          'div',
+          { class: 'll-ticket-options' },
+          ...options!.map((id) => {
+            const c = CARD_BY_ID.get(id);
+            return h(
+              'button',
+              { class: 'll-ticket-option', attrs: { type: 'button' }, on: { click: () => (ctx.sound('flip'), actAs({ t: 'pickFor', id }, chooser)) } },
+              h('span', { class: 'll-ticket-meta' }, c ? heatBadge(c.heat) : null, c?.secs ? h('span', { text: `${c.secs}s` }) : null),
+              h('span', { text: c ? fill(c.text, couple, pub.actor) : id }),
+            );
+          }),
+        );
+        scr.setBody(note(`🎟️ ${chooserName}, pick the card ${actorName} has to do:`), list, ticketStrip(pub));
+      } else {
+        scr.setBody(note(`🎟️ ${chooserName} spent a Partner's choice token and is picking your card…`, { pulse: true }), ticketStrip(pub));
+      }
+      scr.setFooter();
+      return;
+    }
+
     // phase === 'finale'
     if (pub.phase === 'finale') {
       timer.sync(null, 0);
@@ -739,12 +805,12 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
         sub: '30-second cuddle break',
       });
       timer.sync(pub.timer ? pub.timer.n : null, pub.timer?.limitMs ?? 0);
-      scr.setBody(cardView.el, timer.el, boardWrap, peekBar);
+      scr.setBody(cardView.el, timer.el, boardWrap, peekBar, ticketStrip(pub));
       const canSkip = ctx.localSeats.includes(pub.actor);
       scr.setFooter(
         buttonRow(
           bigButton('Done', () => (ctx.sound('claim'), actAs({ t: 'done' }, anyLocalSeat())), { variant: 'good' }),
-          canSkip ? skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, pub.actor))) : null,
+          canSkip ? skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, pub.actor)), { sub: `Gives ${partnerName} a "Partner's choice" token` }) : null,
         ),
       );
       return;
@@ -762,11 +828,12 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
     const sub =
       origin === 'collision'
         ? `${actorName} landed on ${partnerName}'s square #${pub.pos[pub.actor]}!`
-        : active.secs
-          ? `${active.secs}-second timer`
-          : origin === 'truth'
-            ? `Answer out loud to ${partnerName}`
-            : undefined;
+        : [
+            active.chosenBy !== undefined ? `🎟️ Chosen by ${nameOf(active.chosenBy)}` : '',
+            active.secs ? `${active.secs}-second timer` : origin === 'truth' ? `Answer out loud to ${partnerName}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ') || undefined;
 
     cardView.set({
       id: active.id,
@@ -776,12 +843,25 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
       sub,
     });
     timer.sync(pub.timer ? pub.timer.n : null, pub.timer?.limitMs ?? 0);
-    scr.setBody(cardView.el, timer.el, boardWrap, peekBar);
+    scr.setBody(cardView.el, timer.el, boardWrap, peekBar, ticketStrip(pub));
 
     const canSkip = ctx.localSeats.includes(pub.actor);
+    const spendBtn =
+      ctx.localSeats.includes(partnerSeat) && pub.forfeits[partnerSeat] > 0 && active.chosenBy === undefined
+        ? bigButton(
+            `🎟️ ${ctx.mode === 'pass' ? `${partnerName}: use` : 'Use'} Partner's choice (${pub.forfeits[partnerSeat]} left)`,
+            () => (ctx.sound('shuffle'), actAs({ t: 'spend' }, partnerSeat)),
+            { variant: 'ghost' },
+          )
+        : null;
     scr.setFooter(
       bigButton('Done', () => (ctx.sound('claim'), actAs({ t: 'done' }, anyLocalSeat())), { variant: 'good' }),
-      canSkip ? skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, pub.actor)), { sub: 'Skip with no penalty' }) : null,
+      canSkip
+        ? skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, pub.actor)), {
+            sub: active.chosenBy !== undefined ? `${partnerName} gets the token back` : `Gives ${partnerName} a "Partner's choice" token`,
+          })
+        : null,
+      spendBtn,
     );
   }
 

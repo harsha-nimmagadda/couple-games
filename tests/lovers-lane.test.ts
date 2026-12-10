@@ -499,7 +499,7 @@ describe('lovers-lane filters, validation, and MatchRunner', () => {
 
     let s = init(players, makeSettings({ boardLength: 40 }, { heat: 4 }), 4, T0);
     s = must(s, 0, { t: 'roll' });
-    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView() }));
+    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView(s, 0) }));
     expect(parseView(good)).toEqual(good);
     expect(jsonSize(good.pub)).toBeLessThanOrEqual(24 * 1024);
 
