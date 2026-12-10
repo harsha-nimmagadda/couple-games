@@ -10,6 +10,8 @@ import {
   eligible,
   isDirTag,
   parseCouple,
+  touchedZones,
+  feelOf,
   type Pref,
   LIMITS,
   PROPS,
@@ -701,5 +703,33 @@ describe('physical access', () => {
     expect(plain.card!.secs).toBeGreaterThan(60);
     expect(tired.card!.secs).toBeLessThanOrEqual(45);
     expect(tired.durationMs).toBe(tired.card!.secs * 1000);
+  });
+});
+
+describe('numb below the waist (feel map)', () => {
+  it('every round-type deck keeps at least 15 eligible cards at heats 3 and 4, none touching a numb zone', () => {
+    const numb = { genitals: 'none', bum: 'none', thighs: 'none', legs: 'none', feet: 'none' } as const;
+    const base = parseCouple({ ...DEFAULT_COUPLE, heat: 4 });
+    const couple: CoupleSetup = {
+      ...base,
+      partners: [base.partners[0], { ...base.partners[1], access: ['mobility'], feel: { ...numb } }],
+    };
+    const rows: string[] = [];
+    for (const rt of ALL_ROUND_TYPES) {
+      for (const h of [3, 4] as const) {
+        const pool = eligible(DECKS[rt], couple, 0, { minHeat: h, heat: h });
+        rows.push(`${rt} h${h}=${pool.length}`);
+        for (const c of pool) {
+          for (const z of touchedZones(c).b) expect(feelOf(couple.partners[1], z), `${c.id} touches ${z}`).not.toBe('none');
+        }
+      }
+    }
+    for (const h of [3, 4] as const) {
+      const n = eligible(REWARD_CARDS, couple, 0, { minHeat: h, heat: h }).length;
+      rows.push(`reward h${h}=${n}`);
+      expect(n, `reward h${h}`).toBeGreaterThanOrEqual(5);
+    }
+    console.log(rows.join(' '));
+    for (const r of rows) if (!r.startsWith('reward')) expect(Number(r.split('=')[1]), r).toBeGreaterThanOrEqual(15);
   });
 });
