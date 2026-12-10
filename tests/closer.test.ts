@@ -40,8 +40,8 @@ import {
   saveCardLocally,
   SAVED_STORAGE_KEY,
 } from '../src/games/closer/saved';
-import { dirAllowed, eligible } from '../src/couple/content';
-import { DIR_TAGS, isDirTag, parseCouple, type DirTag } from '../src/couple/setup';
+import { accessAllowed, dirAllowed, eligible, NEEDS } from '../src/couple/content';
+import { ACCESS_FLAGS, DIR_TAGS, isDirTag, parseCouple, type AccessFlag, type DirTag } from '../src/couple/setup';
 import { MatchRunner } from '../src/shell/runner';
 
 const T0 = 1_000_000;
@@ -469,6 +469,107 @@ describe('closer give/receive dir', () => {
             }
           }
         }
+      }
+    }
+  });
+});
+
+describe('closer physical access', () => {
+  const withAccess = (f0: AccessFlag[], f1: AccessFlag[], heat: Heat = 4): CoupleSetup => ({
+    ...DEFAULT_COUPLE,
+    heat,
+    partners: [
+      { ...DEFAULT_COUPLE.partners[0], access: f0 },
+      { ...DEFAULT_COUPLE.partners[1], access: f1 },
+    ],
+  });
+
+  it('uses only valid needs and forAccess values', () => {
+    for (const c of CARDS) {
+      for (const role of ['a', 'b'] as const) {
+        for (const n of c.needs?.[role] ?? []) expect(NEEDS, c.id).toContain(n);
+        if (c.forAccess?.[role]) expect(ACCESS_FLAGS, c.id).toContain(c.forAccess[role]);
+      }
+    }
+    expect(CARDS.filter((c) => c.forAccess).length).toBeGreaterThanOrEqual(40);
+  });
+
+  it('never draws an item the real actor cannot do, for every flag on every seat', () => {
+    for (const flag of ACCESS_FLAGS) {
+      for (const seat of [0, 1] as const) {
+        const couple = withAccess(seat === 0 ? [flag] : [], seat === 1 ? [flag] : []);
+        for (let seed = 1; seed <= 40; seed++) {
+          let s = init(players, makeSettings({ length: 36 }, couple), seed, T0);
+          while (s.phase === 'card') {
+            const c = CARD_BY_ID.get(s.queue[s.index]!)!;
+            expect(accessAllowed(c, couple, s.firstActor), `${c.id} ${flag} seat ${seat}`).toBe(true);
+            expect(eligible([c], couple, s.firstActor).length, c.id).toBe(1);
+            s = must(s, 0, { t: 'next' });
+          }
+        }
+      }
+    }
+  });
+
+  it('shows forAccess items only to the partner they are written for', () => {
+    for (const flag of ACCESS_FLAGS) {
+      const items = CARDS.filter((c) => c.forAccess && Object.values(c.forAccess).includes(flag));
+      expect(items.length, flag).toBeGreaterThan(0);
+      const none = withAccess([], []);
+      for (const c of items) expect(eligible([c], none, 0).length + eligible([c], none, 1).length, c.id).toBe(0);
+      const some = withAccess([flag], []);
+      const seen = items.filter((c) => eligible([c], some, 0).length + eligible([c], some, 1).length > 0);
+      expect(seen.length, flag).toBeGreaterThan(0);
+      let drawn = 0;
+      for (let seed = 1; seed <= 30; seed++) {
+        drawn += buildCloserDeck(makeRng(seed), makeSettings({ length: 36 }, some)).filter((c) => c.forAccess).length;
+      }
+      expect(drawn, flag).toBeGreaterThan(0);
+    }
+  });
+
+  it('orients access cards so the written-for partner is the actor', () => {
+    const couple = withAccess([], ['mobility']);
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = init(players, makeSettings({ length: 36 }, couple), seed, T0);
+      let cur = s;
+      while (cur.phase === 'card') {
+        const c = CARD_BY_ID.get(cur.queue[cur.index]!)!;
+        if (c.forAccess?.a === 'mobility') expect(cur.firstActor).toBe(1);
+        if (c.forAccess?.b === 'mobility') expect(cur.firstActor).toBe(0);
+        cur = must(cur, 0, { t: 'next' });
+      }
+    }
+  });
+
+  it('keeps healthy pools with mobility on either partner', () => {
+    for (const seat of [0, 1] as const) {
+      const couple = withAccess(seat === 0 ? ['mobility'] : [], seat === 1 ? ['mobility'] : []);
+      const count = (deck: DeckId, h: Heat) =>
+        CARDS_BY_DECK[deck].filter(
+          (c) => c.heat === h && eligible([c], couple, 0).length > 0 && eligible([c], couple, 1).length > 0,
+        ).length;
+      const report: string[] = [];
+      for (const deck of ['spark', 'us', 'deeper', 'future', 'tiny-acts'] as const) {
+        expect(count(deck, 1), `${deck} h1`).toBeGreaterThanOrEqual(deck === 'tiny-acts' ? 45 : 80);
+        report.push(`${deck}1=${count(deck, 1)}`);
+      }
+      for (const h of [2, 3, 4] as const) {
+        expect(count('desire', h), `desire h${h}`).toBeGreaterThanOrEqual(40);
+        report.push(`desire${h}=${count('desire', h)}`);
+      }
+      console.log(`mobility seat ${seat}: ${report.join(' ')}`);
+    }
+  });
+
+  it('shortens timers for low stamina', () => {
+    const couple = withAccess(['stamina'], []);
+    for (let seed = 1; seed <= 10; seed++) {
+      let s = init(players, makeSettings({ length: 36, decks: ['tiny-acts'] }, couple), seed, T0);
+      while (s.phase === 'card') {
+        const p = publicView(s).card!;
+        if (p.secs) expect(p.secs).toBeLessThanOrEqual(45);
+        s = must(s, 0, { t: 'next' });
       }
     }
   });

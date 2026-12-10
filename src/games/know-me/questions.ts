@@ -1181,6 +1181,100 @@ export const QUESTIONS_4_MORE: KnowQuestion[] = [
   txt('q4-tx-28', 4, 'What is something you want {b} to ask you for during sex tonight?', { tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'talk' } }),
 ];
 
+// ============================================================================
+// ACCESS: written for a subject (a) or partner (b) with a physical access need
+// ============================================================================
+
+export const QUESTIONS_ACCESS: KnowQuestion[] = [
+  // Heat 1
+  mc('q1-mc-30', 1, 'Where do you feel {b} touching you most intensely?', [
+    'Neck and ears',
+    'Lips and face',
+    'Hands and fingertips',
+    'Shoulders and upper back',
+  ], { forAccess: { a: 'sensation' } }),
+  tot('q1-tot-30', 1, 'Would you rather {b} kiss you at seat height, or you rest your head in {b:their} lap?', ['Kiss at seat height', 'Head in the lap'], { forAccess: { a: 'mobility' } }),
+  scale('q1-sc-29', 1, 'How much do you enjoy slow, lying-down closeness when your energy is low?', 'Prefer to be left alone', 'Pure bliss', { forAccess: { a: 'stamina' } }),
+  txt('q1-tx-29', 1, 'What is the most comfortable way for {b} to hold you when you are hurting or worn out?', { forAccess: { a: 'stamina' } }),
+  mc('q1-mc-31', 1, 'Which spot do you most love {b} guiding your hands to?', [
+    'Their face',
+    'Their hair',
+    'Their shoulders',
+    'Their waist',
+  ], { forAccess: { a: 'hands' } }),
+  txt('q1-tx-30', 1, 'What small thing could {b} do to make being close at your height feel effortless?', { forAccess: { a: 'mobility' } }),
+  tot('q1-tot-31', 1, 'Does {b} choosing the cuddling position or you guiding it feel better when your hands are tired?', ['{b} chooses', 'I guide it'], { forAccess: { a: 'hands' } }),
+  scale('q1-sc-30', 1, 'How much do you enjoy touch that has nothing to do with penetration?', 'It is fine', 'It is my favourite', { forAccess: { a: 'noPenetration' } }),
+  // Heat 2
+  mc('q2-mc-30', 2, 'Which kind of touch on your neck and ears feels best?', [
+    'Warm breath',
+    'Slow kisses',
+    'Light fingertips',
+    'A firm, steady squeeze',
+  ], { forAccess: { a: 'sensation' } }),
+  txt('q2-tx-29', 2, 'Where on your body have you discovered feeling that surprised you?', { forAccess: { a: 'sensation' } }),
+  mc('q2-mc-31', 2, 'What position feels hottest and safest for kissing {b} when you are in your chair or on the bed edge?', [
+    'Facing each other at the same height',
+    'Me seated, {b} leaning in',
+    'Side-lying on the bed',
+    '{b} on my lap, chair braked',
+  ], { forAccess: { a: 'mobility' } }),
+  tot('q2-tot-30', 2, 'Would you rather {b} transfer you slowly with kisses, or do it yourself and be watched?', ['Slow, with kisses', 'Myself, watched'], { forAccess: { a: 'mobility' }, tags: ['nudity'] }),
+  scale('q2-sc-29', 2, 'How hot is it when {b} uses only mouth and hair on you?', 'Nice', 'Wild', { forAccess: { a: 'hands' } }),
+  tot('q2-tot-31', 2, 'Short bursts of making out with breaks, or one long slow session?', ['Short bursts and breaks', 'One long slow session'], { forAccess: { a: 'stamina' } }),
+  txt('q2-tx-30', 2, 'What kind of touch do you enjoy most when {b} stays outside the penetration lane?', { forAccess: { a: 'noPenetration' } }),
+  mc('q2-mc-32', 2, 'What does {b} do that makes your chair feel like part of the fun?', [
+    'Leans on the armrest to kiss me',
+    'Rolls me somewhere private',
+    'Sits on my lap, braked',
+    'Takes the lead on the ride there',
+  ], { forAccess: { b: 'mobility' } }),
+  // Heat 3
+  mc('q3-mc-30', 3, 'Which new erogenous zone would you most like {b} to explore on you?', [
+    'Nipples and chest',
+    'Inner arms',
+    'Scalp and hairline',
+    'The line where feeling changes',
+  ], { forAccess: { a: 'sensation' }, tags: ['nudity'] }),
+  scale('q3-sc-29', 3, 'How much does it turn you on to watch {b} while {b:they} describe what {b:they} are doing to you?', 'A bit', 'A lot', { forAccess: { a: 'sensation' } }),
+  txt('q3-tx-29', 3, 'How would you like {b} to map your body, one spot at a time, and what would you want {b:them} to say?', { forAccess: { a: 'sensation' }, tags: ['nudity'] }),
+  mc('q3-mc-31', 3, 'Which setup feels hottest for sex when you use a chair or bed edge?', [
+    'Chair braked, {b} straddling',
+    'Edge of the bed, {b} kneeling',
+    'Side-lying with a wedge or pillows',
+    'Me on my back with {b} leading',
+  ], { forAccess: { a: 'mobility' }, tags: ['nudity'] }),
+  tot('q3-tot-30', 3, 'Would you rather {b} bring everything to your chair or help you onto the bed first?', ['Bring everything to my chair', 'Move to the bed first'], { forAccess: { a: 'mobility' } }),
+  scale('q3-sc-30', 3, 'How hot is it when {b} guides your hands exactly where {b:they} want them?', 'Pleasant', 'Burning', { forAccess: { a: 'hands' }, tags: ['dominance'], dir: { dominance: 'talk' } }),
+  txt('q3-tx-30', 3, 'What is your favourite hands-free way to be teased, and who sets the pace?', { forAccess: { a: 'hands' }, tags: ['nudity'] }),
+  mc('q3-mc-32', 3, 'Which outercourse move do you love most?', [
+    'Grinding hip to hip',
+    'Thigh sex',
+    'A toy used externally',
+    'Slow frottage while kissing',
+  ], { forAccess: { a: 'noPenetration' }, tags: ['nudity'] }),
+  tot('q3-tot-31', 3, 'Would you rather lie side by side with pillows or have {b} do the work while you rest?', ['Side by side, pillows', '{b} works, I rest'], { forAccess: { a: 'stamina' }, tags: ['nudity'] }),
+  // Heat 4
+  txt('q4-tx-29', 4, 'Describe the position that works best for you both in your chair or on the bed edge, and what makes it hot.', { forAccess: { a: 'mobility' }, tags: ['nudity'] }),
+  mc('q4-mc-30', 4, 'What makes you come hardest when {b} focuses on feeling rather than the genitals?', [
+    'Nipple and chest play',
+    'Neck, ears and mouth',
+    'Breath, eye contact and slow pacing',
+    'Pressure and warmth on feeling skin',
+  ], { forAccess: { a: 'sensation' }, tags: ['nudity'] }),
+  scale('q4-sc-29', 4, 'How intense is a climax for you when you build it with eye contact and breath rather than genital touch?', 'Mild', 'Overwhelming', { forAccess: { a: 'sensation' }, tags: ['nudity', 'climax'] }),
+  mc('q4-mc-31', 4, 'How would you like to be edged without {b} using fingers on you?', [
+    'Oral with {b:their} hands resting',
+    'A hands-free toy {b} controls',
+    'Dirty talk and pace commands',
+    'Grinding while {b} holds still',
+  ], { forAccess: { a: 'hands' }, tags: ['nudity', 'climax'] }),
+  tot('q4-tot-30', 4, 'Short rounds with breaks, or one slow build to finish?', ['Short rounds, breaks', 'One slow build'], { forAccess: { a: 'stamina' }, tags: ['nudity'] }),
+  txt('q4-tx-30', 4, 'What would you want {b} to do to you in an all-outercourse night?', { forAccess: { a: 'noPenetration' }, tags: ['nudity'] }),
+  scale('q4-sc-30', 4, 'How much do you love watching {b} get off without needing to be touched?', 'Fine', 'My favourite', { forAccess: { b: 'sensation' }, tags: ['nudity'] }),
+  tot('q4-tot-31', 4, 'Would you rather {b} take the lead on top with the chair braked, or you take control from the bed edge?', ['{b} on top, chair braked', 'Me from the bed edge'], { forAccess: { b: 'mobility' }, tags: ['nudity'] }),
+];
+
 export const QUESTIONS: KnowQuestion[] = [
   ...QUESTIONS_1,
   ...QUESTIONS_1_MORE,
@@ -1190,6 +1284,7 @@ export const QUESTIONS: KnowQuestion[] = [
   ...QUESTIONS_3_MORE,
   ...QUESTIONS_4,
   ...QUESTIONS_4_MORE,
+  ...QUESTIONS_ACCESS,
 ];
 
 export const QUESTION_BY_ID = new Map<string, KnowQuestion>(QUESTIONS.map((q) => [q.id, q]));
