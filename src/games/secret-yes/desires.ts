@@ -1,5 +1,6 @@
 import type { Card } from '../../couple/content';
-import type { Heat } from '../../couple/setup';
+import { isDirTag, type DirTag, type Heat } from '../../couple/setup';
+import type { Dir } from '../../couple/content';
 
 export type DesireCategory =
   | 'romance'
@@ -49,12 +50,25 @@ export interface DesireItem extends Omit<Card, 'props' | 'secs'> {
 
 type Extra = Omit<DesireItem, 'id' | 'category' | 'heat' | 'text' | 'pairId' | 'role'>;
 
+/**
+ * Explicit direction for every directional tag. Symmetric items are answered by both partners with the same text, so
+ * they default to 'mutual' (both give and receive); pass `dir` to override (e.g. 'talk' for pure conversation).
+ */
+function withDir(tags: DesireItem['tags'], dir: DesireItem['dir'], dflt: Dir): Pick<DesireItem, 'dir'> {
+  const out: Partial<Record<DirTag, Dir>> = {};
+  for (const t of tags ?? []) if (isDirTag(t)) out[t] = dir?.[t] ?? dflt;
+  return Object.keys(out).length > 0 ? { dir: out } : {};
+}
+
+const flip = (d: Dir): Dir => (d === 'ab' ? 'ba' : d === 'ba' ? 'ab' : d);
+
 const sym = (id: string, category: DesireCategory, heat: Heat, text: string, extra: Extra = {}): DesireItem => ({
   id,
   category,
   heat,
   text,
   ...extra,
+  ...withDir(extra.tags, extra.dir, 'mutual'),
 });
 
 const pair = (
@@ -66,7 +80,12 @@ const pair = (
   matchText: string,
   extra: Omit<Extra, 'matchText' | 'body'> & { giveBody?: Card['body']; recvBody?: Card['body'] } = {},
 ): [DesireItem, DesireItem] => {
-  const { giveBody, recvBody, ...rest } = extra;
+  const { giveBody, recvBody, dir: giveDirIn, ...rest } = extra;
+  // The give item is answered by the actor who does the act ('ab'); the receive item by the one it is done to ('ba').
+  const giveDir = withDir(rest.tags, giveDirIn, 'ab');
+  const recvDir: Pick<DesireItem, 'dir'> = giveDir.dir
+    ? { dir: Object.fromEntries(Object.entries(giveDir.dir).map(([k, v]) => [k, flip(v)])) as Partial<Record<DirTag, Dir>> }
+    : {};
   return [
     {
       id: `${pairId}g`,
@@ -78,6 +97,7 @@ const pair = (
       matchText,
       ...(giveBody ? { body: giveBody } : {}),
       ...rest,
+      ...giveDir,
     },
     {
       id: `${pairId}r`,
@@ -89,6 +109,7 @@ const pair = (
       matchText,
       ...(recvBody ? { body: recvBody } : {}),
       ...rest,
+      ...recvDir,
     },
   ];
 };
@@ -159,7 +180,7 @@ const SENSUAL: DesireItem[] = [
     'Blindfolding {b} and teasing {b:them} with slow, unpredictable touches',
     'Being blindfolded while {b} touches you slowly',
     '{b} blindfolded while {a} touches {b:them} slowly',
-    { where: 'together' },
+    { tags: ['restraint'], where: 'together' },
   ),
   ...pair(
     's04',
@@ -386,6 +407,7 @@ const ORAL: DesireItem[] = [
   }),
   sym('o10', 'oral', 3, 'Talking through the exact oral speed, pressure, and spots you love most', {
     tags: ['oral'],
+    dir: { oral: 'talk' },
   }),
 ];
 
@@ -469,6 +491,7 @@ const TOYS: DesireItem[] = [
   }),
   sym('t06', 'toys', 2, 'Browsing an adult shop online together and picking one new toy as a team', {
     tags: ['toys'],
+    dir: { toys: 'talk' },
   }),
   ...pair(
     't07',
@@ -485,6 +508,7 @@ const TOYS: DesireItem[] = [
   }),
   sym('t09', 'toys', 3, 'Keeping a favourite sleek toy charged on the nightstand for spontaneous nights', {
     tags: ['toys'],
+    dir: { toys: 'talk' },
   }),
   sym('t10', 'toys', 3, 'Using generous warm massage oil or slick lube over your bodies together', {
     where: 'together',
@@ -935,7 +959,7 @@ const ORAL_MORE: DesireItem[] = [
   ...pair('o23', 'oral', 4,
     'Telling {b} exactly how you would go down on {b:them} while {b:they} listen with eyes closed',
     'Listening with eyes closed while {b} describes exactly how {b:they} would go down on you',
-    '{a} describing oral to {b} in detail over a call', { tags: ['oral', 'dirty-talk'], where: 'apart' }),
+    '{a} describing oral to {b} in detail over a call', { tags: ['oral', 'dirty-talk'], dir: { oral: 'talk', 'dirty-talk': 'ab' }, where: 'apart' }),
 ];
 
 const POSITIONS_MORE: DesireItem[] = [
@@ -973,7 +997,7 @@ const POWER_MORE: DesireItem[] = [
   ...pair('w11', 'power', 1,
     'Letting {b} choose everything about tonight, from snack to show to cuddle position, while you happily go along',
     'Choosing everything about tonight, from snack to show to cuddle position, while {b} happily goes along',
-    '{b} choosing everything about tonight while {a} goes along', { tags: ['dominance'], where: 'together' }),
+    '{b} choosing everything about tonight while {a} goes along', { tags: ['dominance'], dir: { dominance: 'ba' }, where: 'together' }),
   sym('w12', 'power', 1, 'Taking turns being “in charge” of a cuddle, choosing where the hands go: back, hair, shoulders', { tags: ['dominance'], where: 'together' }),
   sym('w13', 'power', 1, 'Agreeing on a hand squeeze that means “slower” or “more” and trying it out', { where: 'together' }),
   sym('w14', 'power', 1, 'Trading “yes day” coupons: for one day the other may ask for a small favour and you say yes', { tags: ['dominance'] }),
@@ -1065,7 +1089,7 @@ const KINKY_MORE: DesireItem[] = [
   sym('k16', 'kinky', 1, 'Whispering one curiosity you have into each other’s ear, with no pressure to act on it'),
   sym('k17', 'kinky', 1, 'Keeping a “ask me again in a month” list of curiosities you are not ready for yet'),
   sym('k18', 'kinky', 1, 'Hide and seek around the house with hot-and-cold hints and a kiss as the prize', { tags: ['outside-bedroom'], where: 'together' }),
-  sym('k19', 'kinky', 2, 'Whispering a naughty plan for later, then acting totally casual until it happens', { where: 'together' }),
+  sym('k19', 'kinky', 2, 'Whispering a naughty plan for later, then acting totally casual until it happens', { tags: ['dirty-talk'], where: 'together' }),
   sym('k20', 'kinky', 2, 'A “kisses only above the shoulders” rule for a whole evening to build anticipation', { tags: ['dominance'], where: 'together' }),
   sym('k21', 'kinky', 2, 'Keeping the lights on and really looking at each other', { tags: ['nudity'], where: 'together' }),
   sym('k22', 'kinky', 4, 'Whispering a request you have never made out loud, then deciding together what to do with it', { tags: ['dirty-talk'] }),
