@@ -184,7 +184,10 @@ export function squareTargetHeat(pos: number, boardLength: BoardLen, coupleHeat:
 
 // ---- state & actions --------------------------------------------------------------------------
 
-export type Phase = 'roll' | 'choice' | 'card' | 'finale' | 'over';
+/** 'choosing' = the partner is spending a Partner's choice ticket to swap the actor's current card for one of 3 options. */
+export type Phase = 'roll' | 'choice' | 'choosing' | 'card' | 'finale' | 'over';
+/** How many alternative cards a Partner's choice ticket offers. */
+export const CHOICE_OPTIONS = 3;
 export type EndReason = 'bed' | 'ended' | 'left';
 export type ChoiceDeck = 'kiss' | 'tease' | 'truth' | 'strip' | 'wild';
 export type CardOrigin = ChoiceDeck | 'collision' | 'rest' | 'shortcut' | 'slide' | 'swap';
@@ -194,6 +197,8 @@ export interface ActiveCard {
   deck: DeckKind;
   heat: Heat;
   secs: number | null;
+  /** Set when the partner picked this card with a Partner's choice ticket. */
+  chosenBy?: 0 | 1;
 }
 
 export interface MoveInfo {
@@ -227,6 +232,12 @@ export interface LoversLaneState {
   skipped: [number, number];
   gone: [boolean, boolean];
   endReason: EndReason | null;
+  /** Partner's choice tickets held by each seat (earned when the other partner skips). */
+  forfeits: [number, number];
+  /** Partner's choice in progress: who is choosing and the card ids on offer. */
+  chooser: 0 | 1 | null;
+  options: string[];
+  mode: PlayMode;
 }
 
 export type LoversLaneAction =
@@ -235,7 +246,11 @@ export type LoversLaneAction =
   | { t: 'done' }
   | { t: 'skip' }
   | { t: 'pickFinale'; index: number }
-  | { t: 'end' };
+  | { t: 'end' }
+  /** Spend a Partner's choice ticket on the other partner's card square. */
+  | { t: 'spend' }
+  /** The ticket spender picks one of the offered cards for the actor. */
+  | { t: 'pickFor'; id: string };
 
 const CHOICE_DECKS: readonly ChoiceDeck[] = ['kiss', 'tease', 'truth', 'strip', 'wild'];
 
@@ -246,7 +261,10 @@ export function parseAction(x: unknown): LoversLaneAction | null {
     case 'done':
     case 'skip':
     case 'end':
+    case 'spend':
       return { t: x.t };
+    case 'pickFor':
+      return isStr(x.id, 64) && CARD_BY_ID.has(x.id) ? { t: 'pickFor', id: x.id } : null;
     case 'chooseKind':
       return CHOICE_DECKS.includes(x.kind as ChoiceDeck) ? { t: 'chooseKind', kind: x.kind as ChoiceDeck } : null;
     case 'pickFinale':
@@ -277,9 +295,14 @@ export interface LoversLanePub {
   skipped: [number, number];
   gone: [boolean, boolean];
   endReason: EndReason | null;
+  forfeits: [number, number];
+  /** Who is choosing with a ticket (phase 'choosing'). */
+  chooser: 0 | 1 | null;
+  /** Cards on offer: public only on one shared phone; online they are in the chooser's private view. */
+  options: string[] | null;
 }
 
-export type LoversLanePriv = null;
+export type LoversLanePriv = { options: string[] } | null;
 export type LoversLaneView = PartyView<LoversLanePub, LoversLanePriv>;
 
 export function publicView(s: LoversLaneState): LoversLanePub {
@@ -311,18 +334,24 @@ export function publicView(s: LoversLaneState): LoversLanePub {
     skipped: [s.skipped[0], s.skipped[1]],
     gone: [s.gone[0], s.gone[1]],
     endReason: s.endReason,
+    forfeits: [s.forfeits[0], s.forfeits[1]],
+    chooser: s.phase === 'choosing' ? s.chooser : null,
+    options: s.phase === 'choosing' && s.mode === 'pass' ? [...s.options] : null,
   };
 }
 
-export function privateView(): LoversLanePriv {
+export function privateView(s: LoversLaneState, seat: Seat): LoversLanePriv {
+  if (s.phase === 'choosing' && s.mode !== 'pass' && seat === s.chooser) return { options: [...s.options] };
   return null;
 }
 
-const PHASES: readonly Phase[] = ['roll', 'choice', 'card', 'finale', 'over'];
+const PHASES: readonly Phase[] = ['roll', 'choice', 'choosing', 'card', 'finale', 'over'];
 const ORIGINS: readonly CardOrigin[] = ['kiss', 'tease', 'truth', 'strip', 'wild', 'collision', 'rest', 'shortcut', 'slide', 'swap'];
 const DECK_KINDS: readonly DeckKind[] = ['kiss', 'tease', 'truth', 'strip', 'wild', 'finale'];
 const MOVE_EVENTS: readonly MoveInfo['event'][] = ['none', 'collision', 'shortcut', 'slide', 'swap', 'bed'];
 const END_REASONS: readonly EndReason[] = ['bed', 'ended', 'left'];
+const validOptionIds = (x: unknown): x is string[] =>
+  Array.isArray(x) && x.length >= 1 && x.length <= CHOICE_OPTIONS && x.every((id) => typeof id === 'string' && CARD_BY_ID.has(id));
 
 function parseActiveCard(x: unknown, maxHeat: number): ActiveCard | null {
   if (!isObj(x) || !isStr(x.id, 64)) return null;
@@ -331,7 +360,10 @@ function parseActiveCard(x: unknown, maxHeat: number): ActiveCard | null {
   if (!DECK_KINDS.includes(x.deck as DeckKind) || x.deck !== card.deck) return null;
   if (!isInt(x.heat, 1, maxHeat)) return null;
   if (!(x.secs === null || isInt(x.secs, 1, 3600))) return null;
-  return { id: x.id, deck: x.deck as DeckKind, heat: x.heat as Heat, secs: x.secs as number | null };
+  if (!(x.chosenBy === undefined || x.chosenBy === 0 || x.chosenBy === 1)) return null;
+  const out: ActiveCard = { id: x.id, deck: x.deck as DeckKind, heat: x.heat as Heat, secs: x.secs as number | null };
+  if (x.chosenBy !== undefined) out.chosenBy = x.chosenBy;
+  return out;
 }
 
 function parseMoveInfo(x: unknown, boardLength: number): MoveInfo | null {
@@ -356,7 +388,11 @@ function parseMoveInfo(x: unknown, boardLength: number): MoveInfo | null {
 
 export function parseView(x: unknown): LoversLaneView | null {
   if (!isObj(x) || !isObj(x.pub)) return null;
-  if (x.priv !== null && x.priv !== undefined) return null;
+  let priv: LoversLanePriv = null;
+  if (x.priv !== null && x.priv !== undefined) {
+    if (!isObj(x.priv) || !validOptionIds(x.priv.options)) return null;
+    priv = { options: [...x.priv.options] };
+  }
   const p = x.pub;
   if (p.boardLength !== 24 && p.boardLength !== 40) return null;
   if (typeof p.stripEnabled !== 'boolean') return null;
@@ -405,6 +441,19 @@ export function parseView(x: unknown): LoversLaneView | null {
   if (!isIntArray(p.skipped, 2, 0, 100_000)) return null;
   if (!Array.isArray(p.gone) || p.gone.length !== 2 || !p.gone.every((v) => typeof v === 'boolean')) return null;
   if (!(p.endReason === null || END_REASONS.includes(p.endReason as EndReason))) return null;
+  if (!isIntArray(p.forfeits, 2, 0, 100_000)) return null;
+  const chooser = p.chooser === undefined ? null : p.chooser;
+  if (!(chooser === null || chooser === 0 || chooser === 1)) return null;
+  if ((p.phase === 'choosing') !== (chooser !== null)) return null;
+  const options = p.options === undefined ? null : p.options;
+  if (!(options === null || validOptionIds(options))) return null;
+  // Options (public or private) only exist while choosing, replace the current card's deck, and the chooser is the partner.
+  if (p.phase === 'choosing') {
+    if (!card || card.deck === 'finale' || chooser === p.actor) return null;
+    const deck = card.deck;
+    if (options && !options.every((id) => CARD_BY_ID.get(id)?.deck === deck)) return null;
+    if (priv && !priv.options.every((id) => CARD_BY_ID.get(id)?.deck === deck)) return null;
+  } else if (options || priv) return null;
 
   return {
     pub: {
@@ -426,8 +475,11 @@ export function parseView(x: unknown): LoversLaneView | null {
       skipped: [p.skipped[0]!, p.skipped[1]!],
       gone: [p.gone[0]!, p.gone[1]!],
       endReason: p.endReason as EndReason | null,
+      forfeits: [p.forfeits[0]!, p.forfeits[1]!],
+      chooser: chooser as 0 | 1 | null,
+      options: options ? [...(options as string[])] : null,
     },
-    priv: null,
+    priv,
   };
 }
 
@@ -445,6 +497,7 @@ function drawFromDeck(
   maxHeat: Heat,
   usedIds: readonly string[],
   rng: ReturnType<typeof makeRng>,
+  allowRepeats = true,
 ): LaneCard | undefined {
   const deck = DECKS[deckKind];
   const cap = Math.min(couple.heat, maxHeat) as Heat;
@@ -460,6 +513,8 @@ function drawFromDeck(
     const picked = pickCard(rng, pool, usedIds, { couple, actor });
     if (picked) return picked;
   }
+
+  if (!allowRepeats) return undefined;
 
   // Second pass if deck was exhausted: allow repeats, still strictly respecting maxHeat and all filters.
   for (const h of order) {
@@ -540,6 +595,24 @@ function resolveCardForSquare(
   };
 }
 
+/** Up to CHOICE_OPTIONS distinct unused alternatives from the current card's deck, at the square's heat. */
+function drawOptions(s: LoversLaneState, rng: ReturnType<typeof makeRng>): string[] {
+  const card = s.card;
+  if (!card || card.deck === 'finale') return [];
+  const pos = s.pos[s.actor];
+  const zoneMax = squareZoneMaxHeat(pos, s.settings.boardLength, s.settings.couple.heat);
+  const target = squareTargetHeat(pos, s.settings.boardLength, s.settings.couple.heat);
+  const avoid = [...s.usedIds, card.id];
+  const out: string[] = [];
+  for (let i = 0; i < CHOICE_OPTIONS; i++) {
+    const d = drawFromDeck(card.deck, s.settings.couple, s.actor, target, zoneMax, avoid, rng, false);
+    if (!d) break;
+    out.push(d.id);
+    avoid.push(d.id);
+  }
+  return out;
+}
+
 function advanceTurn(s: LoversLaneState): LoversLaneState {
   return {
     ...s,
@@ -548,6 +621,8 @@ function advanceTurn(s: LoversLaneState): LoversLaneState {
     phase: 'roll',
     origin: null,
     card: null,
+    chooser: null,
+    options: [],
   };
 }
 
@@ -556,7 +631,7 @@ export function init(
   rawSettings: LoversLaneSettings,
   seed: number,
   _now: number,
-  _mode: PlayMode = 'online',
+  mode: PlayMode = 'online',
 ): LoversLaneState {
   const settings = parseSettings(rawSettings);
   return {
@@ -579,6 +654,10 @@ export function init(
     skipped: [0, 0],
     gone: [false, false],
     endReason: null,
+    forfeits: [0, 0],
+    chooser: null,
+    options: [],
+    mode,
   };
 }
 
@@ -730,7 +809,37 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
       if (s.card === null && s.origin !== 'rest') return null;
       const skipped: [number, number] = [s.skipped[0], s.skipped[1]];
       skipped[s.actor]++;
-      return advanceTurn({ ...s, skipped });
+      // The partner earns a Partner's choice ticket (a chosen card skipped refunds the chooser the same way).
+      const forfeits: [number, number] = [s.forfeits[0], s.forfeits[1]];
+      forfeits[partner]++;
+      return advanceTurn({ ...s, skipped, forfeits });
+    }
+
+    case 'spend': {
+      // The partner, on a card square whose card is showing, once per card, holding a ticket.
+      if (s.phase !== 'card' || seat !== partner || s.forfeits[seat] < 1) return null;
+      if (!s.card || s.origin === 'rest' || s.card.chosenBy !== undefined) return null;
+      const rng = makeRng(s.rng);
+      const options = drawOptions(s, rng);
+      if (!options.length) return null;
+      const forfeits: [number, number] = [s.forfeits[0], s.forfeits[1]];
+      forfeits[seat]--;
+      return { ...s, rng: rng.state(), phase: 'choosing', chooser: seat, options, forfeits };
+    }
+
+    case 'pickFor': {
+      if (s.phase !== 'choosing' || seat !== s.chooser || !s.card || !s.options.includes(a.id)) return null;
+      const drawn = CARD_BY_ID.get(a.id)!;
+      const secs = drawn.secs ? cardSecs(drawn.secs, s.settings.couple) : null;
+      return {
+        ...s,
+        phase: 'card',
+        card: { id: drawn.id, deck: drawn.deck, heat: drawn.heat, secs, chosenBy: seat },
+        timerN: secs ? s.timerN + 1 : s.timerN,
+        usedIds: [...s.usedIds, drawn.id],
+        chooser: null,
+        options: [],
+      };
     }
 
     case 'pickFinale': {
@@ -769,7 +878,7 @@ export function leave(s: LoversLaneState, seat: Seat, _now: number): LoversLaneS
 
 export function summary(p: LoversLanePub): ViewSummary {
   const live = [0, 1].filter((i) => !p.gone[i]);
-  const scores = p.pos.map((pos) => `${pos}/${p.boardLength}`);
+  const scores = p.pos.map((pos, i) => `${pos}/${p.boardLength}${p.forfeits[i]! > 0 ? ` · ${p.forfeits[i]} 🎟️` : ''}`);
 
   if (p.phase === 'over') {
     const winners =
@@ -780,7 +889,8 @@ export function summary(p: LoversLanePub): ViewSummary {
       p.endReason === 'bed' && p.chosenFinale
         ? `Reached Bed! Chosen finale: ${HEATS[p.chosenFinale.heat].label} finale`
         : `${p.completed[0] + p.completed[1]} moments shared along the lane`;
-    const outcome: Outcome = { winners, text };
+    const leftover = p.forfeits[0] + p.forfeits[1] > 0 ? ' · leftover tickets become favours to claim tonight' : '';
+    const outcome: Outcome = { winners, text: text + leftover };
     return { toAct: [], passTo: null, status: 'Game over', scores, outcome };
   }
 
@@ -793,6 +903,9 @@ export function summary(p: LoversLanePub): ViewSummary {
     status = `Turn ${p.turn} · Roll`;
   } else if (p.phase === 'choice') {
     toAct = [partner];
+    status = `Turn ${p.turn} · Partner's choice`;
+  } else if (p.phase === 'choosing') {
+    toAct = p.chooser !== null ? [p.chooser] : [];
     status = `Turn ${p.turn} · Partner's choice`;
   } else if (p.phase === 'finale') {
     toAct = p.winner !== null ? [p.winner] : [];
