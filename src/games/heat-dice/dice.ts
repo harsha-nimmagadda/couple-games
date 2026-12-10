@@ -518,7 +518,7 @@ export const ACTION_FACES: readonly ActionFace[] = [
     dir: { dominance: 'ab' },
     minSecs: 20,
     where: 'together',
-    needs: { a: ['hands'] },
+    needs: { a: ['hands'], b: ['roll'] },
   }),
 
   // ---- Together: Heat 4 (Explicit), more ----
@@ -799,6 +799,15 @@ export const WHERE_FACES: readonly WhereFace[] = [
     massageable: true,
   }),
   w('wh-bum', 3, 'Bum', "{b}'s bum", 'your bum', 'lower', {
+    needs: { b: ['roll'] }, // reachable face-down; the apart variant below needs nothing
+    where: 'together',
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+    spankable: true,
+  }),
+  w('wh-bum-ap', 3, 'Bum', "{b}'s bum", 'your bum', 'lower', {
+    where: 'apart',
     belowWaist: true,
     lickable: true,
     massageable: true,
