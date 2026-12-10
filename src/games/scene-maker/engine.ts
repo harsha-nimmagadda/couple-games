@@ -317,8 +317,9 @@ function pickFromPool<T extends Card>(
   pool: readonly T[],
   rng: ReturnType<typeof makeRng>,
   avoidIds: readonly string[] = [],
+  weighting?: { couple: CoupleSetup; actor: 0 | 1 },
 ): T | undefined {
-  return pickCard(rng, pool, avoidIds) ?? pickCard(rng, pool);
+  return pickCard(rng, pool, avoidIds, weighting) ?? pickCard(rng, pool, [], weighting);
 }
 
 function pickByHeatOrder<T extends Card>(
@@ -338,12 +339,12 @@ function pickByHeatOrder<T extends Card>(
   // First try avoiding avoidIds across the heat order; then allow repeats if pool is exhausted.
   for (const h of order) {
     const pool = eligible(deck, couple, actor, { heat: h, minHeat: h });
-    const picked = pickCard(rng, pool, avoidIds);
+    const picked = pickCard(rng, pool, avoidIds, { couple, actor });
     if (picked) return picked;
   }
   for (const h of order) {
     const pool = eligible(deck, couple, actor, { heat: h, minHeat: h });
-    const picked = pickCard(rng, pool);
+    const picked = pickCard(rng, pool, [], { couple, actor });
     if (picked) return picked;
   }
   return undefined;
@@ -357,7 +358,7 @@ function pickReelCard(
 ): Card | undefined {
   const pool = eligible(REEL_POOLS[reel], couple, 0);
   if (pool.length === 0) return undefined;
-  return pickFromPool(pool, rng, avoidId ? [avoidId] : []);
+  return pickFromPool(pool, rng, avoidId ? [avoidId] : [], { couple, actor: 0 });
 }
 
 function buildInitialReels(couple: CoupleSetup, rng: ReturnType<typeof makeRng>): ReelValues | null {
@@ -391,7 +392,7 @@ function pickDateSlot(
     return pickByHeatOrder(deck, couple, 0, targetHeatForDateSlot(slot, couple.heat), avoidIds, rng);
   }
   const pool = eligible(deck, couple, 0);
-  return pickFromPool(pool, rng, avoidIds);
+  return pickFromPool(pool, rng, avoidIds, { couple, actor: 0 });
 }
 
 function buildInitialPlan(couple: CoupleSetup, rng: ReturnType<typeof makeRng>): DatePlan | null {
@@ -568,9 +569,9 @@ export function apply(s: SceneState, seat: Seat, a: SceneAction, now: number): S
       if (s.phase !== 'build' || !s.reels) return null;
       const rng = makeRng(s.rng);
       const m0Pool = eligible(MOTIVES, couple, 0);
-      const m0 = pickFromPool(m0Pool, rng);
+      const m0 = pickFromPool(m0Pool, rng, [], { couple, actor: 0 });
       const m1Pool = eligible(MOTIVES, couple, 1);
-      const m1 = pickFromPool(m1Pool, rng, m0 ? [m0.id] : []);
+      const m1 = pickFromPool(m1Pool, rng, m0 ? [m0.id] : [], { couple, actor: 1 });
       if (!m0 || !m1) {
         return { ...s, rng: rng.state(), phase: 'unavailable', unavailableReason: 'filters' };
       }
