@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACCESS_FLAGS,
   DEFAULT_COUPLE,
+  NEEDS,
+  accessAllowed,
   DIR_TAGS,
   LIMITS,
   PROPS,
@@ -9,6 +12,7 @@ import {
   isDirTag,
   parseCouple,
   tagsAllowed,
+  type AccessFlag,
   type Body,
   type CoupleSetup,
   type Heat,
@@ -623,6 +627,124 @@ describe('give / receive directions', () => {
           }
         }
       }
+    }
+  });
+});
+
+describe('physical access', () => {
+  const flags = ACCESS_FLAGS;
+  const mkAccess = (flag: AccessFlag | null, seat: 0 | 1, extra: Partial<CoupleSetup> = {}): CoupleSetup => ({
+    ...DEFAULT_COUPLE,
+    heat: 4,
+    ...extra,
+    partners: [
+      { ...DEFAULT_COUPLE.partners[0], ...(flag && seat === 0 ? { access: [flag] } : {}) },
+      { ...DEFAULT_COUPLE.partners[1], ...(flag && seat === 1 ? { access: [flag] } : {}) },
+    ],
+  });
+  const allProps = PROPS.map((p) => p.id);
+
+  it('every needs / forAccess value is valid', () => {
+    for (const c of CARDS) {
+      for (const role of ['a', 'b'] as const) {
+        for (const n of c.needs?.[role] ?? []) expect(NEEDS, `${c.id} ${role}`).toContain(n);
+        if (c.needs?.[role]) expect(c.needs[role]!.length, c.id).toBeGreaterThan(0);
+      }
+      for (const role of ['a', 'b'] as const) {
+        const f = c.forAccess?.[role];
+        if (f) expect(flags, c.id).toContain(f);
+      }
+    }
+  });
+
+  it('no drawn card violates accessAllowed for the real actor, over full matches', () => {
+    for (const flag of flags) {
+      for (const seat of [0, 1] as const) {
+        for (const apart of [false, true]) {
+          const cp = mkAccess(flag, seat, { apart, props: allProps });
+          for (let seed = 1; seed <= 15; seed++) {
+            let s = init(players, makeSettings({ boardLength: 24, strip: true }, cp), seed, T0);
+            for (let i = 0; i < 400 && s.phase !== 'over'; i++) {
+              let next: LoversLaneState | null = null;
+              if (s.phase === 'roll') next = apply(s, s.actor, { t: 'roll' }, T0);
+              else if (s.phase === 'choice') {
+                const kinds = ['kiss', 'tease', 'truth', 'strip', 'wild'] as const;
+                next = apply(s, s.actor === 0 ? 1 : 0, { t: 'chooseKind', kind: kinds[i % 5]! }, T0);
+              } else if (s.phase === 'card') {
+                const c = s.card ? CARD_BY_ID.get(s.card.id) : null;
+                if (c) expect(accessAllowed(c, cp, s.actor), `${flag} seat ${seat} ${c.id}`).toBe(true);
+                next = apply(s, s.actor, { t: 'done' }, T0);
+              } else if (s.phase === 'finale') {
+                for (const fc of s.finaleChoices) {
+                  expect(accessAllowed(CARD_BY_ID.get(fc.id)!, cp, s.winner!), `${flag} finale ${fc.id}`).toBe(true);
+                }
+                next = apply(s, s.winner!, { t: 'pickFinale', index: 0 }, T0) ?? apply(s, s.winner!, { t: 'end' }, T0);
+              }
+              if (!next) break;
+              s = next;
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('forAccess cards only show when the partner has the flag, and exist for every flag', () => {
+    const access = CARDS.filter((c) => c.forAccess);
+    expect(access.length).toBeGreaterThanOrEqual(40);
+    for (const flag of flags) {
+      for (const role of ['a', 'b'] as const) {
+        const mine = access.filter((c) => c.forAccess?.[role] === flag);
+        expect(mine.length, `${flag} ${role}`).toBeGreaterThan(0);
+        for (const actor of [0, 1] as const) {
+          const holder = role === 'a' ? actor : actor === 0 ? 1 : 0;
+          for (const apart of [false, true]) {
+            const without = mkAccess(null, 0, { apart, props: allProps });
+            expect(eligible(mine, without, actor).length).toBe(0);
+            const withF = mkAccess(flag, holder as 0 | 1, { apart, props: allProps });
+            for (const c of eligible(mine, withF, actor)) expect(accessAllowed(c, withF, actor)).toBe(true);
+          }
+        }
+      }
+      // some access card for this flag is drawable in each mode
+      for (const apart of [false, true]) {
+        const cp = mkAccess(flag, 0, { apart, props: allProps });
+        const n = eligible(access, cp, 0).length + eligible(access, cp, 1).length;
+        expect(n, `${flag} ${apart ? 'apart' : 'together'}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('every deck stays healthy with mobility on either partner', () => {
+    const counts: string[] = [];
+    for (const seat of [0, 1] as const) {
+      for (const deck of Object.keys(DECKS) as DeckKind[]) {
+        for (const h of [1, 2, 3, 4] as const) {
+          for (const apart of [false, true]) {
+            const cp = mkAccess('mobility', seat, { heat: h, apart });
+            const n = eligible(DECKS[deck], cp, 0, { minHeat: h }).length;
+            const n1 = eligible(DECKS[deck], cp, 1, { minHeat: h }).length;
+            counts.push(`seat${seat} ${deck} h${h} ${apart ? 'apart' : 'tog'}: ${n}/${n1}`);
+            const min = deck === 'finale' ? 8 : deck === 'truth' ? 30 : apart ? 15 : 20;
+            expect(Math.min(n, n1), `${deck} h${h} ${apart} seat${seat}`).toBeGreaterThanOrEqual(min);
+          }
+        }
+      }
+    }
+    if (process.env.ACCESS_COUNTS) console.log(counts.join('\n'));
+  });
+
+  it('timers shrink for low stamina', () => {
+    const cp = mkAccess('stamina', 0, { props: allProps });
+    let s = init(players, makeSettings({ boardLength: 24, strip: true }, cp), 3, T0);
+    for (let i = 0; i < 300 && s.phase !== 'over'; i++) {
+      if (s.phase === 'card' && s.card?.secs) expect(s.card.secs).toBeLessThanOrEqual(45);
+      const a = s.phase === 'roll' ? apply(s, s.actor, { t: 'roll' }, T0)
+        : s.phase === 'choice' ? apply(s, s.actor === 0 ? 1 : 0, { t: 'chooseKind', kind: 'kiss' }, T0)
+        : s.phase === 'card' ? apply(s, s.actor, { t: 'done' }, T0)
+        : s.phase === 'finale' ? apply(s, s.winner!, { t: 'pickFinale', index: 0 }, T0) : null;
+      if (!a) break;
+      s = a;
     }
   });
 });
