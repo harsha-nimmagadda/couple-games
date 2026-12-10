@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_COUPLE,
+  DIR_TAGS,
   LIMITS,
   PROPS,
   TOKENS,
   eligible,
+  isDirTag,
+  parseCouple,
+  tagsAllowed,
   type Body,
   type CoupleSetup,
   type Heat,
@@ -548,5 +552,77 @@ describe('lovers-lane filters, validation, and MatchRunner', () => {
     expect(game.passAndPlay).toBe(true);
     expect(game.hiddenInfo).toBe(false);
     expect(game.settings.parse({ boardLength: 99, strip: 'nope', couple: null })).toEqual(game.settings.defaults);
+  });
+});
+
+describe('give / receive directions', () => {
+  const VALID = ['ab', 'ba', 'mutual', 'talk'];
+
+  it('every directional tag on every card has an explicit, valid dir', () => {
+    for (const c of CARDS) {
+      for (const t of c.tags ?? []) {
+        if (!isDirTag(t)) continue;
+        expect(VALID, `${c.id} ${t}`).toContain(c.dir?.[t]);
+      }
+      for (const t of Object.keys(c.dir ?? {})) expect(c.tags, `${c.id} dir without tag ${t}`).toContain(t);
+    }
+  });
+
+  const mkCouple = (prefs0: Record<string, string>, prefs1: Record<string, string>): CoupleSetup =>
+    parseCouple({
+      ...DEFAULT_COUPLE,
+      heat: 4,
+      limits: [],
+      props: [...PROPS],
+      partners: [
+        { ...DEFAULT_COUPLE.partners[0], prefs: prefs0 },
+        { ...DEFAULT_COUPLE.partners[1], prefs: prefs1 },
+      ],
+    });
+
+  const combos = (t: string) => {
+    const out: [Record<string, string>, Record<string, string>][] = [];
+    for (const x of ['give', 'receive', 'none', 'both']) for (const y of ['give', 'receive', 'none', 'both']) out.push([{ [t]: x }, { [t]: y }]);
+    return out;
+  };
+
+  it('eligible cards and engine draws respect give/receive for the real actor', () => {
+    for (const t of DIR_TAGS) {
+      for (const [p0, p1] of combos(t)) {
+        const couple = mkCouple(p0, p1);
+        for (const apart of [false, true]) {
+          const cp = { ...couple, apart };
+          for (const actor of [0, 1] as const) {
+            for (const c of eligible(CARDS, cp, actor)) expect(tagsAllowed(c.tags, c.dir, cp, actor), c.id).toBe(true);
+          }
+          for (let seed = 1; seed <= 12; seed++) {
+            const players: PlayerInfo[] = [
+              { seat: 0, name: 'A' },
+              { seat: 1, name: 'B' },
+            ] as unknown as PlayerInfo[];
+            let s = init(players, { couple: cp, boardLength: 24, strip: true }, seed, 0);
+            for (let i = 0; i < 400 && s.phase !== 'over'; i++) {
+              let next: typeof s | null = null;
+              if (s.phase === 'roll') next = apply(s, s.actor, { t: 'roll' }, 0);
+              else if (s.phase === 'choice') next = apply(s, s.actor === 0 ? 1 : 0, { t: 'chooseKind', kind: (['kiss', 'tease', 'truth', 'strip', 'wild'] as const)[i % 5]! }, 0);
+              else if (s.phase === 'card') {
+                const c = s.card ? CARD_BY_ID.get(s.card.id) : null;
+                if (c) expect(tagsAllowed(c.tags, c.dir, cp, s.actor), `${c.id} actor ${s.actor}`).toBe(true);
+                next = apply(s, s.actor, { t: 'done' }, 0);
+              } else if (s.phase === 'finale') {
+                for (const fc of s.finaleChoices) {
+                  const c = CARD_BY_ID.get(fc.id)!;
+                  expect(tagsAllowed(c.tags, c.dir, cp, s.winner!), `${c.id} winner ${s.winner}`).toBe(true);
+                }
+                next = apply(s, s.winner!, { t: 'pickFinale', index: 0 }, 0);
+                if (!next) next = apply(s, s.winner!, { t: 'end' }, 0);
+              }
+              if (!next) break;
+              s = next;
+            }
+          }
+        }
+      }
+    }
   });
 });
