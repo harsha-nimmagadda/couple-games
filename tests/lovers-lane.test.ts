@@ -9,6 +9,8 @@ import {
   PROPS,
   TOKENS,
   eligible,
+  feelOf,
+  touchedZones,
   isDirTag,
   parseCouple,
   tagsAllowed,
@@ -757,6 +759,29 @@ describe('physical access', () => {
         : s.phase === 'finale' ? apply(s, s.winner!, { t: 'pickFinale', index: 0 }, T0) : null;
       if (!a) break;
       s = a;
+    }
+  });
+});
+
+describe('lovers-lane numb-below-the-waist coverage', () => {
+  it('keeps enough kiss, tease and wild cards at heat 4 for a partner with no lower-body feeling, none touching a numb zone', () => {
+    const couple: CoupleSetup = {
+      ...DEFAULT_COUPLE,
+      heat: 4,
+      partners: [
+        { ...DEFAULT_COUPLE.partners[0]! },
+        { ...DEFAULT_COUPLE.partners[1]!, access: ['mobility'], feel: { genitals: 'none', bum: 'none', thighs: 'none', legs: 'none', feet: 'none' } },
+      ],
+    };
+    const numb = ['genitals', 'bum', 'thighs', 'legs', 'feet'] as const;
+    for (const [deck, cards] of [['kiss', KISS_CARDS], ['tease', TEASE_CARDS], ['wild', WILD_CARDS]] as const) {
+      const pool = eligible(cards, couple, 0, { heat: 4, minHeat: 4 });
+      expect(pool.length, `${deck} at heat 4`).toBeGreaterThanOrEqual(25);
+      for (const c of pool) {
+        const z = touchedZones(c).b;
+        for (const zone of numb) expect(z.has(zone), `${c.id} touches ${zone}`).toBe(false);
+        for (const zone of z) expect(feelOf(couple.partners[1]!, zone), c.id).not.toBe('none');
+      }
     }
   });
 });

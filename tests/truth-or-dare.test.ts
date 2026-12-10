@@ -17,8 +17,8 @@ import {
   type Pronoun,
   type PropTag,
 } from '../src/couple';
-import { accessAllowed, cardSecs, eligible, NEEDS } from '../src/couple/content';
-import { ACCESS_FLAGS, hasAccess, type AccessFlag } from '../src/couple/setup';
+import { accessAllowed, cardSecs, eligible, NEEDS, touchedZones } from '../src/couple/content';
+import { ACCESS_FLAGS, feelOf, hasAccess, type AccessFlag } from '../src/couple/setup';
 import { makeRng } from '../src/games/rng';
 import type { PlayerInfo } from '../src/games/types';
 import { jsonSize } from '../src/games/util';
@@ -470,6 +470,29 @@ describe('truth-or-dare physical access', () => {
         const base = CARD_BY_ID.get(n.card!.id)!.secs;
         if (base) expect(n.card!.secs).toBe(cardSecs(base, couple));
         s = must(n, n.actor, { t: 'done' });
+      }
+    }
+  });
+});
+
+describe('truth-or-dare numb-below-the-waist coverage', () => {
+  it('keeps enough dares at heats 3 and 4 for a partner with no lower-body feeling, none touching a numb zone', () => {
+    const couple: CoupleSetup = {
+      ...DEFAULT_COUPLE,
+      heat: 4,
+      partners: [
+        { ...DEFAULT_COUPLE.partners[0]! },
+        { ...DEFAULT_COUPLE.partners[1]!, access: ['mobility'], feel: { genitals: 'none', bum: 'none', thighs: 'none', legs: 'none', feet: 'none' } },
+      ],
+    };
+    const numb = ['genitals', 'bum', 'thighs', 'legs', 'feet'] as const;
+    for (const [heat, min] of [[3, 50], [4, 45]] as const) {
+      const pool = eligible(DARES, couple, 0, { heat, minHeat: heat });
+      expect(pool.length, `dares at heat ${heat}`).toBeGreaterThanOrEqual(min);
+      for (const c of pool) {
+        const z = touchedZones(c).b;
+        for (const zone of numb) expect(z.has(zone), `${c.id} touches ${zone}`).toBe(false);
+        for (const zone of z) expect(feelOf(couple.partners[1]!, zone), c.id).not.toBe('none');
       }
     }
   });

@@ -294,6 +294,21 @@ export const KISS_CARDS: LaneCard[] = [
   k('k4-59', 4, 'Lie side by side and kiss slowly down {b:their} {b:chest} and stomach, then rest your cheek on {b:their} hip while your hand strokes {b:their} {b:genitals} for 30 seconds.', { forAccess: { b: 'mobility' }, needs: { b: ['feel-lower'] }, secs: 30, where: 'together' }),
   k('k4-60', 4, 'Kiss {b:their} lips, ears and nipples for 45 seconds and narrate what you see {b:their} body doing: the breath, the flush, the shiver.', { forAccess: { b: 'sensation' }, secs: 45, tags: ['nudity'], where: 'together' }),
   k('k4-61', 4, 'Press your bodies together side by side and kiss deeply while your thighs and hips grind slowly, finishing without any penetration.', { forAccess: { b: 'noPenetration' }, tags: ['nudity'], where: 'together' }),
+  k('k2-64', 2, 'Kiss the side of {b:their} neck while you slide your fingers through {b:their} hair, and listen for the sigh.', { where: 'together', forAccess: { b: 'sensation' } }),
+  k('k3-63', 3, 'Kiss {b:their} mouth, then {b:their} ear, then {b:their} neck, getting slower and wetter each time round, for 30 seconds.', { secs: 30, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-62', 4, 'Kiss {b} slowly and wet, then drag your teeth along {b:their} lower lip and tell {b:them} you want more.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-63', 4, 'Kiss and suck {b:their} neck just under the ear for 30 seconds, then breathe over the damp skin and watch {b:them} shiver.', { secs: 30, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-64', 4, 'Kiss {b:their} nipples with open-mouthed warmth, circling with your tongue, for 45 seconds.', { tags: ['nudity'], secs: 45, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-65', 4, 'Kiss {b} hard while you pull {b:their} hair gently back at the nape and bite along {b:their} throat.', { tags: ['dominance'], dir: { dominance: 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-66', 4, 'Take {b:their} wrists in your hands, kiss the pulse points one after the other, then kiss {b:their} mouth until {b} melts.', { where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-67', 4, 'Kiss {b:their} lips, ears and neck while you whisper exactly how you will kiss {b:them} for the rest of the night.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-68', 4, 'Kiss {b} deeply, break off, and describe in a low voice what you can see {b:their} face doing. Then kiss {b:them} again.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-69', 4, 'Kiss {b:their} shoulders, collarbone and chest, then hold {b:their} face and kiss {b:their} mouth with all the hunger you have for 30 seconds.', { secs: 30, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-70', 4, 'Whisper into {b:their} ear what you want {b:them} to say when you kiss {b:their} neck, then kiss it until {b} says it.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'mutual' }, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-71', 4, 'Kiss {b:their} fingertips and palms, suck on each fingertip in turn, and keep your eyes on {b:theirs}.', { tags: ['oral'], dir: { oral: 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-72', 4, 'Make {b} lie back while you kiss {b:their} mouth, neck and nipples in a slow rotation, telling {b:them} how beautiful {b:they} sound.', { tags: ['nudity'], secs: 45, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-73', 4, 'Kiss {b:their} ears and neck while your hand tangles in {b:their} hair, until {b} asks for your mouth in a particular place above the waist.', { tags: ['dominance', 'dirty-talk'], dir: { dominance: 'ab', 'dirty-talk': 'ba' }, where: 'together', forAccess: { b: 'sensation' } }),
+  k('k4-74', 4, 'Pin {b:their} hands gently above {b:their} head and kiss {b:their} neck, shoulders and mouth until {b} tells you how badly {b:they} want more.', { tags: ['restraint', 'dominance'], dir: { restraint: 'ab', dominance: 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
 ];
 
 // ============================================================================
@@ -579,6 +594,21 @@ export const TEASE_CARDS: LaneCard[] = [
   te('te4-66', 4, 'Take {b} to the edge of the bed, let {b} lean back on the pillows, and tease {b:their} {b:genitals} with slow touch until {b} asks for more.', { forAccess: { b: 'mobility' }, needs: { b: ['feel-lower'] }, where: 'together' }),
   te('te4-67', 4, 'Rub your {a:genitals} against {b:their} thigh through your underwear for 30 seconds with no penetration, and let {b} watch.', { forAccess: { a: 'noPenetration' }, secs: 30, where: 'together' }),
   te('te4-68', 4, 'Play with a hands-free toy or an app-controlled vibrator and let {b} hold the remote while you narrate for 30 seconds.', { forAccess: { a: 'hands' }, tags: ['toys'], dir: { toys: 'ba' }, props: ['vibrator'], needs: { a: ['feel-lower'] }, secs: 30, where: 'apart' }),
+  te('te2-66', 2, 'Breathe warm over {b:their} ear and neck without touching, then let your lips just graze the skin.', { where: 'together', forAccess: { b: 'sensation' } }),
+  te('te3-67', 3, 'Tease {b:their} lips with your thumb and your mouth, never quite kissing, until {b} leans in for it.', { where: 'together', forAccess: { b: 'sensation' } }),
+  te('te3-68', 3, 'Run your nails lightly along {b:their} inner arms and shoulders, then follow the path with warm breath.', { secs: 30, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-69', 4, 'Blow cool air across {b:their} wet nipples, then cover them with your mouth, back and forth for 30 seconds.', { tags: ['temperature', 'nudity'], secs: 30, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-70', 4, 'Whisper filthy promises into {b:their} ear and stop each time {b} turns to kiss you, until {b} asks nicely.', { tags: ['dirty-talk', 'dominance'], dir: { 'dirty-talk': 'ab', dominance: 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-71', 4, 'Pull {b:their} hair back lightly and drag your tongue up the side of {b:their} neck, stopping just below the ear.', { tags: ['dominance'], dir: { dominance: 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-72', 4, 'Hold {b:their} chin, make {b} look at you, and tease {b:their} lips and nipples in turn while you narrate what {b:they} do to you.', { tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'ab' }, secs: 40, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-73', 4, 'Trace {b:their} collarbone, neck and ears with a fingertip, then with your tongue, until {b} says which one {b:they} want more of.', { secs: 40, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-74', 4, 'Take {b:their} wrists in one hand and tease {b:their} neck and chest with the other, slowly, for 40 seconds.', { tags: ['restraint', 'dominance'], dir: { restraint: 'ab', dominance: 'ab' }, secs: 40, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-75', 4, 'Tell {b} to lie back and watch you while you describe each place you will kiss next, and make {b:them} wait for every one.', { tags: ['dominance', 'dirty-talk'], dir: { dominance: 'ab', 'dirty-talk': 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-76', 4, 'Nibble {b:their} earlobe, whisper how much you want to hear {b:them} lose control, and tease {b:their} nipples with your fingertips for 30 seconds.', { tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'ab' }, secs: 30, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-77', 4, 'Give {b} slow, deep neck kisses while your hand strokes {b:their} nape, and stop dead whenever {b:they} moan, to ask what {b:they} want.', { tags: ['dominance'], dir: { dominance: 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-78', 4, 'Brush your lips across {b:their} shoulders and upper back, then bite gently and soothe it with your tongue, for 30 seconds.', { secs: 30, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-79', 4, 'Tell {b} exactly how your mouth will worship {b:their} neck, ears and nipples, then do it for 45 seconds while {b} only listens.', { tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'ab' }, secs: 45, where: 'together', forAccess: { b: 'sensation' } }),
+  te('te4-80', 4, 'Tease {b:their} nipples and lips until {b} is breathless, then ask {b:them} to say what {b:they} are imagining.', { tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'ba' }, where: 'together', forAccess: { b: 'sensation' } }),
 ];
 
 // ============================================================================
@@ -1432,6 +1462,11 @@ export const WILD_CARDS: LaneCard[] = [
   w('w4-65', 4, 'Wild Moment! Try a position with outer-only friction: hips together, no penetration, for 45 seconds.', { forAccess: { a: 'noPenetration' }, secs: 45, where: 'together' }),
   w('w4-63', 4, 'Wild Moment! Use a hands-free toy or pillow-pressed vibrator on {b} for 40 seconds while you whisper in {b:their} ear.', { forAccess: { b: 'hands' }, tags: ['toys'], dir: { toys: 'ab' }, props: ['vibrator'], needs: { b: ['feel-lower'] }, secs: 40, where: 'together' }),
   w('w4-64', 4, 'Wild Moment! Lie side by side and use slow breath and eye contact for 45 seconds before any touch, then add one stroke at a time.', { forAccess: { b: 'sensation' }, secs: 45, where: 'together' }),
+  w('w3-67', 3, 'Wild Moment! Take turns whispering one thing you want and then kissing {b:their} neck for ten seconds to seal it.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'mutual' }, secs: 20, where: 'together', forAccess: { b: 'sensation' } }),
+  w('w4-66', 4, 'Wild Moment! Lean close and tell {b} in graphic detail what you are going to do to {b:their} mouth, neck and nipples, then do all of it for 30 seconds.', { tags: ['dirty-talk', 'nudity'], dir: { 'dirty-talk': 'ab' }, secs: 30, where: 'together', forAccess: { b: 'sensation' } }),
+  w('w4-67', 4, 'Wild Moment! Hold {b} still by the jaw, say what you see {b:them} doing, and kiss {b:them} deep every time {b:they} breathe in.', { tags: ['dominance', 'dirty-talk'], dir: { dominance: 'ab', 'dirty-talk': 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
+  w('w4-68', 4, 'Wild Moment! Make {b} describe out loud, in order, how every kiss on {b:their} neck and chest feels, while you give a slow one a second.', { tags: ['dirty-talk'], dir: { 'dirty-talk': 'ba' }, secs: 45, where: 'together', forAccess: { b: 'sensation' } }),
+  w('w4-69', 4, 'Wild Moment! Suck on {b:their} fingertips and kiss the inside of {b:their} wrists while telling {b:them} what you want those hands to do to you later.', { tags: ['oral', 'dirty-talk'], dir: { oral: 'ab', 'dirty-talk': 'ab' }, where: 'together', forAccess: { b: 'sensation' } }),
 ];
 
 // ============================================================================
