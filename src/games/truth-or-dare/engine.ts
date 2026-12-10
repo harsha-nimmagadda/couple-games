@@ -1,4 +1,4 @@
-import { eligible, pickCard } from '../../couple/content';
+import { cardSecs, eligible, pickCard } from '../../couple/content';
 import { DEFAULT_COUPLE, HEATS, parseCouple, type CoupleSetup, type Heat } from '../../couple/setup';
 import { makeRng } from '../rng';
 import type { GameEngine, Outcome, PartyView, PlayerInfo, PlayMode, Seat, ViewSummary } from '../types';
@@ -209,7 +209,7 @@ function drawFromDeck(
 
   for (const h of order) {
     const pool = eligible(deck, couple, actor, { heat: h, minHeat: h });
-    const picked = pickCard(rng, pool, usedIds);
+    const picked = pickCard(rng, pool, usedIds, { couple, actor });
     if (picked) return picked;
   }
   return undefined;
@@ -287,7 +287,7 @@ export function apply(s: ToDState, seat: Seat, a: ToDAction, _now: number): ToDS
         return { ...s, rng: rng.state(), phase: 'over', card: null, endReason: 'empty' };
       }
 
-      const secs = drawn.secs ?? null;
+      const secs = drawn.secs ? cardSecs(drawn.secs, s.settings.couple) : null;
       return {
         ...s,
         rng: rng.state(),
