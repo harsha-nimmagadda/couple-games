@@ -763,6 +763,145 @@ export const ACTION_FACES: readonly ActionFace[] = [
     tags: ['nudity'],
     where: 'apart',
   }),
+
+  // ---- Access-specific actions (shown only when the matching partner has that access need) ----
+  a('act-seat-kiss', 1, 'Seat-height kiss', 'Bring your mouth down or up to {b:their} height and kiss {where} slowly for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    forAccess: { b: 'mobility' },
+    mouth: true,
+    where: 'together',
+  }),
+  a('act-warm-breath', 1, 'Warm breath', 'Breathe warm air and brush your lips over {where} while {b} says which spots feel strongest, for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    forAccess: { b: 'sensation' },
+    mouth: true,
+    tags: ['temperature'],
+    where: 'together',
+  }),
+  a('act-lips-only', 1, 'Lips only', 'Use only your lips and cheek to trace {where} while {b} lies back and does nothing for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    forAccess: { b: 'hands' },
+    mouth: true,
+    where: 'together',
+  }),
+  a('act-rest-breathe', 1, 'Rest & breathe', 'Rest a hand on {where}, breathe together, and do nothing else until the {secs} seconds are up.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    forAccess: { b: 'stamina' },
+    maxSecs: 45,
+    where: 'together',
+  }),
+  a('act-feel-zone', 1, 'Feel it', 'Touch {where} lightly and tell {b} exactly what you feel, and how much, for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    forAccess: { a: 'sensation' },
+    where: 'apart',
+  }),
+  a('act-apart-seat-tease', 2, 'From my seat', 'From your chair or bed, touch {where} slowly while {b} watches or listens for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    forAccess: { a: 'mobility' },
+    where: 'apart',
+  }),
+  a('act-guide-hand', 2, 'Tell me how', 'Tell {b} how to touch {where} in your own words, slowly, one instruction at a time, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    forAccess: { a: 'hands' },
+    tags: ['dominance'],
+    dir: { dominance: 'ba' },
+    where: 'together',
+  }),
+  a('act-name-feels', 2, 'Name it', 'Touch {where} lightly and ask {b} to name what {b:they} feel: warm, cool, tingle, or pressure, for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    forAccess: { b: 'sensation' },
+    where: 'together',
+  }),
+  a('act-breath-temp', 2, 'Warm and cool', 'Have {b} breathe warm, then cool, air over {where} while you say which you feel most, for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    forAccess: { a: 'sensation' },
+    tags: ['temperature'],
+    where: 'together',
+  }),
+  a('act-pillow-prop', 2, 'Pillow prop', 'Prop yourself on pillows and let {b} kiss and touch {where} slowly, with a pause every ten seconds, for {secs} seconds.', ['face', 'upper', 'hands', 'torso', 'lower'], {
+    forAccess: { a: 'stamina' },
+    maxSecs: 45,
+    where: 'together',
+  }),
+  a('act-apart-slow-breath', 2, 'Slow breath', 'Lie back, rest a hand on {where}, and breathe slowly with {b} for {secs} seconds.', ['face', 'upper', 'hands', 'torso'], {
+    forAccess: { a: 'stamina' },
+    maxSecs: 45,
+    where: 'apart',
+  }),
+  a('act-brake-straddle', 3, 'Brake & straddle', 'With the chair braked, straddle {b:their} lap and kiss {where} slowly for {secs} seconds.', ['face', 'upper', 'torso'], {
+    forAccess: { b: 'mobility' },
+    mouth: true,
+    needs: { a: ['straddle'] },
+    where: 'together',
+  }),
+  a('act-lap-welcome', 3, 'Welcome to my lap', 'Brake your chair, pull {b} onto your lap, and kiss {where} while you hold {b:them} close for {secs} seconds.', ['face', 'upper', 'torso'], {
+    forAccess: { a: 'mobility' },
+    mouth: true,
+    needs: { b: ['straddle'] },
+    where: 'together',
+  }),
+  a('act-kneel-at-seat', 3, 'Kneel at the seat', 'Kneel in front of {b:their} seat and kiss and nuzzle {where} for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    forAccess: { b: 'mobility' },
+    mouth: true,
+    needs: { a: ['kneel'] },
+    where: 'together',
+  }),
+  a('act-side-lying', 3, 'Side by side', 'Lie side by side with pillows under {b:their} hips and knees, and kiss and touch {where} slowly for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    forAccess: { b: 'mobility' },
+    where: 'together',
+  }),
+  a('act-thigh-press', 3, 'Press & rock', 'Press close and rock slowly against {where}, clothes or bare skin between you, for {secs} seconds.', ['torso', 'lower'], {
+    forAccess: { b: 'noPenetration' },
+    tags: ['nudity'],
+    where: 'together',
+  }),
+  a('act-apart-chair-tease', 3, 'Camera on the seat', 'Angle the camera at you seated and touch {where} slowly through your clothes while {b} watches for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    forAccess: { a: 'mobility' },
+    tags: ['photos'],
+    where: 'apart',
+  }),
+  a('act-apart-feel-above', 3, 'Say what you feel', 'Touch {where} slowly and tell {b} each sensation in exact words, for {secs} seconds.', ['face', 'upper', 'torso'], {
+    forAccess: { a: 'sensation' },
+    where: 'apart',
+  }),
+  a('act-apart-voice-wish', 3, 'Say it for me', 'Describe to {b} exactly how you want {b:their} mouth on {where}, in your own words, for {secs} seconds.', ['upper', 'torso', 'lower'], {
+    forAccess: { a: 'hands' },
+    tags: ['dirty-talk', 'oral'],
+    dir: { 'dirty-talk': 'ab', oral: 'talk' },
+    where: 'apart',
+  }),
+  a('act-outer-tease', 4, 'Outside only', 'Tease {where} with fingertips, lips, and tongue, strictly outside and never in, for {secs} seconds.', ['lower', 'intimate'], {
+    forAccess: { b: 'noPenetration' },
+    mouth: true,
+    tags: ['oral', 'nudity'],
+    dir: { oral: 'ab' },
+    needsLickable: true,
+    needs: { b: ['feel-lower'] },
+    minSecs: 20,
+    where: 'together',
+  }),
+  a('act-voice-toy', 4, 'Voice-led toy', 'Run a vibrator over {where} and let {b} set the pace by voice alone, no hands needed, for {secs} seconds.', ['torso', 'lower', 'intimate'], {
+    forAccess: { b: 'hands' },
+    props: ['vibrator'],
+    tags: ['toys', 'nudity'],
+    dir: { toys: 'ab' },
+    needs: { a: ['hands'], b: ['feel-lower'] },
+    maxSecs: 60,
+    where: 'together',
+  }),
+  a('act-frottage', 4, 'Grind skin to skin', 'Rub slowly against {where} with your hips, bare skin on skin, kissing as you go, for {secs} seconds.', ['lower', 'intimate'], {
+    forAccess: { a: 'noPenetration' },
+    tags: ['nudity'],
+    minSecs: 20,
+    where: 'together',
+  }),
+  a('act-apart-outer', 4, 'Outside only', 'Stroke {where} slowly, strictly outside, while telling {b} what you want, for {secs} seconds.', ['lower', 'intimate'], {
+    forAccess: { a: 'noPenetration' },
+    tags: ['nudity', 'dirty-talk'],
+    dir: { 'dirty-talk': 'ab' },
+    needs: { a: ['feel-lower'] },
+    where: 'apart',
+  }),
+  a('act-apart-hands-free', 4, 'Hands-free toy', 'Let a hands-free or app-controlled toy rest against {where} while {b} narrates what comes next, for {secs} seconds.', ['lower', 'intimate'], {
+    forAccess: { a: 'hands' },
+    props: ['vibrator'],
+    tags: ['toys', 'nudity'],
+    dir: { toys: 'talk' },
+    needs: { a: ['feel-lower'] },
+    maxSecs: 60,
+    where: 'apart',
+  }),
 ];
 
 // ============================================================================
@@ -1117,6 +1256,27 @@ export const WHERE_FACES: readonly WhereFace[] = [
   ...wBody('wh4-mound', 'Mound', "the soft mound above {x}'s {x:genitals}", 'vulva', {}),
   ...wBody('wh4-breasts', 'Bare {x:chest}', "{x}'s bare {x:chest} and nipples", 'vulva', { torso: true }),
   ...wBody('wh4-underbreast', 'Under {x:chest}', 'the soft skin beneath {x:their} {x:chest}', 'vulva', { torso: true }),
+
+  // ---- Access-friendly zones (written for an access need) ----
+  w('wh-scalp', 1, 'Scalp & hair', "{b}'s scalp and hair", 'your scalp and hair', 'face', { massageable: true }),
+  w('wh-line', 2, 'Where it changes', "the line where {b:their} feeling changes", 'the line where your feeling changes', 'torso', {
+    forAccess: { b: 'sensation' },
+    where: 'together',
+    massageable: true,
+  }),
+  w('wh-line-ap', 2, 'Where it changes', "the line where {b:their} feeling changes", 'the line where your feeling changes', 'torso', {
+    forAccess: { a: 'sensation' },
+    where: 'apart',
+    massageable: true,
+  }),
+  w('wh-toes-kneel', 2, 'Toes', "{b}'s toes, kneeling at the foot of the bed", 'your toes', 'feet', {
+    forAccess: { b: 'mobility' },
+    needs: { a: ['kneel'] },
+    where: 'together',
+    belowWaist: true,
+    lickable: true,
+    massageable: true,
+  }),
 ];
 
 // ============================================================================
