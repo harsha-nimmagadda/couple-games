@@ -129,6 +129,8 @@ src/games/registry.ts     auto-discovers src/games/<id>/index.ts (never edit it 
 src/games/rng.ts          seeded RNG + shuffle (keep rng state in your game state).
 src/games/util.ts         validation helpers + cleanText / normalizeWord / sameWord for free text.
 src/games/<id>/           one folder per game: index.ts (GameDef), engine.ts, ui.ts, cards.ts (content).
+                          Pure data lives in `*-data.ts` (e.g. dice-data.ts, wheel-data.ts, desires-data.ts);
+                          the original module keeps the public API and re-exports the data.
 src/games/truth-or-dare/  REFERENCE GAME: copy it.
 src/couple/               COUPLE KIT (above).
 src/party/                party kit: PartyScreen, promptCard, VoteGrid, TextEntry, Countdown, avatar, confetti...
