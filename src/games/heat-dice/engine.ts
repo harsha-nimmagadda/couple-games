@@ -72,6 +72,22 @@ export interface WheelPickView {
   chosenBy?: 0 | 1;
 }
 
+/** One finished card, for the end-of-night tray. `id`: dice `action|where|time` key or wheel card id. */
+export interface LogEntry {
+  /** Who did (or skipped) it. */
+  s: 0 | 1;
+  id: string;
+  heat: Heat;
+  /** The partner who picked it with a Partner's choice token. */
+  c?: 0 | 1;
+  /** True when it was skipped. */
+  x?: boolean;
+}
+/** How many finished cards the state keeps for the results tray. */
+export const LOG_CAP = 60;
+/** How many "best rolls" the final view shows. */
+export const TRAY_SIZE = 6;
+
 export interface HeatDiceState {
   rng: number;
   settings: HeatDiceSettings;
@@ -85,6 +101,12 @@ export interface HeatDiceState {
   wheelWedges: string[] | null;
   wheelPick: WheelPickView | null;
   timerN: number;
+  /**
+   * Timed card: false until someone presses Start, so a Partner's choice token can only be spent before the clock runs.
+   * Untimed wheel cards never start.
+   */
+  started: boolean;
+  log: LogEntry[];
   recentCombos: string[];
   usedWheelIds: string[];
   forfeits: [number, number];
@@ -100,6 +122,8 @@ export interface HeatDiceState {
 
 export type HeatDiceAction =
   | { t: 'roll' }
+  /** Start the countdown of a timed card (either partner). */
+  | { t: 'start' }
   | { t: 'done' }
   | { t: 'skip' }
   | { t: 'heat'; delta: 1 | -1 }
@@ -121,6 +145,7 @@ export function parseAction(x: unknown): HeatDiceAction | null {
   if (!isObj(x) || typeof x.t !== 'string') return null;
   switch (x.t) {
     case 'roll':
+    case 'start':
     case 'done':
     case 'skip':
     case 'end':
@@ -149,7 +174,10 @@ export interface HeatDicePub {
   dice: DiceRollView | null;
   wheelWedges: string[] | null;
   wheelPick: WheelPickView | null;
+  /** Running countdown: only after Start. */
   timer: { n: number; limitMs: number } | null;
+  /** The card's timer has been started (Partner's choice can no longer be spent). */
+  started: boolean;
   forfeits: [number, number];
   completed: [number, number];
   skipped: [number, number];
@@ -158,6 +186,8 @@ export interface HeatDicePub {
   chooser: 0 | 1 | null;
   /** Only filled on one shared phone; online the options are in the chooser's private view. */
   options: string[] | null;
+  /** Game over only: the night's best finished cards (hottest first), for the results tray. */
+  tray: LogEntry[] | null;
 }
 
 export type HeatDicePriv = { options: string[] } | null;
@@ -177,7 +207,8 @@ export function publicView(s: HeatDiceState): HeatDicePub {
     dice: s.dice,
     wheelWedges: s.wheelWedges,
     wheelPick: s.wheelPick,
-    timer: s.phase === 'result' && secs ? { n: s.timerN, limitMs: secs * 1000 } : null,
+    timer: s.phase === 'result' && secs && s.started ? { n: s.timerN, limitMs: secs * 1000 } : null,
+    started: s.phase === 'result' && s.started,
     forfeits: [s.forfeits[0], s.forfeits[1]],
     completed: [s.completed[0], s.completed[1]],
     skipped: [s.skipped[0], s.skipped[1]],
@@ -185,7 +216,18 @@ export function publicView(s: HeatDiceState): HeatDicePub {
     endReason: s.endReason,
     chooser: s.phase === 'choosing' ? s.chooser : null,
     options: s.phase === 'choosing' && s.mode === 'pass' ? [...s.options] : null,
+    tray: s.phase === 'over' ? bestOf(s.log) : null,
   };
+}
+
+/** The night's best finished cards: done (not skipped), hottest first, Partner's-choice picks and later cards win ties. */
+export function bestOf(log: readonly LogEntry[]): LogEntry[] {
+  return log
+    .map((e, i) => ({ e, i }))
+    .filter(({ e }) => !e.x)
+    .sort((a, b) => b.e.heat - a.e.heat || (b.e.c !== undefined ? 1 : 0) - (a.e.c !== undefined ? 1 : 0) || b.i - a.i)
+    .slice(0, TRAY_SIZE)
+    .map(({ e }) => ({ ...e }));
 }
 
 export function privateView(s: HeatDiceState, seat: Seat): HeatDicePriv {
@@ -272,6 +314,23 @@ export function parseView(x: unknown): HeatDiceView | null {
     if (!isObj(t) || !isInt(t.n, 0, 1e9) || !isInt(t.limitMs, 1, 3_600_000)) return null;
     timer = { n: t.n, limitMs: t.limitMs };
   }
+  if (typeof p.started !== 'boolean') return null;
+  if (p.started && p.phase !== 'result') return null;
+  if (timer && !p.started) return null;
+
+  let tray: LogEntry[] | null = null;
+  if (p.tray !== null) {
+    if (p.phase !== 'over' || !Array.isArray(p.tray) || p.tray.length > TRAY_SIZE) return null;
+    tray = [];
+    for (const e of p.tray) {
+      if (!isObj(e) || (e.s !== 0 && e.s !== 1) || !isStr(e.id, 200) || !validOptionId(e.id) || !isInt(e.heat, 1, 4)) return null;
+      if (!(e.c === undefined || e.c === 0 || e.c === 1) || !(e.x === undefined || typeof e.x === 'boolean')) return null;
+      const entry: LogEntry = { s: e.s, id: e.id, heat: e.heat as Heat };
+      if (e.c !== undefined) entry.c = e.c as 0 | 1;
+      if (e.x) entry.x = true;
+      tray.push(entry);
+    }
+  }
 
   if (!isIntArray(p.forfeits, 2, 0, 100_000)) return null;
   if (!isIntArray(p.completed, 2, 0, 100_000)) return null;
@@ -315,6 +374,7 @@ export function parseView(x: unknown): HeatDiceView | null {
       wheelWedges,
       wheelPick,
       timer,
+      started: p.started,
       forfeits: [p.forfeits[0]!, p.forfeits[1]!],
       completed: [p.completed[0]!, p.completed[1]!],
       skipped: [p.skipped[0]!, p.skipped[1]!],
@@ -322,6 +382,7 @@ export function parseView(x: unknown): HeatDiceView | null {
       endReason: p.endReason as EndReason | null,
       chooser,
       options,
+      tray,
     },
     priv,
   };
@@ -351,7 +412,7 @@ function advanceTurn(s: HeatDiceState): HeatDiceState {
     return { ...s, phase: 'over', dice: null, wheelWedges: null, wheelPick: null, endReason: 'rounds' };
   }
   const nextRound = s.round + 1;
-  s = { ...s, chooser: null, options: [] };
+  s = { ...s, chooser: null, options: [], started: false };
   const nextActor: 0 | 1 = s.actor === 0 ? 1 : 0;
   const maxHeat = s.settings.couple.heat;
   const base = scheduledHeat(nextRound, s.settings.rounds, maxHeat, s.settings.ramp);
@@ -417,6 +478,26 @@ function dealOptions(s: HeatDiceState, rng: ReturnType<typeof makeRng>): string[
   return out;
 }
 
+/** Seconds on the card that is showing (null for untimed wheel cards or nothing showing). */
+function cardSecsOf(s: HeatDiceState): number | null {
+  return s.settings.mode === 'dice' ? (s.dice?.secs ?? null) : (s.wheelPick?.secs ?? null);
+}
+
+function logCard(s: HeatDiceState, skipped: boolean): LogEntry[] {
+  const d = s.dice;
+  const w = s.wheelPick;
+  const entry: LogEntry | null = d
+    ? { s: s.actor, id: diceKey(d.actionId, d.whereId, d.timeId), heat: d.heat }
+    : w
+      ? { s: s.actor, id: w.id, heat: w.heat }
+      : null;
+  if (!entry) return s.log;
+  const by = (d ?? w)?.chosenBy;
+  if (by !== undefined) entry.c = by;
+  if (skipped) entry.x = true;
+  return [...s.log.slice(-(LOG_CAP - 1)), entry];
+}
+
 // ---- engine -----------------------------------------------------------------------------------
 
 export function init(_players: PlayerInfo[], rawSettings: HeatDiceSettings, seed: number, _now: number, mode: PlayMode = 'online'): HeatDiceState {
@@ -450,6 +531,8 @@ export function init(_players: PlayerInfo[], rawSettings: HeatDiceSettings, seed
     wheelWedges,
     wheelPick: null,
     timerN: 0,
+    started: false,
+    log: [],
     recentCombos: [],
     usedWheelIds: [],
     forfeits: [0, 0],
@@ -492,7 +575,7 @@ export function apply(s: HeatDiceState, seat: Seat, a: HeatDiceAction, _now: num
           },
           wheelWedges: null,
           wheelPick: null,
-          timerN: s.timerN + 1,
+          started: false,
           recentCombos,
         };
       }
@@ -516,16 +599,21 @@ export function apply(s: HeatDiceState, seat: Seat, a: HeatDiceAction, _now: num
         rollN: s.rollN + 1,
         dice: null,
         wheelPick: { index, id, heat: card.heat, secs },
-        timerN: secs ? s.timerN + 1 : s.timerN,
+        started: false,
         usedWheelIds: [...s.usedWheelIds.slice(-35), id],
       };
+    }
+
+    case 'start': {
+      if (s.phase !== 'result' || s.started || !cardSecsOf(s)) return null;
+      return { ...s, started: true, timerN: s.timerN + 1 };
     }
 
     case 'done': {
       if (s.phase !== 'result') return null;
       const completed: [number, number] = [s.completed[0], s.completed[1]];
       completed[s.actor]++;
-      return advanceTurn({ ...s, completed });
+      return advanceTurn({ ...s, completed, log: logCard(s, false) });
     }
 
     case 'skip': {
@@ -534,7 +622,7 @@ export function apply(s: HeatDiceState, seat: Seat, a: HeatDiceAction, _now: num
       const skipped: [number, number] = [s.skipped[0], s.skipped[1]];
       forfeits[s.actor === 0 ? 1 : 0]++;
       skipped[s.actor]++;
-      return advanceTurn({ ...s, forfeits, skipped });
+      return advanceTurn({ ...s, forfeits, skipped, log: logCard(s, true) });
     }
 
     case 'heat': {
@@ -558,8 +646,8 @@ export function apply(s: HeatDiceState, seat: Seat, a: HeatDiceAction, _now: num
     }
 
     case 'spend': {
-      // Only the partner, while the actor's rolled card is showing and unspent, with a token to spend.
-      if (s.phase !== 'result' || seat === s.actor || s.forfeits[seat] < 1) return null;
+      // Only the partner, while the actor's rolled card is showing, unspent and not started, with a token to spend.
+      if (s.phase !== 'result' || s.started || seat === s.actor || s.forfeits[seat] < 1) return null;
       if ((s.dice ?? s.wheelPick)?.chosenBy !== undefined) return null;
       const rng = makeRng(s.rng);
       const options = dealOptions(s, rng);
@@ -572,7 +660,7 @@ export function apply(s: HeatDiceState, seat: Seat, a: HeatDiceAction, _now: num
     case 'pickFor': {
       if (s.phase !== 'choosing' || seat !== s.chooser || !s.options.includes(a.id)) return null;
       const couple = s.settings.couple;
-      const base = { ...s, phase: 'result' as const, chooser: null, options: [] as string[] };
+      const base = { ...s, phase: 'result' as const, chooser: null, options: [] as string[], started: false };
       if (s.settings.mode === 'dice') {
         const k = parseDiceKey(a.id)!;
         const act = ACTION_BY_ID.get(k.a)!;
@@ -589,7 +677,6 @@ export function apply(s: HeatDiceState, seat: Seat, a: HeatDiceAction, _now: num
             secs: cardSecs(tm.secs, couple),
             chosenBy: seat,
           },
-          timerN: s.timerN + 1,
           recentCombos: [...s.recentCombos.slice(-7), comboKey],
         };
       }
@@ -602,7 +689,6 @@ export function apply(s: HeatDiceState, seat: Seat, a: HeatDiceAction, _now: num
         ...base,
         wheelWedges: wedges,
         wheelPick: { index: old.index, id: card.id, heat: card.heat, secs, chosenBy: seat },
-        timerN: secs ? s.timerN + 1 : s.timerN,
         usedWheelIds: [...s.usedWheelIds.slice(-35), card.id],
       };
     }
@@ -627,9 +713,11 @@ export function summary(p: HeatDicePub): ViewSummary {
 
   if (p.phase === 'over') {
     const totalDone = p.completed[0] + p.completed[1];
+    const why =
+      p.endReason === 'rounds' ? 'All rounds played' : p.endReason === 'ended' ? 'You called it a night' : p.endReason === 'empty' ? 'No cards left that fit your settings' : p.endReason === 'left' ? 'A partner left' : 'Game over';
     const outcome: Outcome = {
       winners: live,
-      text: `${totalDone} turn${totalDone === 1 ? '' : 's'} completed · Partner's choice tokens: ${p.forfeits[0]} / ${p.forfeits[1]}${p.forfeits[0] + p.forfeits[1] ? ' · leftover tokens become favours to claim tonight' : ''}`,
+      text: `${why} · ${totalDone} card${totalDone === 1 ? '' : 's'} done${p.forfeits[0] + p.forfeits[1] ? ' · leftover tokens are favours to claim tonight' : ''}`,
     };
     return { toAct: [], passTo: null, status: 'Game over', scores, outcome };
   }
@@ -639,7 +727,8 @@ export function summary(p: HeatDicePub): ViewSummary {
   const status = `${roundText} · ${heatLabel}`;
   const toAct = p.phase === 'ready' ? [p.actor] : p.phase === 'choosing' && p.chooser !== null ? [p.chooser] : live;
 
-  return { toAct, passTo: null, status, scores, outcome: null };
+  // A showing card is housekeeping (Start / Done is for either partner): no "your turn" banner.
+  return { toAct, passTo: null, status, scores, outcome: null, quiet: p.phase === 'result' };
 }
 
 export const engine: GameEngine<HeatDiceState, HeatDiceAction, HeatDicePub, HeatDicePriv, HeatDiceSettings> = {
