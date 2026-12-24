@@ -6,6 +6,9 @@ import { isInt, isObj, isStr, pick } from '../util';
 import { DATE_BY_ID, DATE_POOLS, type DateSlotKey } from './datenight';
 import { ESCALATION_BY_ID, ESCALATIONS, MOTIVE_BY_ID, MOTIVES, REEL_BY_ID, REEL_POOLS, type ReelKey } from './reels';
 
+/** One phone: how long the partner who just locked in keeps seeing their result before the pass-the-phone screen. */
+const LINGER_MS = 1400;
+
 // ---- settings ---------------------------------------------------------------------------------
 
 export type GameMode = 'scene' | 'datenight';
@@ -766,7 +769,7 @@ export function summary(p: ScenePub): ViewSummary {
     if (p.playMode === 'pass') {
       const passTo: Seat | null = !p.motiveAck[0] ? 0 : !p.motiveAck[1] ? 1 : null;
       const toAct = passTo !== null && !p.gone[passTo] ? [passTo] : [];
-      return { toAct, passTo, status: 'Secret motives', outcome: null };
+      return { toAct, passTo, status: 'Secret motives', outcome: null, lingerMs: LINGER_MS };
     }
     const toAct = live.filter((i) => !p.motiveAck[i]);
     return { toAct, passTo: null, status: 'Secret motives', outcome: null };

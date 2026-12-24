@@ -2,8 +2,9 @@
  * An online room, host or guest: lobby (game picker, seats, settings, chat + voice) and the match itself.
  * Host-authoritative: the host runs the MatchRunner, guests send actions and receive their own redacted view.
  */
+import { setActiveGame } from './theme';
 import { coupleSummary, loadCouple, mergeOnline, parseCouple, type CoupleSetup } from '../couple/setup';
-import { GAMES, getGame } from '../games/registry';
+import { GAMES, getGame, loadGame } from '../games/registry';
 import type { GameDef, PartyView, PlayerInfo, Seat } from '../games/types';
 import { createVoice, shareLink, type GuestSession, type HostSession, type Lobby, type LobbySlot, type MatchStart, type SlotId, type Voice } from '../net';
 import { seatColor } from '../party/colors';
@@ -82,7 +83,7 @@ export class OnlineRoom {
       };
     }
     if (guest) {
-      guest.onMatchStart = (start) => this.guestStart(start);
+      guest.onMatchStart = (start) => void this.guestStart(start);
       guest.onPause = (on, by) => {
         const name = by !== undefined ? this.playerNames[by] : undefined;
         this.match?.setPaused(on, name);
@@ -155,12 +156,23 @@ export class OnlineRoom {
     this.seatOfSlot.clear();
   }
 
-  private renderLobby(): void {
-    const el = this.lobbyEl;
-    if (!el || this.match) return;
-    const l = this.lobby;
-    const game = this.game;
-    const code = l.code;
+  /**
+   * The lobby is built once (buildLobbySkeleton) and then patched per section. Lobby updates arrive often (every ping
+   * time change), and rebuilding everything would move the chat box (closing the phone keyboard) and close an open
+   * <select> (the host's game picker).
+   */
+  private parts: {
+    root: HTMLElement;
+    game: HTMLElement;
+    couple: HTMLElement;
+    settings: HTMLElement;
+    slots: HTMLElement;
+    actions: HTMLElement;
+    keys: Record<'game' | 'couple' | 'settings' | 'slots' | 'actions', string>;
+  } | null = null;
+
+  private buildLobbySkeleton(el: HTMLElement): NonNullable<typeof this.parts> {
+    const code = this.lobby.code;
     const link = shareLink(code, location);
     const copyBtn = h('button', { class: 'btn small', text: '📋 Copy invite link', attrs: { type: 'button' } });
     copyBtn.addEventListener('click', async () => {
@@ -173,45 +185,65 @@ export class OnlineRoom {
       setTimeout(() => (copyBtn.textContent = '📋 Copy invite link'), 1800);
     });
     const leave = h('button', { class: 'btn small', text: 'Leave', attrs: { type: 'button' }, on: { click: () => void this.leave() } });
+    const parts = {
+      root: el,
+      game: h('div', { class: 'lobby-game' }),
+      couple: h('div', { class: 'lobby-couple' }),
+      settings: h('div', { class: 'lobby-settings' }),
+      slots: h('div', { class: 'slots' }),
+      actions: h('div', { class: 'lobby-actions' }),
+      keys: { game: '', couple: '', settings: '', slots: '', actions: '' },
+    };
+    el.replaceChildren(
+      h(
+        'header',
+        { class: 'lobby-head' },
+        h('div', { class: 'room' }, h('span', { class: 'field-label', text: 'Room code' }), h('div', { class: 'room-code', text: code, attrs: { 'aria-label': `Room code ${code.split('').join(' ')}` } })),
+        h('div', { class: 'room-btns' }, copyBtn, leave),
+      ),
+      h('div', { class: 'lobby-grid' }, h('section', { class: 'panel' }, parts.game, parts.couple, h('h3', { class: 'sub', text: 'Settings' }), parts.settings, h('h3', { class: 'sub', text: 'Couple' }), parts.slots), this.chat.el),
+      parts.actions,
+    );
+    return parts;
+  }
+
+  private renderLobby(): void {
+    const el = this.lobbyEl;
+    if (!el || this.match) return;
+    if (!this.parts || this.parts.root !== el) this.parts = this.buildLobbySkeleton(el);
+    const parts = this.parts;
+    const l = this.lobby;
+    const game = this.game;
+    setActiveGame(l.game);
+    // The full game (settings form, rules) loads on demand: render again once it arrives.
+    if (!game) void loadGame(l.game).then((g) => g && this.renderLobby());
+    /** Rebuild one section only when the data it shows changed. */
+    const patch = (k: keyof typeof parts.keys, key: string, build: () => (HTMLElement | null)[]) => {
+      if (parts.keys[k] === key) return;
+      parts.keys[k] = key;
+      parts[k].replaceChildren(...build().filter((x): x is HTMLElement => x !== null));
+    };
+    const { couple: _c, ...plainSettings } = l.settings;
 
     // Game picker (host) / game name (guest).
-    let gameEl: HTMLElement;
-    if (this.host) {
-      const host = this.host;
-      const sel = h('select', { class: 'game-select', attrs: { 'aria-label': 'Game' } }, ...GAMES.filter((g) => g.maxPlayers >= 2).map((g) => h('option', { text: g.name, attrs: { value: g.id } })));
-      sel.value = l.game;
-      sel.addEventListener('change', () => {
-        const g = getGame(sel.value);
-        if (g) host.setGame(g.id, { ...this.app.settingsFor(g), couple: this.mergedCouple() });
-      });
-      gameEl = h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Game' }), sel);
-    } else {
-      gameEl = h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Game (host picks)' }), h('div', { class: 'game-name', text: game?.name ?? l.game }));
-    }
+    patch('game', `${!!this.host}|${l.game}|${!!game}`, () => {
+      if (this.host) {
+        const host = this.host;
+        const sel = h('select', { class: 'game-select', attrs: { 'aria-label': 'Game' } }, ...GAMES.filter((g) => g.maxPlayers >= 2).map((g) => h('option', { text: g.name, attrs: { value: g.id } })));
+        sel.value = l.game;
+        sel.addEventListener('change', () => {
+          void loadGame(sel.value).then((g) => {
+            if (g) host.setGame(g.id, { ...this.app.settingsFor(g), couple: this.mergedCouple() });
+          });
+        });
+        return [h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'Game' }), sel)];
+      }
+      return [h('div', { class: 'field' }, h('span', { class: 'field-label', text: 'Game (host picks)' }), h('div', { class: 'game-name', text: game?.name ?? l.game }))];
+    });
 
-    // Settings.
-    const settingsEl = h('div', { class: 'lobby-settings' });
-    if (game) {
-      settingsEl.append(
-        game.settings.form(
-          () => game.settings.parse(this.lobby.settings),
-          (s) => {
-            if (!this.host) return;
-            const obj = typeof s === 'object' && s !== null ? (s as Record<string, unknown>) : {};
-            const next = { ...obj, couple: this.mergedCouple() };
-            this.host.setSettings(next);
-            this.app.prefs.settings[game.id] = obj;
-            this.app.save();
-          },
-          !this.host,
-        ),
-      );
-    }
-
+    // Couple summary (and the host's Apart toggle).
     const lobbyCouple = parseCouple(l.settings.couple);
-    const coupleBox = h(
-      'div',
-      { class: 'lobby-couple' },
+    patch('couple', `${!!this.host}|${this.apart}|${JSON.stringify(l.settings.couple ?? null)}`, () => [
       this.host
         ? toggle(
             'Apart (long distance)',
@@ -224,42 +256,51 @@ export class OnlineRoom {
           )
         : null,
       h('div', { class: 'lobby-couple-sum', text: coupleSummary(lobbyCouple) }),
+    ]);
+
+    // Settings (the couple blob changes often and is not part of the form).
+    patch('settings', `${!!this.host}|${l.game}|${!!game}|${JSON.stringify(plainSettings)}`, () =>
+      game
+        ? [
+            game.settings.form(
+              () => game.settings.parse(this.lobby.settings),
+              (st) => {
+                if (!this.host) return;
+                const obj = typeof st === 'object' && st !== null ? (st as Record<string, unknown>) : {};
+                const next = { ...obj, couple: this.mergedCouple() };
+                this.host.setSettings(next);
+                this.app.prefs.settings[game.id] = obj;
+                this.app.save();
+              },
+              !this.host,
+            ),
+          ]
+        : [],
     );
 
     // Seats: show up to the game's max, plus any filled slots beyond it.
     const max = game?.maxPlayers ?? l.slots.length;
     const seats = seatPlan(l);
     const shown = l.slots.filter((s, i) => s.kind !== 'empty' || i < max);
-    const slotsEl = h('div', { class: 'slots' }, ...shown.map((s) => this.slotCard(s, seats.indexOf(s))));
+    patch('slots', `${this.myId}|${JSON.stringify(shown)}`, () => shown.map((s) => this.slotCard(s, seats.indexOf(s))));
 
     const ok = canStart(l, game);
-    let actions: HTMLElement;
-    if (this.host) {
-      const start = h('button', { class: 'btn big primary', text: 'Start match', attrs: { type: 'button' }, on: { click: () => this.hostStart() } });
-      start.disabled = !ok.ok;
-      actions = h('div', { class: 'lobby-actions' }, ok.why ? h('p', { class: 'hint', text: ok.why }) : null, start);
-    } else {
-      const me = l.slots[this.myId];
-      const ready = !!me?.ready;
+    const me = l.slots[this.myId];
+    const ready = !!me?.ready;
+    patch('actions', `${!!this.host}|${ok.ok}|${ok.why ?? ''}|${ready}`, () => {
+      if (this.host) {
+        const start = h('button', { class: 'btn big primary', text: 'Start match', attrs: { type: 'button' }, on: { click: () => this.hostStart() } });
+        start.disabled = !ok.ok;
+        return [ok.why ? h('p', { class: 'hint', text: ok.why }) : null, start];
+      }
       const btn = h('button', {
         class: `btn big ${ready ? '' : 'primary'}`,
         text: ready ? 'Not ready' : "I'm ready",
         attrs: { type: 'button', 'aria-pressed': String(ready) },
         on: { click: () => this.guest!.setReady(!ready) },
       });
-      actions = h('div', { class: 'lobby-actions' }, h('p', { class: 'hint', text: ready ? 'Waiting for the host to start…' : 'Press ready when you are set.' }), btn);
-    }
-
-    el.replaceChildren(
-      h(
-        'header',
-        { class: 'lobby-head' },
-        h('div', { class: 'room' }, h('span', { class: 'field-label', text: 'Room code' }), h('div', { class: 'room-code', text: code, attrs: { 'aria-label': `Room code ${code.split('').join(' ')}` } })),
-        h('div', { class: 'room-btns' }, copyBtn, leave),
-      ),
-      h('div', { class: 'lobby-grid' }, h('section', { class: 'panel' }, gameEl, coupleBox, h('h3', { class: 'sub', text: 'Settings' }), settingsEl, h('h3', { class: 'sub', text: 'Couple' }), slotsEl), this.chat.el),
-      actions,
-    );
+      return [h('p', { class: 'hint', text: ready ? 'Waiting for the host to start…' : 'Press ready when you are set.' }), btn];
+    });
   }
 
   private slotCard(s: LobbySlot, seat: number): HTMLElement {
@@ -388,9 +429,9 @@ export class OnlineRoom {
 
   // ---- match: guest -------------------------------------------------------------------------
 
-  private guestStart(start: MatchStart): void {
-    const game = getGame(start.game);
-    if (!game) return;
+  private async guestStart(start: MatchStart): Promise<void> {
+    const game = getGame(start.game) ?? (await loadGame(start.game).catch(() => undefined));
+    if (!game || this.disposed) return;
     const view = game.engine.parseView(start.view);
     if (view === null) return;
     this.endMatch();

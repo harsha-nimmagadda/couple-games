@@ -72,6 +72,16 @@ export interface ViewSummary {
    * viewer null, and must say who acts with `ctx.act(action, seat)`.
    */
   passTo?: Seat | null;
+  /**
+   * True when acting right now is housekeeping either partner may do (Next, Done, Answered...), so the shell skips its
+   * "Your turn!" banner. The banner fires when the turn passes to exactly one seat on this device.
+   */
+  quiet?: boolean;
+  /**
+   * Hidden-info pass & play: when the phone must pass to the other partner, keep showing the current partner's own view
+   * (input off) for this long first, so they see their "Locked in" result before the pass-the-phone curtain.
+   */
+  lingerMs?: number;
 }
 
 /** Deterministic random source (see src/games/rng.ts). */
@@ -182,4 +192,23 @@ export interface GameDef<S = any, A = any, P = any, Q = any, St = any> {
   settings: SettingsDef<St>;
   engine: GameEngine<S, A, P, Q, St>;
   createUI(ctx: UICtx<A, St>): GameUI<P, Q>;
+  /**
+   * Optional start-screen art for the game page (replaces the small icon): a hero panel in the game's own style.
+   * Theme: import the game's own stylesheet from its index.ts and scope every rule under html[data-game="<id>"]
+   * (see src/shell/theme.ts); the shell sets that attribute on the game page, lobby and match screens.
+   */
+  renderHero?(): HTMLElement;
+  /** Optional results panel for the end-of-game dialog (tonight's summary, matches, favours...), replacing the scoreboard. */
+  renderResults?(ctx: ResultsCtx<P>): HTMLElement;
+}
+
+/** The always-loaded part of a game (src/games/<id>/meta.ts): enough for the home shelf and the lobby picker. */
+export type GameMeta = Pick<GameDef, 'id' | 'name' | 'blurb' | 'rules' | 'minPlayers' | 'maxPlayers' | 'passAndPlay' | 'hiddenInfo' | 'order' | 'icon'>;
+
+export interface ResultsCtx<P> {
+  /** Final public view (it reveals everything relevant once the match is over). */
+  pub: P;
+  outcome: Outcome;
+  players: PlayerInfo[];
+  localSeats: Seat[];
 }

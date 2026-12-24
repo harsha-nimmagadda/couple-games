@@ -125,7 +125,8 @@ screen; heat never exceeds `couple.heat`; limits are absolute.
 
 ```
 src/games/types.ts        THE GAME CONTRACT (read first). GameDef = engine + split views + settings + UI.
-src/games/registry.ts     auto-discovers src/games/<id>/index.ts (never edit it to add a game).
+src/games/registry.ts     auto-discovers games: src/games/<id>/meta.ts (shelf data, bundled) + index.ts (full game,
+                          its own chunk, loaded on demand with loadGame()). Never edit it to add a game.
 src/games/rng.ts          seeded RNG + shuffle (keep rng state in your game state).
 src/games/util.ts         validation helpers + cleanText / normalizeWord / sameWord for free text.
 src/games/<id>/           one folder per game: index.ts (GameDef), engine.ts, ui.ts, cards.ts (content).
@@ -176,6 +177,24 @@ paper-racing).
   `renderHero`/`renderResults`, per-game code splitting, game page order, reduced motion), the rule and usability
   problems per game, the families (Just Us core kit in every app; Dare-games kit for the four token games; the other
   four fully distinct), one art direction per game and the polishing order.
-- **Step 2 (waiting for approval):** shell fixes first, then one game at a time in the order in the doc. Claude only
+- **Step 2 approved 2026-12-25 ("approve all").** Open questions defaulted: the home screen keeps its wine-and-rose
+  look as the hub (each game switches to its own look on entry); Secret Yes and Closer are light, the rest dark;
+  sounds synthesised with the shared synth unless a game clearly needs a recording (CC0, listed in its CREDITS.md).
+- **Shell fixes (done 2026-12-25):**
+  - Short landscape (max-height 520px): title bar and player strip share a row; `.pk-screen` becomes a grid with the
+    card on the left (scrolls) and the actions on the right.
+  - "Your turn!" / "Alex's turn!" banner (1.5 s, cleared on acting) when the turn passes to exactly one seat on this
+    device; skipped on `summary.quiet` and in hidden-info pass & play (the curtain says it). Sound, buzz after the
+    first tap, tab-title alert when hidden.
+  - `summary.lingerMs`: hidden-info pass & play keeps the partner who just locked in on their own view first
+    (Know Me, Secret Yes, Scene Maker motives use 1400 ms).
+  - Online lobby built once and patched per section (chat keeps focus and text, pickers stay open).
+  - `<html data-game>` theme scope (`src/shell/theme.ts`), `renderHero()` on the game page, `renderResults(ctx)`
+    in the results dialog. Game page: hero, Play, settings, then rules folded in a `<details>`.
+  - Code splitting: each game is `meta.ts` (always loaded) + `index.ts` (own chunk). Startup JS 1,724 kB -> 201 kB.
+  - Reduced motion: the global rule in style.css zeroes every CSS animation/transition (including games' injected
+    CSS); per-game polish must also gate JS-driven motion with `matchMedia('(prefers-reduced-motion: reduce)')`.
+- **Next:** Truth or Dare polish, then the order in the doc.
+- **Step 2 per game:** shell fixes first, then one game at a time in the order in the doc. Claude only
   (not agy). Each game: check start, play and results at 360x640, 740x360 and desktop; pass & play and two-tab online;
   console clean; `tsc`, all tests and build; commit, push, confirm the Pages deploy; then ask before the next game.

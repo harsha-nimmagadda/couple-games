@@ -6,6 +6,9 @@ import { bool, cleanText, isInt, isIntArray, isObj, isStr, pick } from '../util'
 import { FORFEITS, FORFEIT_BY_ID, type KnowForfeit } from './forfeits';
 import { QUESTIONS, QUESTION_BY_ID, type KnowQuestion, type QuestionType } from './questions';
 
+/** One phone: how long the partner who just locked in keeps seeing their result before the pass-the-phone screen. */
+const LINGER_MS = 1400;
+
 // ---- settings ---------------------------------------------------------------------------------
 
 export type RoundsOpt = 10 | 16 | 24;
@@ -661,7 +664,7 @@ export function summary(p: KnowMePub): ViewSummary {
     case 'answer':
       return { toAct: [p.subject], passTo: p.subject, status, scores, outcome: null };
     case 'guess':
-      return { toAct: [p.guesser], passTo: p.guesser, status, scores, outcome: null };
+      return { toAct: [p.guesser], passTo: p.guesser, status, scores, outcome: null, lingerMs: LINGER_MS };
     case 'judge':
       return { toAct: [p.subject], passTo: null, status, scores, outcome: null };
     case 'reveal':

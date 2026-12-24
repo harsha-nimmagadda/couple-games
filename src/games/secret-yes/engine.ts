@@ -6,6 +6,9 @@ import { isInt, isIntArray, isObj, isStr, isStrArray, pick } from '../util';
 import { CATEGORIES, DESIRES, DESIRE_BY_ID, PAIRS_BY_ID, type DesireCategory } from './desires';
 import type { MatchTier } from './history';
 
+/** One phone: how long the partner who just locked in keeps seeing their result before the pass-the-phone screen. */
+const LINGER_MS = 1400;
+
 // ---- settings ---------------------------------------------------------------------------------
 
 export type CountOpt = 20 | 40 | 'all';
@@ -535,6 +538,7 @@ export function summary(p: SecretYesPub): ViewSummary {
     return {
       toAct: pt !== null ? [pt] : [],
       passTo: pt,
+      lingerMs: LINGER_MS,
       scores,
       status: `Answering privately (${p.answered[pt ?? 0]}/${p.total})`,
       outcome: null,

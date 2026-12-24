@@ -15,6 +15,7 @@ import type { ChatPanel } from '../ui/chat';
 import { openModal, type ModalHandle } from '../ui/dialog';
 import { h } from '../ui/dom';
 import { sfx } from './sfx';
+import { setActiveGame } from './theme';
 
 export interface MatchSource {
   /** `{ pub, priv }` from `seat`'s perspective (null = public only). Guests only ever have their own seat's priv. */
@@ -65,7 +66,12 @@ export class MatchScreen {
   private results: ModalHandle | null = null;
   private resultsTimer: ReturnType<typeof setTimeout> | null = null;
   private wasOver = false;
-  private lastToAct: string | null = null;
+  /** Seat the "Your turn" banner was last raised for (null while nobody on this device has a turn of their own). */
+  private prevTurnOwner: Seat | null = null;
+  private bannerTimer: ReturnType<typeof setTimeout> | null = null;
+  private lingerTimer: ReturnType<typeof setTimeout> | null = null;
+  private lingerDone = false;
+  private stageWrap!: HTMLElement;
   private stripSig = '';
   private destroyed = false;
   private wake = new WakeLock();
@@ -117,11 +123,12 @@ export class MatchScreen {
       h('header', { class: 'mbar' }, back, h('div', { class: 'mbar-title' }, h('h2', { text: game.name }), this.statusEl), h('div', { class: 'mbar-btns' }, safeBtn, chatBtn, mute, help)),
       opts.banner ? h('div', { class: 'banner', text: opts.banner }) : null,
       this.stripEl,
-      h('div', { class: 'stage-wrap' }, this.stage, this.curtain),
+      (this.stageWrap = h('div', { class: 'stage-wrap' }, this.stage, this.curtain)),
       opts.chat ? opts.chat.el : null,
       this.pauseOverlay.el,
     );
     opts.root.replaceChildren(this.el);
+    setActiveGame(game.id);
     this.ui = game.createUI({
       mount: this.stage,
       players: opts.players,
@@ -163,6 +170,7 @@ export class MatchScreen {
     else if (over) viewer = null;
     else {
       const pt = sum.passTo ?? null;
+      if (this.lingering(pt, sum)) return;
       if (pt === null || !localSeats.includes(pt)) {
         viewer = null;
         this.revealedFor = null;
@@ -183,10 +191,13 @@ export class MatchScreen {
 
     this.renderStrip(sum, viewer);
     this.statusEl.textContent = sum.status ?? (over ? 'Game over' : '');
-    const toActKey = sum.toAct.join(',');
-    const mine = viewer !== null && sum.toAct.includes(viewer);
-    if (!over && this.lastToAct !== null && toActKey !== this.lastToAct && mine && !this.passMode) sfx.play('turn');
-    this.lastToAct = toActKey;
+    // "Your turn!" when the turn passes to exactly one seat on this device (not housekeeping either partner can do,
+    // and not behind the pass-the-phone curtain, which already says whose turn it is).
+    const localToAct = sum.toAct.filter((s) => localSeats.includes(s));
+    const turnOwner = !over && !sum.quiet && !(this.passMode && game.hiddenInfo) && curtainFor === null && sum.toAct.length === 1 && localToAct.length === 1 ? localToAct[0]! : null;
+    if (turnOwner !== null && turnOwner !== this.prevTurnOwner) this.announceTurn(turnOwner);
+    if (turnOwner === null) this.clearBanner();
+    this.prevTurnOwner = turnOwner;
 
     if (over && !this.wasOver) this.finish(sum);
     if (!over && this.wasOver) {
@@ -197,6 +208,72 @@ export class MatchScreen {
       this.revealedFor = null;
     }
     this.wasOver = over;
+  }
+
+  /**
+   * Hidden-info pass & play hand-over: when the phone must pass from the partner who just acted to the other one, keep
+   * showing their own view (input off) for summary.lingerMs so they see their "Locked in" result. True while holding.
+   */
+  private lingering(next: Seat | null, sum: ViewSummary): boolean {
+    const cur = this.viewer;
+    const handover = this.opts.game.hiddenInfo && cur !== null && next !== null && next !== cur && this.revealedFor === cur;
+    if (!handover || !sum.lingerMs) {
+      this.endLinger();
+      return false;
+    }
+    if (this.lingerDone) return false;
+    if (!this.lingerTimer) {
+      this.lingerTimer = setTimeout(() => {
+        this.lingerTimer = null;
+        this.lingerDone = true;
+        this.refresh();
+        this.lingerDone = false;
+      }, sum.lingerMs);
+    }
+    this.ui.update(this.opts.source.view(cur), cur, false);
+    this.renderStrip(sum, cur);
+    this.clearBanner();
+    this.prevTurnOwner = null;
+    return true;
+  }
+
+  private endLinger(): void {
+    if (this.lingerTimer) clearTimeout(this.lingerTimer);
+    this.lingerTimer = null;
+  }
+
+  /** "Your turn!" (online) or "Alex's turn!" (one phone) banner, plus sound, a buzz and a tab-title alert. */
+  private announceTurn(seat: Seat): void {
+    const p = this.opts.players[seat];
+    const banner = h('div', { class: 'turn-banner', text: this.passMode ? `${p?.name ?? 'Next'}'s turn!` : 'Your turn!' });
+    banner.style.setProperty('--ink', seatColor(seat));
+    this.clearBanner();
+    this.stageWrap.append(banner);
+    this.bannerTimer = setTimeout(() => banner.remove(), 1500);
+    sfx.play('turn');
+    try {
+      // Browsers refuse (and log an error) before the first tap on the page.
+      if ((navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive !== false) navigator.vibrate?.([60, 40, 60]);
+    } catch {
+      /* not supported */
+    }
+    if (document.hidden && !this.passMode) {
+      const title = document.title;
+      if (!title.startsWith('● ')) document.title = `● Your turn · ${title}`;
+      const restore = () => {
+        if (document.hidden) return;
+        document.title = document.title.replace(/^● Your turn · /, '');
+        document.removeEventListener('visibilitychange', restore);
+      };
+      document.addEventListener('visibilitychange', restore);
+    }
+  }
+
+  /** Remove the banner, e.g. once the player has acted, so it never covers the next turn. */
+  private clearBanner(): void {
+    if (this.bannerTimer) clearTimeout(this.bannerTimer);
+    this.bannerTimer = null;
+    this.stageWrap?.querySelector('.turn-banner')?.remove();
   }
 
   private showCurtain(seat: Seat): void {
@@ -270,13 +347,14 @@ export class MatchScreen {
       const w = players[outcome.winners[0]!]!;
       title = localSeats.length === 1 && localSeats[0] === w.seat ? 'You win!' : `${w.name} wins!`;
     }
-    const board = scores ? scoreboard(players, scores, outcome.winners, localSeats) : null;
+    const custom = this.customResults(outcome);
+    const board = custom ?? (scores ? scoreboard(players, scores, outcome.winners, localSeats) : null);
     const buttons = this.opts.resultButtons();
     this.results = openModal({
       title,
       variant: 'small results',
       dismissible: true,
-      body: [outcome.text ? h('p', { class: 'result-text', text: outcome.text }) : null, board, this.opts.resultNote ? h('p', { class: 'dim', text: this.opts.resultNote }) : null],
+      body: [custom ? null : outcome.text ? h('p', { class: 'result-text', text: outcome.text }) : null, board, this.opts.resultNote ? h('p', { class: 'dim', text: this.opts.resultNote }) : null],
       footer: buttons.map((b) =>
         h('button', {
           class: `btn ${b.primary ? 'primary' : ''}`,
@@ -295,6 +373,19 @@ export class MatchScreen {
     });
   }
 
+  /** The game's own results panel, if it has one (falls back to the scoreboard if it throws). */
+  private customResults(outcome: Outcome): HTMLElement | null {
+    const g = this.opts.game;
+    if (!g.renderResults) return null;
+    try {
+      const pub = this.opts.source.view(null).pub;
+      return g.renderResults({ pub, outcome, players: this.opts.players, localSeats: this.opts.localSeats });
+    } catch (e) {
+      console.error(e);
+      return null;
+    }
+  }
+
   setPaused(on: boolean, byName?: string): void {
     if (this.destroyed) return;
     this.pauseOverlay.setPaused(on, byName);
@@ -309,6 +400,8 @@ export class MatchScreen {
     if (this.destroyed) return;
     this.destroyed = true;
     if (this.resultsTimer) clearTimeout(this.resultsTimer);
+    this.endLinger();
+    this.clearBanner();
     this.results?.close();
     this.pauseOverlay.destroy();
     this.wake.release();

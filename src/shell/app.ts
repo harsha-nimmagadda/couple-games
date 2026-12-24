@@ -1,13 +1,14 @@
 /** Screen flow: home (game shelf), game page, local setup, local matches, and entry points to online rooms. */
 import { coupleSummary, loadCouple, parseCouple, renderSetupScreen, saveCouple } from '../couple';
-import { GAMES, getGame } from '../games/registry';
-import type { GameDef, PlayerInfo, PlayMode } from '../games/types';
+import { GAMES, getMeta, loadGame } from '../games/registry';
+import type { GameMeta, GameDef, PlayerInfo, PlayMode } from '../games/types';
 import { hostGame, joinGame, NetError, normalizeCode } from '../net';
 import { seatColor } from '../party/colors';
 import { closeAllModals, confirmDialog, openModal, type ModalHandle } from '../ui/dialog';
 import { h } from '../ui/dom';
 import { Installer } from '../ui/install';
 import { clearToasts } from '../ui/toast';
+import { setActiveGame } from './theme';
 import { MatchScreen, runnerSource } from './matchScreen';
 import { OnlineRoom } from './online';
 import { loadPrefs, savePrefs, type LocalSeatPref, type Prefs } from './prefs';
@@ -55,6 +56,7 @@ export class App {
 
   /** Tear down whatever is running and show the home screen. */
   home(): void {
+    setActiveGame(null);
     this.stopAll();
     this.renderHome();
   }
@@ -100,7 +102,7 @@ export class App {
     const cards = GAMES.map((g, i) => {
       const card = h(
         'button',
-        { class: 'card', attrs: { type: 'button' }, on: { click: () => this.gamePage(g) } },
+        { class: 'card', attrs: { type: 'button' }, on: { click: () => void this.openGame(g.id) } },
         iconEl(g),
         h('span', { class: 'card-name', text: g.name }),
         h('span', { class: 'card-blurb', text: g.blurb }),
@@ -139,8 +141,24 @@ export class App {
 
   // ---- game page ----------------------------------------------------------------------------
 
+  /** Load a game's code and cards on demand, then show its page. */
+  async openGame(id: string): Promise<void> {
+    const wait = setTimeout(() => this.root.classList.add('loading'), 150);
+    try {
+      const game = await loadGame(id);
+      if (game) this.gamePage(game);
+      else await this.alert('Could not open the game', 'Refresh the page and try again.');
+    } catch {
+      await this.alert('Could not open the game', 'Check your connection, then try again.');
+    } finally {
+      clearTimeout(wait);
+      this.root.classList.remove('loading');
+    }
+  }
+
   gamePage(game: GameDef): void {
     this.stopAll();
+    setActiveGame(game.id);
     const settingsBox = h('div', { class: 'game-settings' });
     const renderSettings = () =>
       settingsBox.replaceChildren(
@@ -166,9 +184,11 @@ export class App {
       h(
         'div',
         { class: 'gamepage-body' },
-        h('div', { class: 'gamepage-top' }, iconEl(game), h('div', null, h('h3', { class: 'sub', text: 'How to play' }), h('ul', { class: 'rules' }, ...game.rules.map((r) => h('li', { text: r }))))),
+        // Phones first: the game's hero, then Play, then settings; the rules fold away underneath.
+        h('div', { class: 'gamepage-hero' }, game.renderHero ? game.renderHero() : iconEl(game), h('p', { class: 'gamepage-blurb', text: game.blurb })),
         h('div', { class: 'menu' }, ...modes),
         h('section', { class: 'panel' }, h('h3', { class: 'sub', text: 'Settings' }), settingsBox),
+        h('details', { class: 'panel gamepage-rules' }, h('summary', { class: 'sub', text: 'How to play' }), h('ul', { class: 'rules' }, ...game.rules.map((r) => h('li', { text: r })))),
       ),
     );
     this.root.replaceChildren(screen);
@@ -339,7 +359,7 @@ export class App {
       const couple = loadCouple();
       const session = await joinGame(code, couple.partners[0].name, { couple: couple as unknown as Record<string, unknown> });
       wait.close();
-      if (!getGame(session.lobby.game)) {
+      if (!getMeta(session.lobby.game) || !(await loadGame(session.lobby.game).catch(() => undefined))) {
         session.leave();
         await this.alert('Could not join', 'The host is playing a game this version does not have. Refresh the page to update, then try again.');
         return;
@@ -358,11 +378,11 @@ export class App {
   }
 }
 
-export function playersText(g: GameDef): string {
+export function playersText(g: GameMeta): string {
   return g.minPlayers === g.maxPlayers ? `${g.minPlayers}` : `${g.minPlayers}–${g.maxPlayers}`;
 }
 
-export function iconEl(g: GameDef): HTMLElement {
+export function iconEl(g: GameMeta): HTMLElement {
   const wrap = h('span', { class: 'card-icon', attrs: { 'aria-hidden': 'true' } });
   wrap.innerHTML = `<svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">${g.icon}</svg>`;
   return wrap;
