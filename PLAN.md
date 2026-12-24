@@ -164,3 +164,18 @@ Budgets: public view <= 24 KB, private view <= 4 KB, action <= 4 KB.
    actions, redaction, parseView/parseAction rejection, full simulated matches via `MatchRunner`, content sanity
    (unique ids, every heat level non-empty for both together and apart, templates only use known tokens).
 9. `npx tsc --noEmit`, `npx vitest run`, `npx vite build` pass.
+
+## Polish pass (status)
+
+Goal: AA-studio polish so each game can later ship as its own app, to the level of `../notebook games` (reference,
+read only: its PLAN.md "Performance rules" and "Polish pass", docs/art-direction.html, src/shell, battleship and
+paper-racing).
+
+- **Step 1 (done 2026-12-25):** review and proposal in `docs/art-direction.html`. It lists the shell fixes to bring over
+  (short-landscape layout, "Your turn" banner, `quiet`/`lingerMs`, lobby focus patching, `data-game` theme scope plus
+  `renderHero`/`renderResults`, per-game code splitting, game page order, reduced motion), the rule and usability
+  problems per game, the families (Just Us core kit in every app; Dare-games kit for the four token games; the other
+  four fully distinct), one art direction per game and the polishing order.
+- **Step 2 (waiting for approval):** shell fixes first, then one game at a time in the order in the doc. Claude only
+  (not agy). Each game: check start, play and results at 360x640, 740x360 and desktop; pass & play and two-tab online;
+  console clean; `tsc`, all tests and build; commit, push, confirm the Pages deploy; then ask before the next game.

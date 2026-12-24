@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Just Us Art Direction</title>
+<style>
+/* Layout: a studio style board. One intro band, a family map, then one wide plate per game (mock-up left, direction right). */
+:root {
+  --bg: #f3f4f1;
+  --surface: #ffffff;
+  --ink: #1d2330;
+  --muted: #5d6573;
+  --line: #d9dcd6;
+  --accent: #2648c9;
+  --tag: #e8ebf7;
+  --display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --body: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #14171d; --surface: #1c2029; --ink: #e8ebf2; --muted: #9aa3b4; --line: #2d3340; --accent: #8fa6ff; --tag: #262d40; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #14171d; --surface: #1c2029; --ink: #e8ebf2; --muted: #9aa3b4; --line: #2d3340; --accent: #8fa6ff; --tag: #262d40; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 72px; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.8rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-size: 1.05rem; font-weight: 800; }
+p { margin: 0; }
+.eyebrow { font: 600 .74rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 62ch; }
+.intro { display: grid; gap: 18px; }
+.howto { display: grid; gap: 10px; max-width: 70ch; padding: 16px 18px; border-left: 3px solid var(--accent); background: var(--surface); }
+.howto b { font-weight: 600; }
+
+/* family map */
+.families { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 760px) { .families { grid-template-columns: 1fr; } }
+.fam { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 20px; display: grid; gap: 12px; align-content: start; }
+.fam ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.fam li { font: 600 .85rem/1 var(--body); padding: 7px 10px; border-radius: 4px; background: var(--tag); }
+.fam p { color: var(--muted); }
+
+/* shared polish bar */
+.shared { display: grid; gap: 14px; }
+.shared-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.shared-grid div { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.shared-grid b { font-family: var(--display); font-weight: 800; }
+.shared-grid span { color: var(--muted); font-size: .95rem; }
+
+/* game plates */
+.plates { display: grid; gap: 40px; }
+.plate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 28px; border-top: 1px solid var(--line); }
+@media (max-width: 860px) { .plate { grid-template-columns: 1fr; } }
+.mock { width: 100%; max-width: 100%; aspect-ratio: 400 / 280; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 0 var(--line), 0 14px 30px -18px rgba(0,0,0,.45); }
+.mock svg { display: block; width: 100%; height: 100%; }
+.dir { display: grid; gap: 14px; min-width: 0; }
+.dir-head { display: grid; gap: 6px; }
+.badge { justify-self: start; font: 600 .7rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 5px 8px; border-radius: 3px; background: var(--tag); color: var(--ink); }
+.concept { font-size: 1.04rem; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.sw { display: inline-flex; align-items: center; gap: 6px; font: .72rem/1 var(--mono); color: var(--muted); }
+.sw i { width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); display: inline-block; }
+.type { font: .78rem/1.4 var(--mono); color: var(--muted); }
+.lists { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 520px) { .lists { grid-template-columns: 1fr; } }
+.lists ul { margin: 6px 0 0; padding-left: 1.1em; display: grid; gap: 5px; font-size: .94rem; }
+.lists h3 { font-size: .8rem; font-family: var(--mono); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.assets { font-size: .88rem; color: var(--muted); }
+.assets b { color: var(--ink); font-weight: 600; }
+
+.closing { display: grid; gap: 12px; max-width: 70ch; }
+.closing ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+code { font: .88em var(--mono); background: var(--tag); padding: 1px 5px; border-radius: 3px; }
+.shared-grid span code { font-size: .85em; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="intro">
+    <span class="eyebrow">Polish pass · review and proposal for approval</span>
+    <h1>Just Us Art Direction</h1>
+    <p class="lede">What I found when I played every game, the shell fixes worth bringing over from Notebook Games, and one visual direction per game so each can later ship as its own app.</p>
+    <div class="howto">
+      <p><b>How to reply:</b> say "approve all", or name a game and what to change ("Secret Yes: darker, less stationery"). Anything you don't mention I'll treat as approved. The questions at the end need an answer before I start.</p>
+      <p>The mock-ups are direction, not final art. Final builds use proper type, textures, motion and sound.</p>
+    </div>
+  </header>
+
+  <section class="shared" aria-label="Review findings">
+    <span class="eyebrow">Step 1 · what I found</span>
+    <h2>Shell fixes to bring over</h2>
+    <p class="lede">Adapted, not copied: Just Us uses the party-games shell (shared screen with <code>passTo</code>, no bots), so some reference fixes change shape here.</p>
+    <div class="shared-grid">
+      <div><b>1 · Short landscape layout</b><span>At 740×360 the card collapses to a thin line: header, banner and footer buttons take all the height, so the dare can't be read. Affects every game. Fix: a two-column layout (card left, actions right) below ~480 px tall, the page scrolls instead of the card.</span></div>
+      <div><b>2 · "Your turn" banner</b><span>Today only a sound plays. Add the reference banner: 1.5 s, cleared the moment the player acts, skipped behind a pass-the-phone curtain, title alert and vibration when the tab is in the background. On one phone it names the partner ("Alex's turn").</span></div>
+      <div><b>3 · <code>quiet</code> and <code>lingerMs</code></b><span><code>quiet</code> for housekeeping turns either partner can take (Next, Answered, Done), so no banner fires. <code>lingerMs</code> for hidden-answer games on one phone (Know Me, Secret Yes, Scene Maker motives): show "Locked in ✓" for a moment before the pass-the-phone screen.</span></div>
+      <div><b>4 · Lobby keeps focus</b><span>The online lobby is rebuilt on every update (each ping), which closes the phone keyboard in chat and closes open pickers. Patch it section by section like the reference.</span></div>
+      <div><b>5 · Per-game look hooks</b><span>Add <code>&lt;html data-game&gt;</code> theme scoping, <code>renderHero()</code> for each game's start screen and <code>renderResults()</code>. Today the results dialog is a leaderboard ("Sam &amp; Alex win!", 1st/2nd, scores of 0 that are really token counts): wrong for co-op games.</span></div>
+      <div><b>6 · Load only the game you play</b><span>One 1.7 MB JavaScript file holds all eight games and every card. Split per game (dynamic import) so a phone loads one game's code and cards, and so each game can later ship on its own.</span></div>
+      <div><b>7 · Game page on phones</b><span>At 360×640 the play buttons sit below a wall of rules. Put the hero and "Play" first, rules in a collapsible card.</span></div>
+      <div><b>8 · Reduced motion and canvas rules</b><span>Only 4 places honour reduced motion (card flip, Closer and Lovers' Lane animations don't). Adopt the reference performance rules for any new canvas art: static layer, DPR ≤ 2, no per-frame blur, animate only when needed.</span></div>
+    </div>
+  </section>
+
+  <section class="shared" aria-label="Per-game problems">
+    <h2>Rule bugs and usability, per game</h2>
+    <p class="lede">None of the eight games has bots (they are two-partner games), so "vs computer" does not apply. All 277 tests pass, the build is clean, and no console errors appeared while playing.</p>
+    <div class="shared-grid">
+      <div><b>Truth or Dare</b><span>Card unreadable in landscape. Results rank the couple 1st/2nd with token counts as scores. Rules text is long; the token rules need a visual explainer, not three bullets.</span></div>
+      <div><b>Heat Dice</b><span>The timer starts by itself when the dice land, so a Partner's-choice token can be spent mid-timer (needs a Start step). Dice are flat panels with text; roll result reads as a sentence only.</span></div>
+      <div><b>Lovers' Lane</b><span>When a card shows, the board shrinks to a sliver: you can't see where you landed. Header subtitle truncates ("Square 4/…"). Timed cards start immediately (same token issue as Heat Dice). Board is a plain grid of tiles.</span></div>
+      <div><b>Slow Burn</b><span>While the timer runs, the instruction card sits below the big timer, behind the buttons: you can't see what to do. If the resister skips mid-round the teaser gets the token (odd, but by the rule).</span></div>
+      <div><b>Secret Yes</b><span>40 items in a row with no sense of progress beyond a number; easy to fatigue. On one phone the next partner's curtain appears with no "done" moment.</span></div>
+      <div><b>Know Me</b><span>The free-text answer box is too narrow at 360 px (placeholder cuts off). Scoring and misses live in small pills; no sense of a contest.</span></div>
+      <div><b>Closer</b><span>Deck label and arc stage disagree on screen ("Deeper" card under "Warm-up · Light"). The saved-cards list can show the wrong pronouns for cards saved on the other partner's turn.</span></div>
+      <div><b>Scene Maker</b><span>Escalation prompts already drawn are not re-filtered if settings change mid-scene. Reels are text boxes, not reels; the date-night plan reads as a list.</span></div>
+    </div>
+  </section>
+
+  <section class="families" aria-label="Game families">
+    <div class="fam">
+      <span class="badge">Kit · ships inside every app</span>
+      <h2>Just Us core</h2>
+      <p>Not a look, a promise: the 18+ gate, the Us setup (bodies, limits, give &amp; receive, access, body map), the safe-word pause and the card filters. Every standalone app needs all of it, so it stays one small shared kit (<code>src/couple</code>) that each game re-skins through its theme scope.</p>
+    </div>
+    <div class="fam">
+      <span class="badge">Family · small shared kit</span>
+      <h2>Dare games</h2>
+      <p>The four games with turns, Skip and Partner's-choice tokens share the token engine and picker (today it is copied four times). Each keeps its own world.</p>
+      <ul><li>Truth or Dare</li><li>Heat Dice</li><li>Lovers' Lane</li><li>Slow Burn</li></ul>
+    </div>
+    <div class="fam">
+      <span class="badge">Standalone · each its own app</span>
+      <h2>Fully distinct</h2>
+      <p>No shared look or code beyond the core.</p>
+      <ul><li>Secret Yes</li><li>Know Me</li><li>Closer</li><li>Scene Maker</li></ul>
+    </div>
+  </section>
+
+  <section class="shared" aria-label="Baseline">
+    <span class="eyebrow">Every game gets this</span>
+    <h2>The polish baseline</h2>
+    <div class="shared-grid">
+      <div><b>Own start screen</b><span>A hero in the game's style, one "Play" call, rules as a short visual card you can reopen.</span></div>
+      <div><b>Own results</b><span>A "tonight" summary in the game's style (cards done, matches found, favours owed), not a leaderboard, unless the game is a contest (Know Me, Slow Burn).</span></div>
+      <div><b>Readable moves</b><span>Whose turn, what was just drawn or rolled, who chose it (token), why the round or game ended, always in words and shape, never colour alone.</span></div>
+      <div><b>Sound</b><span>A few short recorded or synthesised sounds per game (card flip, dice, timer tick, chime), CC0 only, under the shared mute and volume.</span></div>
+      <div><b>Motion</b><span>One signature motion per game (card flip, dice tumble, pawn hop, candle flicker...), off with reduced motion.</span></div>
+      <div><b>Phone first</b><span>360×640 portrait and 740×360 landscape both fully usable; big targets; nothing important under the buttons.</span></div>
+    </div>
+  </section>
+
+  <section class="plates" aria-label="Game directions">
+
+    <article class="plate">
+      <div class="mock" role="img" aria-label="Truth or Dare mock-up: two foil-edged card piles on deep velvet, a drawn dare card in front">
+        <svg viewBox="0 0 400 280">
+          <defs>
+            <radialGradient id="tdv" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#4a1530"/><stop offset="1" stop-color="#1c0812"/></radialGradient>
+            <linearGradient id="tdf" x1="0" x2="1"><stop offset="0" stop-color="#e9e2ee"/><stop offset=".5" stop-color="#a9a1b3"/><stop offset="1" stop-color="#f4eff7"/></linearGradient>
+          </defs>
+          <rect width="400" height="280" fill="url(#tdv)"/>
+          <text x="200" y="38" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="26" fill="#f2b65a">Truth <tspan fill="#ffe9c9" font-size="18">or</tspan> Dare</text>
+          <g transform="translate(46 70) rotate(-6)"><rect width="88" height="128" rx="10" fill="#2c1a3a" stroke="url(#tdf)" stroke-width="3"/><rect x="6" y="6" width="76" height="116" rx="7" fill="none" stroke="#c9c4cf" stroke-opacity=".35"/><text x="44" y="70" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="#e9e2ee">Truth</text></g>
+          <g transform="translate(266 70) rotate(6)"><rect width="88" height="128" rx="10" fill="#5a1414" stroke="#f2b65a" stroke-width="3"/><rect x="6" y="6" width="76" height="116" rx="7" fill="none" stroke="#f2b65a" stroke-opacity=".4"/><text x="44" y="70" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="#ffd9a8">Dare</text></g>
+          <g transform="translate(136 82)"><rect width="128" height="168" rx="12" fill="#fff7ee"/><rect x="0" y="0" width="128" height="30" rx="12" fill="#e8453c"/><rect x="0" y="18" width="128" height="12" fill="#e8453c"/><text x="64" y="21" text-anchor="middle" font-family="Helvetica, Arial" font-weight="700" font-size="11" fill="#fff" letter-spacing="2">DARE · SAM</text>
+            <text font-family="Georgia, serif" font-size="12.5" fill="#2a1420"><tspan x="12" y="58">Kiss slowly along</tspan><tspan x="12" y="76">Alex's jaw, one</tspan><tspan x="12" y="94">kiss per breath,</tspan><tspan x="12" y="112">for 30 seconds.</tspan></text>
+            <circle cx="64" cy="144" r="13" fill="none" stroke="#e8453c" stroke-width="3" stroke-dasharray="60 30"/><text x="64" y="148" text-anchor="middle" font-family="Helvetica" font-weight="700" font-size="10" fill="#e8453c">30s</text></g>
+          <g font-family="Helvetica, Arial" font-size="10" font-weight="700"><rect x="20" y="236" width="86" height="24" rx="12" fill="#f2b65a" fill-opacity=".16" stroke="#f2b65a" stroke-opacity=".5"/><text x="63" y="252" text-anchor="middle" fill="#f2b65a">🎟 Alex · 1</text></g>
+        </svg>
+      </div>
+      <div class="dir">
+        <div class="dir-head"><span class="badge">Dare games</span><h2>Truth or Dare</h2><p class="concept"><b>Velvet Booth.</b> A late-night lounge booth: two decks of thick foil-edged cards on deep velvet, silver for Truth, ember red for Dare. The drawn card flips up to fill the table; tokens are brass tickets.</p></div>
+        <div class="swatches"><span class="sw"><i style="background:#1c0812"></i>velvet</span><span class="sw"><i style="background:#e8453c"></i>ember</span><span class="sw"><i style="background:#c9c4cf"></i>silver foil</span><span class="sw"><i style="background:#f2b65a"></i>candle gold</span><span class="sw"><i style="background:#fff7ee"></i>card stock</span></div>
+        <p class="type">Playfair Display italic (title, card text) · DM Sans (UI)</p>
+        <div class="lists">
+          <div><h3>Feel</h3><ul><li>Tap a pile: the top card lifts, flips and lands in front with a soft card slap</li><li>Heat change slides a glowing strip along the table edge</li><li>Spending a token tears a ticket stub</li></ul></div>
+          <div><h3>Polish</h3><ul><li>Hero: the two decks fanned on velvet</li><li>Results: "Tonight" card spread of the best dares done, favours as tickets</li><li>Landscape: decks left, card centre, actions right</li></ul></div>
+        </div>
+        <p class="assets"><b>Assets:</b> code-drawn cards and SVG foil; CC0 card flip and slap sounds; fonts via @fontsource (OFL).</p>
+      </div>
+    </article>
+
+    <article class="plate">
+      <div class="mock" role="img" aria-label="Heat Dice mock-up: three glowing resin dice on a dark smoky tabletop">
+        <svg viewBox="0 0 400 280">
+          <defs>
+            <radialGradient id="hdb" cx="50%" cy="55%" r="70%"><stop offset="0" stop-color="#2d1d16"/><stop offset="1" stop-color="#0f0a08"/></radialGradient>
+            <radialGradient id="hdg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff6a2b" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a2b" stop-opacity="0"/></radialGradient>
+            <linearGradient id="hdd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#d9481c"/></linearGradient>
+          </defs>
+          <rect width="400" height="280" fill="url(#hdb)"/>
+          <ellipse cx="200" cy="150" rx="170" ry="70" fill="url(#hdg)"/>
+          <text x="24" y="38" font-family="Impact, 'Arial Narrow', sans-serif" font-size="30" letter-spacing="2" fill="#ffb347">HEAT DICE</text>
+          <g font-family="Impact, 'Arial Narrow', sans-serif" text-anchor="middle">
+            <g transform="translate(60 100) rotate(-8)"><rect width="86" height="86" rx="16" fill="url(#hdd)" fill-opacity=".92"/><rect x="5" y="5" width="76" height="40" rx="12" fill="#fff" fill-opacity=".18"/><text x="43" y="54" font-size="21" fill="#2a0e04">KISS</text></g>
+            <g transform="translate(157 92) rotate(3)"><rect width="86" height="86" rx="16" fill="url(#hdd)" fill-opacity=".92"/><rect x="5" y="5" width="76" height="40" rx="12" fill="#fff" fill-opacity=".18"/><text x="43" y="54" font-size="21" fill="#2a0e04">NECK</text></g>
+            <g transform="translate(254 102) rotate(9)"><rect width="86" height="86" rx="16" fill="url(#hdd)" fill-opacity=".92"/><rect x="5" y="5" width="76" height="40" rx="12" fill="#fff" fill-opacity=".18"/><text x="43" y="54" font-size="26" fill="#2a0e04">30s</text></g>
+          </g>
+          <rect x="40" y="214" width="320" height="42" rx="21" fill="#000" fill-opacity=".45" stroke="#ff6a2b" stroke-opacity=".6"/>
+          <text x="200" y="240" text-anchor="middle" font-family="Helvetica, Arial" font-size="13" fill="#ffe4cc">Kiss Alex's neck softly for 30 seconds.</text>
+        </svg>
+      </div>
+      <div class="dir">
+        <div class="dir-head"><span class="badge">Dare games</span><h2>Heat Dice</h2><p class="concept"><b>Ember Dice.</b> Three chunky translucent resin dice on a dark smoky table, lit from inside like coals. They tumble, settle, then the sentence assembles from their faces. Wheel mode is a brass ring that ticks past pegs.</p></div>
+        <div class="swatches"><span class="sw"><i style="background:#0f0a08"></i>char</span><span class="sw"><i style="background:#ff6a2b"></i>ember</span><span class="sw"><i style="background:#ffb347"></i>amber</span><span class="sw"><i style="background:#8a7f78"></i>ash</span><span class="sw"><i style="background:#c8963c"></i>brass</span></div>
+        <p class="type">Bebas Neue (dice faces, title) · Inter (UI)</p>
+        <div class="lists">
+          <div><h3>Feel</h3><ul><li>Drag-flick to throw (tap also works); dice bounce with real clacks</li><li>Each die glows brighter as heat rises</li><li>Wheel decelerates with peg ticks and a final clunk</li></ul></div>
+          <div><h3>Polish</h3><ul><li>Add a "Start" press before the timer so tokens and readying are clear</li><li>Faces show an icon plus word (not colour alone)</li><li>Results: the night's best rolls as a dice tray</li></ul></div>
+        </div>
+        <p class="assets"><b>Assets:</b> code-drawn dice (CSS 3D or canvas, static shading baked); CC0 dice and ratchet sounds.</p>
+      </div>
+    </article>
+
+    <article class="plate">
+      <div class="mock" role="img" aria-label="Lovers' Lane mock-up: a winding lantern-lit path through a night city, two lantern pawns">
+        <svg viewBox="0 0 400 280">
+          <rect width="400" height="280" fill="#1c1a3a"/>
+          <g fill="#2a2754"><rect x="0" y="150" width="60" height="130"/><rect x="62" y="120" width="44" height="160"/><rect x="300" y="110" width="50" height="170"/><rect x="352" y="140" width="48" height="140"/></g>
+          <g fill="#ffcf6e" fill-opacity=".7"><rect x="12" y="166" width="8" height="10"/><rect x="74" y="136" width="8" height="10"/><rect x="88" y="160" width="8" height="10"/><rect x="314" y="128" width="8" height="10"/><rect x="364" y="156" width="8" height="10"/></g>
+          <path d="M40 250 C120 250 100 190 180 190 S260 130 220 100 S150 60 260 50" fill="none" stroke="#3b3770" stroke-width="30" stroke-linecap="round"/>
+          <path d="M40 250 C120 250 100 190 180 190 S260 130 220 100 S150 60 260 50" fill="none" stroke="#ff5f9e" stroke-width="2" stroke-dasharray="2 14" stroke-linecap="round"/>
+          <g font-size="14" text-anchor="middle"><circle cx="70" cy="249" r="12" fill="#ff5f9e"/><text x="70" y="254">💋</text><circle cx="140" cy="226" r="12" fill="#3fd1c2"/><text x="140" y="231">💬</text><circle cx="185" cy="190" r="12" fill="#ffcf6e"/><text x="185" y="195">★</text><circle cx="236" cy="140" r="12" fill="#ff5f9e"/><text x="236" y="145">✨</text><circle cx="214" cy="92" r="12" fill="#3fd1c2"/><text x="214" y="97">🎀</text></g>
+          <g><circle cx="140" cy="206" r="10" fill="#ffcf6e"/><circle cx="140" cy="206" r="18" fill="#ffcf6e" fill-opacity=".25"/><text x="140" y="210" text-anchor="middle" font-family="Helvetica" font-weight="700" font-size="10" fill="#1c1a3a">S</text></g>
+          <g><circle cx="236" cy="120" r="10" fill="#ff8fbf"/><circle cx="236" cy="120" r="18" fill="#ff8fbf" fill-opacity=".25"/><text x="236" y="124" text-anchor="middle" font-family="Helvetica" font-weight="700" font-size="10" fill="#1c1a3a">A</text></g>
+          <text x="248" y="40" font-family="Georgia, serif" font-size="13" fill="#ffcf6e">🛏 Bed</text>
+          <text x="20" y="34" font-family="Georgia, serif" font-style="italic" font-size="24" fill="#ffe7b0">Lovers' Lane</text>
+          <g transform="translate(270 180) rotate(4)"><rect width="112" height="70" rx="6" fill="#fff4e0"/><text x="10" y="20" font-family="Helvetica" font-size="9" font-weight="700" fill="#ff5f9e" letter-spacing="1">KISS · SAM</text><text font-family="Georgia" font-size="10" fill="#2a2754"><tspan x="10" y="38">Kiss Alex's wrist,</tspan><tspan x="10" y="52">then her palm.</tspan></text></g>
+        </svg>
+      </div>
+      <div class="dir">
+        <div class="dir-head"><span class="badge">Dare games</span><h2>Lovers' Lane</h2><p class="concept"><b>Night Walk.</b> The board is an illustrated walk through a lantern-lit city at night, ending at a lit bedroom window. Pawns are two glowing lanterns; squares are shop signs; cards arrive as postcards beside the board, never over it.</p></div>
+        <div class="swatches"><span class="sw"><i style="background:#1c1a3a"></i>night</span><span class="sw"><i style="background:#ffcf6e"></i>lantern</span><span class="sw"><i style="background:#ff5f9e"></i>rose neon</span><span class="sw"><i style="background:#3fd1c2"></i>teal sign</span><span class="sw"><i style="background:#fff4e0"></i>postcard</span></div>
+        <p class="type">Fraunces (title, postcards) · Nunito (UI)</p>
+        <div class="lists">
+          <div><h3>Feel</h3><ul><li>Pawn hops square by square with a soft step sound; camera follows</li><li>Shortcuts are glowing alleys, slides are steps down</li><li>Reaching Bed: window lights up, curtains draw</li></ul></div>
+          <div><h3>Polish</h3><ul><li>Board stays visible while a card shows (postcard docks beside it, or the board shrinks to a strip around your square)</li><li>Square legend with icons and words</li><li>Results: the route each of you walked</li></ul></div>
+        </div>
+        <p class="assets"><b>Assets:</b> code-drawn SVG city and path (static layer); CC0 footstep, chime and door sounds.</p>
+      </div>
+    </article>
+
+    <article class="plate">
+      <div class="mock" role="img" aria-label="Slow Burn mock-up: a single candle as the timer, burning down, with the challenge card beside it">
+        <svg viewBox="0 0 400 280">
+          <defs>
+            <radialGradient id="sbg" cx="38%" cy="40%" r="60%"><stop offset="0" stop-color="#3b2218"/><stop offset="1" stop-color="#120c0e"/></radialGradient>
+            <radialGradient id="sbf" cx="50%" cy="60%" r="50%"><stop offset="0" stop-color="#fff2c4"/><stop offset=".5" stop-color="#ffb054"/><stop offset="1" stop-color="#ffb054" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="400" height="280" fill="url(#sbg)"/>
+          <ellipse cx="140" cy="88" rx="60" ry="60" fill="#ffb054" fill-opacity=".12"/>
+          <ellipse cx="140" cy="92" rx="11" ry="22" fill="url(#sbf)"/>
+          <rect x="139" y="104" width="2" height="10" fill="#2a1a12"/>
+          <rect x="110" y="114" width="60" height="120" rx="6" fill="#f4e7d6"/>
+          <rect x="110" y="114" width="60" height="14" rx="6" fill="#fff8ee"/>
+          <path d="M120 128 q4 16 0 26" stroke="#e8d6bf" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <rect x="96" y="232" width="88" height="10" rx="5" fill="#2a1a12"/>
+          <text x="140" y="264" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="#ffd8a8">0:42</text>
+          <text x="24" y="38" font-family="Georgia, serif" font-style="italic" font-size="26" fill="#f4e7d6">Slow Burn</text>
+          <g transform="translate(212 76)"><rect width="168" height="132" rx="10" fill="#f4e7d6" fill-opacity=".08" stroke="#f4e7d6" stroke-opacity=".25"/><text x="14" y="24" font-family="Helvetica" font-size="9" font-weight="700" fill="#ffb054" letter-spacing="1.5">NO HANDS · SAM TEASES</text><text font-family="Georgia, serif" font-size="12" fill="#f4e7d6"><tspan x="14" y="50">Only your lips and</tspan><tspan x="14" y="68">breath on Alex's</tspan><tspan x="14" y="86">neck. Alex may not</tspan><tspan x="14" y="104">touch back.</tspan></text></g>
+          <g font-family="Helvetica" font-size="10" font-weight="700"><rect x="212" y="222" width="168" height="30" rx="15" fill="#d98a8a"/><text x="296" y="241" text-anchor="middle" fill="#1d1012">Alex: I broke!</text></g>
+        </svg>
+      </div>
+      <div class="dir">
+        <div class="dir-head"><span class="badge">Dare games</span><h2>Slow Burn</h2><p class="concept"><b>Candle.</b> Quiet, warm and slow. A single candle is the timer: the wax burns down, the flame breathes, and the room glow fades as time runs out. The challenge card always sits next to the candle, never under the buttons.</p></div>
+        <div class="swatches"><span class="sw"><i style="background:#120c0e"></i>smoke</span><span class="sw"><i style="background:#ffb054"></i>flame</span><span class="sw"><i style="background:#f4e7d6"></i>wax</span><span class="sw"><i style="background:#d98a8a"></i>blush</span></div>
+        <p class="type">Cormorant Garamond (title, cards, timer) · Inter (UI)</p>
+        <div class="lists">
+          <div><h3>Feel</h3><ul><li>Flame flickers (cheap sprite, off with reduced motion); a soft tick in the last 10 s</li><li>"I broke!" snuffs the candle with a puff of smoke</li><li>Massage steps fade in one by one beside the flame</li></ul></div>
+          <div><h3>Polish</h3><ul><li>Willpower shown as wax drops collected per partner</li><li>Card and timer side by side in landscape; stacked, card first, in portrait</li><li>Results: who held out longest, and the winner's request card</li></ul></div>
+        </div>
+        <p class="assets"><b>Assets:</b> code-drawn candle and glow (static layer + small flame sprite); CC0 match-strike and snuff sounds.</p>
+      </div>
+    </article>
+
+    <article class="plate">
+      <div class="mock" role="img" aria-label="Secret Yes mock-up: a sealed envelope card being sorted into Yes, Maybe and No piles on cream paper">
+        <svg viewBox="0 0 400 280">
+          <rect width="400" height="280" fill="#f3e9dc"/>
+          <text x="24" y="40" font-family="Georgia, serif" font-size="26" fill="#2b2233">Secret <tspan font-style="italic" fill="#b3263b">Yes</tspan></text>
+          <g transform="translate(118 70) rotate(-3)"><rect width="164" height="118" rx="6" fill="#fffaf2" stroke="#d9c8b4"/><path d="M0 6 L82 62 L164 6" fill="none" stroke="#d9c8b4"/><text font-family="Georgia, serif" font-size="12" fill="#2b2233" text-anchor="middle"><tspan x="82" y="84">Being blindfolded while</tspan><tspan x="82" y="100">Alex touches you</tspan></text><circle cx="82" cy="58" r="14" fill="#b3263b"/><text x="82" y="62" text-anchor="middle" font-family="Georgia" font-size="11" fill="#f3e9dc">♥</text></g>
+          <g font-family="Helvetica" font-weight="700" font-size="11" text-anchor="middle">
+            <rect x="26" y="214" width="100" height="40" rx="8" fill="#e9ddcc"/><text x="76" y="238" fill="#6b5f73">No · private</text>
+            <rect x="150" y="214" width="100" height="40" rx="8" fill="#c9a24a"/><text x="200" y="238" fill="#2b2233">Maybe</text>
+            <rect x="274" y="214" width="100" height="40" rx="8" fill="#b3263b"/><text x="324" y="238" fill="#fff">Yes</text>
+          </g>
+          <g font-family="Helvetica" font-size="9" fill="#6b5f73"><text x="296" y="40">12 of 40</text><rect x="296" y="46" width="80" height="4" rx="2" fill="#e0d3c2"/><rect x="296" y="46" width="24" height="4" rx="2" fill="#b3263b"/></g>
+        </svg>
+      </div>
+      <div class="dir">
+        <div class="dir-head"><span class="badge">Standalone</span><h2>Secret Yes</h2><p class="concept"><b>Sealed Notes.</b> A light, private stationery world: each desire is a sealed note you sort into Yes, Maybe or No (tap or swipe). At the reveal, only envelopes with two matching seals open; everything else stays sealed.</p></div>
+        <div class="swatches"><span class="sw"><i style="background:#f3e9dc"></i>cream</span><span class="sw"><i style="background:#2b2233"></i>ink</span><span class="sw"><i style="background:#b3263b"></i>wax red</span><span class="sw"><i style="background:#c9a24a"></i>gold</span></div>
+        <p class="type">Instrument Serif (notes, title) · Work Sans (UI)</p>
+        <div class="lists">
+          <div><h3>Feel</h3><ul><li>Swipe right Yes, up Maybe, left No; buttons do the same</li><li>Answering in small "envelopes" of 10 with a breather card between</li><li>Reveal: envelopes open one by one with a paper rustle</li></ul></div>
+          <div><h3>Polish</h3><ul><li>"Locked in ✓" moment before handing the phone over (<code>lingerMs</code>)</li><li>The only light-themed game, so it feels private and calm</li><li>Results: the matches as a little stack you can star for tonight</li></ul></div>
+        </div>
+        <p class="assets"><b>Assets:</b> code-drawn envelopes and SVG seals; CC0 paper and wax-press sounds.</p>
+      </div>
+    </article>
+
+    <article class="plate">
+      <div class="mock" role="img" aria-label="Know Me mock-up: a retro two-podium quiz set with marquee bulbs and flip answer panels">
+        <svg viewBox="0 0 400 280">
+          <rect width="400" height="280" fill="#13203d"/>
+          <g fill="#ffd23f">
+            <circle cx="20" cy="20" r="3"/><circle cx="44" cy="20" r="3"/><circle cx="68" cy="20" r="3"/><circle cx="92" cy="20" r="3"/><circle cx="116" cy="20" r="3"/><circle cx="140" cy="20" r="3"/><circle cx="164" cy="20" r="3"/><circle cx="188" cy="20" r="3"/><circle cx="212" cy="20" r="3"/><circle cx="236" cy="20" r="3"/><circle cx="260" cy="20" r="3"/><circle cx="284" cy="20" r="3"/><circle cx="308" cy="20" r="3"/><circle cx="332" cy="20" r="3"/><circle cx="356" cy="20" r="3"/><circle cx="380" cy="20" r="3"/>
+          </g>
+          <text x="200" y="56" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="28" fill="#ffd23f" letter-spacing="1">KNOW ME</text>
+          <rect x="60" y="72" width="280" height="46" rx="8" fill="#0b1428" stroke="#2ec4b6"/>
+          <text x="200" y="100" text-anchor="middle" font-family="Helvetica" font-size="12.5" fill="#e8f1ff">Big spoon or little spoon most nights?</text>
+          <g font-family="Helvetica" font-weight="700" font-size="12" text-anchor="middle">
+            <rect x="60" y="128" width="134" height="34" rx="6" fill="#ff6f59"/><text x="127" y="150" fill="#13203d">A · Big spoon</text>
+            <rect x="206" y="128" width="134" height="34" rx="6" fill="#1d2f57" stroke="#2ec4b6"/><text x="273" y="150" fill="#e8f1ff">B · Little spoon</text>
+          </g>
+          <g font-family="Impact, 'Arial Black', sans-serif" text-anchor="middle">
+            <path d="M54 270 L74 192 H146 L166 270 Z" fill="#ff6f59"/><text x="110" y="226" font-size="16" fill="#13203d">SAM</text><text x="110" y="256" font-size="26" fill="#13203d">3</text>
+            <path d="M234 270 L254 192 H326 L346 270 Z" fill="#2ec4b6"/><text x="290" y="226" font-size="16" fill="#13203d">ALEX</text><text x="290" y="256" font-size="26" fill="#13203d">2</text>
+          </g>
+        </svg>
+      </div>
+      <div class="dir">
+        <div class="dir-head"><span class="badge">Standalone</span><h2>Know Me</h2><p class="concept"><b>Quiz Night for Two.</b> A playful retro game-show set: two podiums with your names in lights, marquee bulbs, answers on flip panels, and a big reveal flip when the guess meets the secret answer.</p></div>
+        <div class="swatches"><span class="sw"><i style="background:#13203d"></i>stage navy</span><span class="sw"><i style="background:#ffd23f"></i>marquee</span><span class="sw"><i style="background:#ff6f59"></i>coral</span><span class="sw"><i style="background:#2ec4b6"></i>teal</span></div>
+        <p class="type">Bungee (title, scores) · Rubik (UI)</p>
+        <div class="lists">
+          <div><h3>Feel</h3><ul><li>Lock in: panel slams shut with a buzzer; reveal: panels flip together</li><li>Correct: bulbs chase around the podium; miss: a cheeky "bzzt"</li><li>Forfeits arrive as a spotlight card</li></ul></div>
+          <div><h3>Polish</h3><ul><li>Full-width answer box for open questions; scale questions as a slider</li><li>"Locked in ✓" before pass-the-phone (<code>lingerMs</code>)</li><li>Results: a real contest result with podium, plus the forfeits owed</li></ul></div>
+        </div>
+        <p class="assets"><b>Assets:</b> code-drawn set and bulbs; CC0 buzzer, ding and crowd-free stinger sounds.</p>
+      </div>
+    </article>
+
+    <article class="plate">
+      <div class="mock" role="img" aria-label="Closer mock-up: calm linen background with a journal-page question card and a sage keepsake ribbon">
+        <svg viewBox="0 0 400 280">
+          <defs><linearGradient id="clg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe3d6"/><stop offset="1" stop-color="#f6f1ea"/></linearGradient></defs>
+          <rect width="400" height="280" fill="url(#clg)"/>
+          <text x="24" y="40" font-family="Georgia, serif" font-size="26" fill="#3a3633">Closer</text>
+          <text x="24" y="58" font-family="Helvetica" font-size="10" fill="#8c8580" letter-spacing="1.5">CARD 7 OF 24 · DEEPER</text>
+          <g transform="translate(70 78)"><rect width="260" height="150" rx="4" fill="#fffdf9" stroke="#e7ded2"/><g stroke="#efe6da"><line x1="20" y1="40" x2="240" y2="40"/><line x1="20" y1="64" x2="240" y2="64"/><line x1="20" y1="88" x2="240" y2="88"/><line x1="20" y1="112" x2="240" y2="112"/></g>
+            <text font-family="Georgia, serif" font-size="14" fill="#3a3633"><tspan x="20" y="36">What part of yourself did you</tspan><tspan x="20" y="60">hide for a long time before</tspan><tspan x="20" y="84">you felt safe showing it?</tspan></text>
+            <text x="20" y="136" font-family="Helvetica" font-size="10" fill="#9bb59a">Sam first · then Alex</text>
+            <path d="M222 0 v36 l10 -8 l10 8 v-36" fill="#9bb59a"/></g>
+          <g font-family="Helvetica" font-size="11" font-weight="700" text-anchor="middle"><rect x="70" y="240" width="170" height="28" rx="14" fill="#3a3633"/><text x="155" y="258" fill="#f6f1ea">Next</text><rect x="250" y="240" width="80" height="28" rx="14" fill="none" stroke="#9bb59a"/><text x="290" y="258" fill="#6e8a6d">♥ Keep</text></g>
+        </svg>
+      </div>
+      <div class="dir">
+        <div class="dir-head"><span class="badge">Standalone</span><h2>Closer</h2><p class="concept"><b>Morning Light.</b> Soft, unhurried and warm: linen and dawn-peach light, each question a ruled journal page. Saved cards tuck into a keepsake journal with a sage ribbon you can open after.</p></div>
+        <div class="swatches"><span class="sw"><i style="background:#f6f1ea"></i>linen</span><span class="sw"><i style="background:#f4b69c"></i>dawn peach</span><span class="sw"><i style="background:#9bb59a"></i>sage</span><span class="sw"><i style="background:#3a3633"></i>ink</span></div>
+        <p class="type">Lora (questions) · Nunito Sans (UI)</p>
+        <div class="lists">
+          <div><h3>Feel</h3><ul><li>Pages turn with a soft paper sound; no timers, no scores</li><li>The light warms slowly across the arc (light → deep → warm)</li><li>Eye-contact finale: the screen dims to a single breathing circle</li></ul></div>
+          <div><h3>Polish</h3><ul><li>One label only: the arc stage, deck as a small icon</li><li>Fix saved-card pronouns (fill with the seat that saw the card)</li><li>Results: "Your journal tonight", the saved pages</li></ul></div>
+        </div>
+        <p class="assets"><b>Assets:</b> CSS linen texture (tiny tiled bitmap, CC0) and code-drawn pages; CC0 page-turn sound.</p>
+      </div>
+    </article>
+
+    <article class="plate">
+      <div class="mock" role="img" aria-label="Scene Maker mock-up: film-strip reels for setting, characters, mood and twist with a clapperboard">
+        <svg viewBox="0 0 400 280">
+          <rect width="400" height="280" fill="#121212"/>
+          <path d="M0 0 H400 V30 Q300 50 200 30 Q100 10 0 30 Z" fill="#8e1b2c"/>
+          <text x="24" y="66" font-family="'Courier New', monospace" font-weight="700" font-size="22" fill="#f5e6c8">SCENE MAKER</text>
+          <g font-family="'Courier New', monospace" font-size="10">
+            <g transform="translate(24 84)"><rect width="84" height="120" fill="#1e1e1e" stroke="#c89b3c"/><g fill="#121212"><rect x="4" y="6" width="8" height="8"/><rect x="4" y="30" width="8" height="8"/><rect x="4" y="54" width="8" height="8"/><rect x="4" y="78" width="8" height="8"/><rect x="4" y="102" width="8" height="8"/><rect x="72" y="6" width="8" height="8"/><rect x="72" y="30" width="8" height="8"/><rect x="72" y="54" width="8" height="8"/><rect x="72" y="78" width="8" height="8"/><rect x="72" y="102" width="8" height="8"/></g><text x="42" y="40" text-anchor="middle" fill="#c89b3c">SETTING</text><text fill="#f5e6c8" text-anchor="middle"><tspan x="42" y="64">Rainy</tspan><tspan x="42" y="78">cabin</tspan></text></g>
+            <g transform="translate(116 84)"><rect width="84" height="120" fill="#1e1e1e" stroke="#c89b3c"/><text x="42" y="40" text-anchor="middle" fill="#c89b3c">CAST</text><text fill="#f5e6c8" text-anchor="middle"><tspan x="42" y="64">Rival</tspan><tspan x="42" y="78">chefs</tspan></text></g>
+            <g transform="translate(208 84)"><rect width="84" height="120" fill="#1e1e1e" stroke="#c89b3c"/><text x="42" y="40" text-anchor="middle" fill="#c89b3c">MOOD</text><text fill="#f5e6c8" text-anchor="middle"><tspan x="42" y="64">Slow</tspan><tspan x="42" y="78">seduction</tspan></text></g>
+            <g transform="translate(300 84)"><rect width="84" height="120" fill="#1e1e1e" stroke="#c89b3c"/><text x="42" y="40" text-anchor="middle" fill="#c89b3c">TWIST</text><text fill="#f5e6c8" text-anchor="middle"><tspan x="42" y="64">Say my</tspan><tspan x="42" y="78">name</tspan></text></g>
+          </g>
+          <g transform="translate(24 218)"><rect width="352" height="40" fill="#f5e6c8"/><g fill="#121212"><path d="M0 0 h30 l-14 14 h-16z"/><path d="M60 0 h30 l-14 14 h-30z"/><path d="M120 0 h30 l-14 14 h-30z"/><path d="M180 0 h30 l-14 14 h-30z"/><path d="M240 0 h30 l-14 14 h-30z"/><path d="M300 0 h30 l-14 14 h-30z"/></g><text x="176" y="33" text-anchor="middle" font-family="'Courier New', monospace" font-weight="700" font-size="12" fill="#121212">TAKE 1 · 20 MIN · ACTION</text></g>
+        </svg>
+      </div>
+      <div class="dir">
+        <div class="dir-head"><span class="badge">Standalone</span><h2>Scene Maker</h2><p class="concept"><b>Director's Cut.</b> A film set at night: reels are film strips that spin and lock, secret motives come as typed script pages handed privately to each actor, and the clapperboard starts the scene timer. Date-night mode is a printed ticket itinerary.</p></div>
+        <div class="swatches"><span class="sw"><i style="background:#121212"></i>film black</span><span class="sw"><i style="background:#f5e6c8"></i>spotlight</span><span class="sw"><i style="background:#8e1b2c"></i>curtain</span><span class="sw"><i style="background:#c89b3c"></i>brass</span></div>
+        <p class="type">Special Elite (script pages) · Oswald (reels, title) · Inter (UI)</p>
+        <div class="lists">
+          <div><h3>Feel</h3><ul><li>Reels spin vertically and lock with a projector clack; reroll one reel by swiping it</li><li>Clapperboard snap starts the scene</li><li>Motive reveal at the end: both script pages flip face-up</li></ul></div>
+          <div><h3>Polish</h3><ul><li>Re-filter queued escalation prompts if settings change</li><li>Date night as a ticket you tick through, stub torn when done</li><li>Results: "Credits" with the scene and both motives</li></ul></div>
+        </div>
+        <p class="assets"><b>Assets:</b> code-drawn film strip and clapperboard; CC0 projector, clap and typewriter sounds.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="closing" aria-label="Order and questions">
+    <h2>Polishing order</h2>
+    <ol>
+      <li><b>Shell fixes</b> (1–8 above), with the token engine pulled into the Dare-games kit.</li>
+      <li><b>Truth or Dare</b>: the most played; sets the pattern for the card games.</li>
+      <li><b>Heat Dice</b>, then <b>Lovers' Lane</b>, then <b>Slow Burn</b>: the rest of the Dare family while the kit is fresh.</li>
+      <li><b>Secret Yes</b>, <b>Know Me</b>: the two private-answer games (both use <code>lingerMs</code>).</li>
+      <li><b>Closer</b>, then <b>Scene Maker</b>.</li>
+    </ol>
+    <h2>Questions before I start</h2>
+    <ol>
+      <li><b>Home screen:</b> should "Just Us" keep its current wine-and-rose look as the collection hub (each game switches to its own look on entry), or do you want the hub redesigned too?</li>
+      <li><b>Light themes:</b> Secret Yes and Closer are proposed as light, calm worlds; the rest stay dark for late-night play. OK, or keep everything dark?</li>
+      <li><b>Sound:</b> recorded CC0 sounds (small download per game) or synthesised sounds only (no files, works offline instantly)?</li>
+      <li><b>Online check:</b> I'll test two-phone play in two browser tabs. Can you try one game on two real phones after the first game is done?</li>
+    </ol>
+  </section>
+</main>
+
+</body>
+</html>
