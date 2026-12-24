@@ -194,7 +194,11 @@ paper-racing).
   - Code splitting: each game is `meta.ts` (always loaded) + `index.ts` (own chunk). Startup JS 1,724 kB -> 201 kB.
   - Reduced motion: the global rule in style.css zeroes every CSS animation/transition (including games' injected
     CSS); per-game polish must also gate JS-driven motion with `matchMedia('(prefers-reduced-motion: reduce)')`.
-- **Next:** Truth or Dare polish, then the order in the doc.
+- **In progress (started 2026-12-25, in parallel at the user's request):** Truth or Dare, Heat Dice, Lovers' Lane and
+  Slow Burn, each by a Claude agent in its own worktree (`../cpl-worktrees/pol-<id>`, branch `polish-<id>`) from the
+  brief `agy-logs/_polish.md`. The coordinator reviews each in the browser before merging. The Partner's-choice token
+  code stays per game for now (a shared Dare-games kit would have conflicted across the parallel branches).
+- **Then:** Secret Yes, Know Me, Closer, Scene Maker.
 - **Step 2 per game:** shell fixes first, then one game at a time in the order in the doc. Claude only
   (not agy). Each game: check start, play and results at 360x640, 740x360 and desktop; pass & play and two-tab online;
   console clean; `tsc`, all tests and build; commit, push, confirm the Pages deploy; then ask before the next game.
