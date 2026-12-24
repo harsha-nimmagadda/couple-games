@@ -861,6 +861,8 @@ describe("heat-dice Partner's choice tokens", () => {
         const r = new MatchRunner(game, players, settings, { manual: true, now: () => T0, seed: 5, mode });
         let guard = 0;
         let spends = 0;
+        let starts = 0;
+        const rr = makeRng(99);
         while (!r.over && guard++ < 200) {
           const pub = r.view(null).pub as ReturnType<typeof publicView>;
           const partner = pub.actor === 0 ? 1 : 0;
@@ -869,11 +871,13 @@ describe("heat-dice Partner's choice tokens", () => {
           if (pub.phase === 'ready') {
             expect(r.submit(pub.actor, { t: 'roll' })).toBe(true);
           } else if (pub.phase === 'result') {
-            if (!pub.started && pub.forfeits[partner] > 0 && guard % 2 === 0) {
+            const roll = rr.int(6);
+            if (!pub.started && pub.forfeits[partner] > 0 && roll < 3) {
               expect(r.submit(partner, { t: 'spend' })).toBe(true);
               spends++;
-            } else if (!pub.started && (pub.dice?.secs ?? pub.wheelPick?.secs) && guard % 3 === 1) {
+            } else if (!pub.started && (pub.dice?.secs ?? pub.wheelPick?.secs) && roll === 3) {
               expect(r.submit(partner, { t: 'start' })).toBe(true);
+              starts++;
               if (pub.forfeits[partner] > 0) expect(r.submit(partner, { t: 'spend' })).toBe(false);
             } else {
               expect(r.submit(pub.actor, guard % 3 === 0 ? { t: 'skip' } : { t: 'done' })).toBe(true);
@@ -886,6 +890,7 @@ describe("heat-dice Partner's choice tokens", () => {
         }
         expect(r.over).toBe(true);
         expect(spends).toBeGreaterThan(0);
+        expect(starts).toBeGreaterThan(0);
         expect(r.summary().outcome).not.toBeNull();
         r.stop();
       }
