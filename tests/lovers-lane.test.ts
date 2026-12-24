@@ -241,6 +241,9 @@ describe('lovers-lane movement and special squares', () => {
     expect(s.pos[1]).toBe(7);
     expect(s.origin).toBe('rest');
     expect(s.card).toBeNull();
+    expect(publicView(s).timedMs).toBe(30_000);
+    expect(publicView(s).timer).toBeNull(); // waits for Start
+    s = must(s, 0, { t: 'start' }); // either partner may start it
     expect(publicView(s).timer?.limitMs).toBe(30_000);
     s = must(s, 1, { t: 'done' });
 
@@ -984,5 +987,124 @@ describe("Partner's choice tokens (forfeits)", () => {
       expect(spent).toBeGreaterThan(0);
       r.stop();
     }
+  });
+});
+
+describe('timed cards wait for Start', () => {
+  /** Play harmless moves until a card square shows a timed card (not Rest). */
+  function toTimedCard(seed: number, mode: 'online' | 'pass' = 'online'): LoversLaneState {
+    let s = init(players, makeSettings({ boardLength: 40 }, { heat: 4 }), seed, T0, mode);
+    for (let i = 0; i < 400; i++) {
+      if (s.phase === 'card' && s.card?.secs && s.origin !== 'rest') return s;
+      if (s.phase === 'finale' || s.phase === 'over') break;
+      const partner = s.actor === 0 ? 1 : 0;
+      if (s.phase === 'roll') s = must(s, s.actor, { t: 'roll' });
+      else if (s.phase === 'choice') s = must(s, partner, { t: 'chooseKind', kind: 'kiss' });
+      else s = must(s, s.actor, { t: 'done' });
+    }
+    throw new Error('no timed card');
+  }
+
+  it('a timed card shows its length but no running timer until Start; Start is once and either partner may press it', () => {
+    let s = toTimedCard(11);
+    const pub = publicView(s);
+    expect(pub.timedMs).toBe(s.card!.secs! * 1000);
+    expect(pub.timer).toBeNull();
+    expect(pub.started).toBe(false);
+    const n0 = s.timerN;
+    const partner = s.actor === 0 ? 1 : 0;
+    s = must(s, partner, { t: 'start' });
+    expect(s.started).toBe(true);
+    expect(s.timerN).toBe(n0 + 1);
+    expect(publicView(s).timer).toEqual({ n: n0 + 1, limitMs: s.card!.secs! * 1000 });
+    expect(apply(s, s.actor, { t: 'start' }, T0)).toBeNull(); // only once
+    s = must(s, s.actor, { t: 'done' });
+    expect(s.started).toBe(false);
+    expect(publicView(s).timer).toBeNull();
+  });
+
+  it('Start is refused for untimed cards, board moves and other phases', () => {
+    let s = init(players, makeSettings({ boardLength: 40 }, { heat: 4 }), 1, T0);
+    expect(apply(s, 0, { t: 'start' }, T0)).toBeNull(); // roll phase
+    s = withSeed(s, seedForDie(5));
+    s = must(s, 0, { t: 'roll' }); // shortcut, no card
+    expect(s.origin).toBe('shortcut');
+    expect(apply(s, 0, { t: 'start' }, T0)).toBeNull();
+    const untimed = { ...toTimedCard(11) };
+    untimed.card = { ...untimed.card!, secs: null };
+    expect(apply(untimed, 0, { t: 'start' }, T0)).toBeNull();
+    expect(parseAction({ t: 'start' })).toEqual({ t: 'start' });
+  });
+
+  it('a Partner\'s choice ticket can be spent only before the timer starts, and the chosen card waits for its own Start', () => {
+    let found = 0;
+    for (let seed = 1; seed <= 60 && found < 3; seed++) {
+      let s = toTimedCard(seed);
+      const partner: 0 | 1 = s.actor === 0 ? 1 : 0;
+      s = { ...s, forfeits: partner === 0 ? [1, 0] : [0, 1] };
+      const started = must(s, partner, { t: 'start' });
+      expect(apply(started, partner, { t: 'spend' }, T0)).toBeNull(); // mid-timer: refused
+      const spent = apply(s, partner, { t: 'spend' }, T0);
+      if (!spent) continue; // no alternatives in this deck
+      found++;
+      expect(apply(spent, partner, { t: 'start' }, T0)).toBeNull(); // nothing to start while choosing
+      const picked = must(spent, partner, { t: 'pickFor', id: spent.options[0]! });
+      expect(picked.started).toBe(false);
+      expect(publicView(picked).timer).toBeNull();
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+
+  it('views keep the timer consistent with Start', () => {
+    let s = toTimedCard(11);
+    const before = JSON.parse(JSON.stringify({ pub: publicView(s), priv: null }));
+    expect(parseView(before)).toEqual(before);
+    expect(parseView({ ...before, pub: { ...before.pub, started: true } })).toBeNull(); // started without a timer
+    expect(parseView({ ...before, pub: { ...before.pub, timer: { n: 1, limitMs: before.pub.timedMs } } })).toBeNull();
+    s = must(s, s.actor, { t: 'start' });
+    const after = JSON.parse(JSON.stringify({ pub: publicView(s), priv: null }));
+    expect(parseView(after)).toEqual(after);
+    expect(parseView({ ...after, pub: { ...after.pub, timer: { n: 1, limitMs: 999 } } })).toBeNull(); // wrong length
+    expect(parseView({ ...after, pub: { ...after.pub, timedMs: undefined } })).toBeNull();
+  });
+
+  it('card squares are quiet housekeeping; roll, picks and the finale are real turns', () => {
+    let s = toTimedCard(11);
+    expect(summary(publicView(s)).quiet).toBe(true);
+    expect(summary(publicView(s)).toAct).toEqual([0, 1]);
+    s = must(s, s.actor, { t: 'done' });
+    expect(s.phase).toBe('roll');
+    expect(summary(publicView(s)).quiet).toBeFalsy();
+    const st = summary(publicView(s)).status!;
+    expect(st.length).toBeLessThanOrEqual(18); // short enough not to truncate on a 360 px phone
+  });
+
+  it('records each partner\'s route and reveals it only at the end', () => {
+    const r = new MatchRunner(game, players, makeSettings({ boardLength: 24 }, { heat: 4 }), { manual: true, now: () => T0, seed: 5, mode: 'pass' });
+    let guard = 0;
+    while (!r.over && guard++ < 400) {
+      const pub = r.view(null).pub as ReturnType<typeof publicView>;
+      expect(pub.trail).toBeNull();
+      const partner = pub.actor === 0 ? 1 : 0;
+      if (pub.phase === 'roll') r.submit(pub.actor, { t: 'roll' });
+      else if (pub.phase === 'choice') r.submit(partner, { t: 'chooseKind', kind: 'tease' });
+      else if (pub.phase === 'card') {
+        if (pub.timedMs > 0 && !pub.started) r.submit(partner, { t: 'start' });
+        else r.submit(pub.actor, { t: 'done' });
+      } else if (pub.phase === 'finale') r.submit(pub.winner!, { t: 'pickFinale', index: 0 });
+    }
+    expect(r.over).toBe(true);
+    const end = r.view(null) as ReturnType<typeof r.view>;
+    const pub = end.pub as ReturnType<typeof publicView>;
+    expect(pub.trail).not.toBeNull();
+    for (const seat of [0, 1] as const) {
+      const t = pub.trail![seat];
+      expect(t[0]).toBe(0);
+      expect(t[t.length - 1]).toBe(pub.pos[seat]);
+    }
+    expect(pub.trail![pub.winner!].at(-1)).toBe(24);
+    expect(parseView(JSON.parse(JSON.stringify(end)))).not.toBeNull();
+    expect(jsonSize(pub)).toBeLessThanOrEqual(24 * 1024);
+    r.stop();
   });
 });

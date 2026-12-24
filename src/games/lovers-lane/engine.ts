@@ -224,6 +224,8 @@ export interface LoversLaneState {
   lastMove: MoveInfo | null;
   moveSeq: number;
   timerN: number;
+  /** Timed card or Rest: the timer only runs after someone presses Start (a ticket can only be spent before it). */
+  started: boolean;
   usedIds: string[];
   finaleChoices: ActiveCard[];
   chosenFinale: ActiveCard | null;
@@ -238,12 +240,19 @@ export interface LoversLaneState {
   chooser: 0 | 1 | null;
   options: string[];
   mode: PlayMode;
+  /** Squares each partner stood on after each of their moves (from Start), for the end-of-night route. */
+  trail: [number[], number[]];
 }
+
+/** Longest stored route per partner (a 40-square walk needs far fewer). */
+export const TRAIL_MAX = 200;
 
 export type LoversLaneAction =
   | { t: 'roll' }
   | { t: 'chooseKind'; kind: ChoiceDeck }
   | { t: 'done' }
+  /** Start the timer of a timed card or Rest (either partner). */
+  | { t: 'start' }
   | { t: 'skip' }
   | { t: 'pickFinale'; index: number }
   | { t: 'end' }
@@ -259,6 +268,7 @@ export function parseAction(x: unknown): LoversLaneAction | null {
   switch (x.t) {
     case 'roll':
     case 'done':
+    case 'start':
     case 'skip':
     case 'end':
     case 'spend':
@@ -287,7 +297,11 @@ export interface LoversLanePub {
   origin: CardOrigin | null;
   card: ActiveCard | null;
   lastMove: MoveInfo | null;
+  /** Timed card or Rest whose timer has not started yet: shows the length, waits for Start. */
+  timedMs: number;
+  /** Running timer (only after Start). */
   timer: { n: number; limitMs: number } | null;
+  started: boolean;
   finaleChoices: ActiveCard[];
   chosenFinale: ActiveCard | null;
   winner: 0 | 1 | null;
@@ -300,20 +314,25 @@ export interface LoversLanePub {
   chooser: 0 | 1 | null;
   /** Cards on offer: public only on one shared phone; online they are in the chooser's private view. */
   options: string[] | null;
+  /** Each partner's route (squares after each move); only once the night is over. */
+  trail: [number[], number[]] | null;
 }
 
 export type LoversLanePriv = { options: string[] } | null;
 export type LoversLaneView = PartyView<LoversLanePub, LoversLanePriv>;
 
+/** Length of the current card's timer in ms (0 = untimed). */
+export function timedMsOf(s: Pick<LoversLaneState, 'phase' | 'origin' | 'card'>): number {
+  if (s.phase !== 'card') return 0;
+  if (s.origin === 'rest') return REST_MS;
+  return s.card?.secs ? s.card.secs * 1000 : 0;
+}
+
+export const REST_MS = 30_000;
+
 export function publicView(s: LoversLaneState): LoversLanePub {
-  const timerLimitMs =
-    s.phase === 'card'
-      ? s.origin === 'rest'
-        ? 30_000
-        : s.card?.secs
-          ? s.card.secs * 1000
-          : 0
-      : 0;
+  const timedMs = timedMsOf(s);
+  const running = timedMs > 0 && s.started;
 
   return {
     boardLength: s.settings.boardLength,
@@ -326,7 +345,9 @@ export function publicView(s: LoversLaneState): LoversLanePub {
     origin: s.origin,
     card: s.card,
     lastMove: s.lastMove,
-    timer: timerLimitMs > 0 ? { n: s.timerN, limitMs: timerLimitMs } : null,
+    timedMs,
+    timer: running ? { n: s.timerN, limitMs: timedMs } : null,
+    started: running,
     finaleChoices: s.finaleChoices,
     chosenFinale: s.chosenFinale,
     winner: s.winner,
@@ -337,6 +358,7 @@ export function publicView(s: LoversLaneState): LoversLanePub {
     forfeits: [s.forfeits[0], s.forfeits[1]],
     chooser: s.phase === 'choosing' ? s.chooser : null,
     options: s.phase === 'choosing' && s.mode === 'pass' ? [...s.options] : null,
+    trail: s.phase === 'over' ? [[...s.trail[0]], [...s.trail[1]]] : null,
   };
 }
 
@@ -421,6 +443,20 @@ export function parseView(x: unknown): LoversLaneView | null {
     if (!isObj(t) || !isInt(t.n, 0, 1e9) || !isInt(t.limitMs, 1, 3_600_000)) return null;
     timer = { n: t.n, limitMs: t.limitMs };
   }
+  if (!isInt(p.timedMs, 0, 3_600_000) || typeof p.started !== 'boolean') return null;
+  // A timer only runs after Start, for a timed card, with the card's own length.
+  if (p.started !== (timer !== null)) return null;
+  if (timer && timer.limitMs !== p.timedMs) return null;
+  if (p.timedMs > 0 && p.phase !== 'card') return null;
+
+  let trail: [number[], number[]] | null = null;
+  if (p.trail !== null && p.trail !== undefined) {
+    if (p.phase !== 'over' || !Array.isArray(p.trail) || p.trail.length !== 2) return null;
+    const [a, b] = p.trail as unknown[];
+    if (!isIntArray(a, null, 0, p.boardLength) || !isIntArray(b, null, 0, p.boardLength)) return null;
+    if ((a as number[]).length > TRAIL_MAX || (b as number[]).length > TRAIL_MAX) return null;
+    trail = [[...(a as number[])], [...(b as number[])]];
+  }
 
   if (!Array.isArray(p.finaleChoices) || p.finaleChoices.length > 3) return null;
   const finaleChoices: ActiveCard[] = [];
@@ -467,7 +503,9 @@ export function parseView(x: unknown): LoversLaneView | null {
       origin: p.origin as CardOrigin | null,
       card,
       lastMove,
+      timedMs: p.timedMs,
       timer,
+      started: p.started,
       finaleChoices,
       chosenFinale,
       winner: p.winner,
@@ -478,6 +516,7 @@ export function parseView(x: unknown): LoversLaneView | null {
       forfeits: [p.forfeits[0]!, p.forfeits[1]!],
       chooser: chooser as 0 | 1 | null,
       options: options ? [...(options as string[])] : null,
+      trail,
     },
     priv,
   };
@@ -579,7 +618,6 @@ function resolveCardForSquare(
   const drawn = drawFromDeck(deckKind, s.settings.couple, s.actor, target, zoneMax, s.usedIds, rng);
   const active = drawn ? toActiveCard(drawn, s.settings.couple) : null;
   const usedIds = drawn ? [...s.usedIds, drawn.id] : s.usedIds;
-  const timerN = active?.secs ? s.timerN + 1 : s.timerN;
 
   return {
     ...s,
@@ -590,8 +628,9 @@ function resolveCardForSquare(
     card: active,
     lastMove,
     moveSeq: lastMove.seq,
-    timerN,
+    started: false,
     usedIds,
+    trail: walked(s, pos),
   };
 }
 
@@ -621,9 +660,20 @@ function advanceTurn(s: LoversLaneState): LoversLaneState {
     phase: 'roll',
     origin: null,
     card: null,
+    started: false,
     chooser: null,
     options: [],
   };
+}
+
+/** Record where each partner stands after a move (both, since a Swap moves the partner too). */
+function walked(s: LoversLaneState, pos: readonly [number, number]): [number[], number[]] {
+  const out: [number[], number[]] = [s.trail[0], s.trail[1]];
+  for (const seat of [0, 1] as const) {
+    const t = s.trail[seat];
+    if (t[t.length - 1] !== pos[seat] && t.length < TRAIL_MAX) out[seat] = [...t, pos[seat]];
+  }
+  return out;
 }
 
 export function init(
@@ -646,6 +696,7 @@ export function init(
     lastMove: null,
     moveSeq: 0,
     timerN: 0,
+    started: false,
     usedIds: [],
     finaleChoices: [],
     chosenFinale: null,
@@ -658,6 +709,7 @@ export function init(
     chooser: null,
     options: [],
     mode,
+    trail: [[0], [0]],
   };
 }
 
@@ -693,6 +745,7 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
           moveSeq: seq,
           finaleChoices,
           winner: s.actor,
+          trail: walked(s, nextPos),
         };
       }
 
@@ -728,6 +781,8 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
           card: null,
           lastMove,
           moveSeq: seq,
+          started: false,
+          trail: walked(s, nextPos),
         };
       }
 
@@ -745,6 +800,8 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
           card: null,
           lastMove,
           moveSeq: seq,
+          started: false,
+          trail: walked(s, nextPos),
         };
       }
 
@@ -761,7 +818,8 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
           card: null,
           lastMove,
           moveSeq: seq,
-          timerN: s.timerN + 1,
+          started: false,
+          trail: walked(s, nextPos),
         };
       }
 
@@ -778,6 +836,8 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
           card: null,
           lastMove,
           moveSeq: seq,
+          started: false,
+          trail: walked(s, nextPos),
         };
       }
 
@@ -795,6 +855,12 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
       const pos = s.pos[s.actor];
       const lastMove = s.lastMove!;
       return resolveCardForSquare(s, a.kind, pos, a.kind, [s.pos[0], s.pos[1]], lastMove, rng);
+    }
+
+    case 'start': {
+      // Either partner starts the timer of a timed card or Rest, once.
+      if (s.phase !== 'card' || s.started || timedMsOf(s) === 0) return null;
+      return { ...s, started: true, timerN: s.timerN + 1 };
     }
 
     case 'done': {
@@ -819,6 +885,8 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
       // The partner, on a card square whose card is showing, once per card, holding a ticket.
       if (s.phase !== 'card' || seat !== partner || s.forfeits[seat] < 1) return null;
       if (!s.card || s.origin === 'rest' || s.card.chosenBy !== undefined) return null;
+      // Only before the card's timer has started: a ticket cannot swap a card mid-timer.
+      if (s.started) return null;
       const rng = makeRng(s.rng);
       const options = drawOptions(s, rng);
       if (!options.length) return null;
@@ -835,7 +903,7 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
         ...s,
         phase: 'card',
         card: { id: drawn.id, deck: drawn.deck, heat: drawn.heat, secs, chosenBy: seat },
-        timerN: secs ? s.timerN + 1 : s.timerN,
+        started: false,
         usedIds: [...s.usedIds, drawn.id],
         chooser: null,
         options: [],
@@ -876,6 +944,20 @@ export function leave(s: LoversLaneState, seat: Seat, _now: number): LoversLaneS
   return { ...s, gone, phase: 'over', endReason: 'left' };
 }
 
+/** Short words for the square kinds in the top bar status (kept short so it never truncates on phones). */
+const STATUS_WORD: Record<CardOrigin, string> = {
+  kiss: 'Kiss',
+  tease: 'Tease',
+  truth: 'Truth',
+  strip: 'Strip',
+  wild: 'Wild',
+  collision: 'Collision',
+  rest: 'Rest',
+  shortcut: 'Shortcut',
+  slide: 'Slide',
+  swap: 'Swap',
+};
+
 export function summary(p: LoversLanePub): ViewSummary {
   const live = [0, 1].filter((i) => !p.gone[i]);
   const scores = p.pos.map((pos, i) => `${pos}/${p.boardLength}${p.forfeits[i]! > 0 ? ` · ${p.forfeits[i]} 🎟️` : ''}`);
@@ -897,6 +979,7 @@ export function summary(p: LoversLanePub): ViewSummary {
   const partner: 0 | 1 = p.actor === 0 ? 1 : 0;
   let toAct: Seat[];
   let status: string;
+  let quiet = false;
 
   if (p.phase === 'roll') {
     toAct = [p.actor];
@@ -906,21 +989,18 @@ export function summary(p: LoversLanePub): ViewSummary {
     status = `Turn ${p.turn} · Their pick`;
   } else if (p.phase === 'choosing') {
     toAct = p.chooser !== null ? [p.chooser] : [];
-    status = `Turn ${p.turn} · Partner's choice`;
+    status = `Turn ${p.turn} · Choosing`;
   } else if (p.phase === 'finale') {
     toAct = p.winner !== null ? [p.winner] : [];
-    status = 'Bed! Pick the Finale';
+    status = 'Bed · Finale';
   } else {
+    // Done / Answered / Start / Continue: housekeeping either partner may tap, so no "X's turn!" banner.
     toAct = live;
-    status =
-      p.origin === 'collision'
-        ? `Turn ${p.turn} · Collision!`
-        : p.origin === 'rest'
-          ? `Turn ${p.turn} · Cuddle rest`
-          : `Turn ${p.turn} · Square ${p.pos[p.actor]}/${p.boardLength}`;
+    quiet = true;
+    status = `Turn ${p.turn} · ${STATUS_WORD[p.origin ?? 'kiss']}`;
   }
 
-  return { toAct, passTo: null, status, scores, outcome: null };
+  return { toAct, passTo: null, status, scores, outcome: null, quiet };
 }
 
 export const engine: GameEngine<LoversLaneState, LoversLaneAction, LoversLanePub, LoversLanePriv, LoversLaneSettings> = {
