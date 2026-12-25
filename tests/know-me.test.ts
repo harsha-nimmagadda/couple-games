@@ -758,3 +758,128 @@ describe('know-me physical access', () => {
     console.log(counts.join('\n'));
   });
 });
+
+describe('know-me polish: tallies, forfeit log, results', () => {
+  /** Play rounds with a fixed outcome per round until the predicate holds. */
+  function playUntil(s: KnowMeState, outcome: (round: number) => boolean, stop: (s: KnowMeState) => boolean): KnowMeState {
+    let guard = 0;
+    while (!stop(s) && guard++ < 400) {
+      if (s.phase === 'answer') s = playRoundOutcome(s, outcome(s.round));
+      else if (s.phase === 'reveal') s = must(s, 0, { t: 'next' });
+      else if (s.phase === 'forfeit') s = must(s, 1, { t: 'done' });
+      else break;
+    }
+    return s;
+  }
+
+  it('records each guess on the guesser\'s bulb tally, in order, and shows it publicly', () => {
+    let s = init(players, makeSettings({ rounds: 10, ramp: false }, { heat: 2 }), 7, T0);
+    s = playRoundOutcome(s, true); // seat 1 guesses right
+    expect(publicView(s).tally).toEqual(['', '1']);
+    s = must(s, 0, { t: 'next' });
+    s = playRoundOutcome(s, false); // seat 0 misses
+    expect(publicView(s).tally).toEqual(['0', '1']);
+    s = must(s, 0, { t: 'next' });
+    s = must(s, s.subject, { t: 'answer', v: sampleAnswer(s.question!.qType) });
+    s = must(s, guesserOf(s.subject), { t: 'skip' }); // a pass is a miss
+    expect(publicView(s).tally).toEqual(['0', '10']);
+    const v = JSON.parse(JSON.stringify({ pub: publicView(s), priv: null }));
+    expect(parseView(v)).toEqual(v);
+    v.pub.tally = ['0', '12'];
+    expect(parseView(v)).toBeNull();
+  });
+
+  it('marks Next and Done as quiet housekeeping, and real turns as not quiet', () => {
+    let s = init(players, makeSettings({ rounds: 10, ramp: false, forfeits: 'every3' }, { heat: 2 }), 7, T0);
+    expect(summary(publicView(s)).quiet).toBeFalsy();
+    s = playRoundOutcome(s, false);
+    expect(summary(publicView(s)).quiet).toBe(true);
+    s = playUntil(s, () => false, (x) => x.phase === 'forfeit');
+    expect(s.phase).toBe('forfeit');
+    expect(summary(publicView(s)).quiet).toBe(true);
+  });
+
+  it('logs forfeits as paid or passed, and only reveals the log once the match is over', () => {
+    let s = init(players, makeSettings({ rounds: 10, ramp: false, forfeits: 'every3' }, { heat: 2 }), 21, T0);
+    s = playUntil(s, () => false, (x) => x.phase === 'forfeit');
+    const first = s.forfeit!;
+    s = must(s, first.target, { t: 'skip' });
+    expect(publicView(s).forfeitLog).toEqual([]);
+    s = playUntil(s, () => false, (x) => x.phase === 'forfeit');
+    const second = s.forfeit!;
+    s = must(s, 0, { t: 'done' });
+    s = playUntil(s, () => true, (x) => x.phase === 'over');
+    expect(s.phase).toBe('over');
+    const log = publicView(s).forfeitLog;
+    expect(log[0]).toEqual({ t: first.target, id: first.id, o: 'skip' });
+    expect(log[1]).toEqual({ t: second.target, id: second.id, o: 'done' });
+    const v = JSON.parse(JSON.stringify({ pub: publicView(s), priv: null }));
+    expect(parseView(v)).toEqual(v);
+    v.pub.forfeitLog[0].id = 'nope';
+    expect(parseView(v)).toBeNull();
+  });
+
+  it('a partner leaving mid-forfeit leaves that forfeit owed on the results', () => {
+    let s = init(players, makeSettings({ rounds: 10, ramp: false, forfeits: 'every3' }, { heat: 2 }), 21, T0);
+    s = playUntil(s, () => false, (x) => x.phase === 'forfeit');
+    const f = s.forfeit!;
+    const left = leave(s, 0, T0)!;
+    expect(left.phase).toBe('over');
+    expect(publicView(left).forfeitLog).toEqual([{ t: f.target, id: f.id, o: 'owed' }]);
+  });
+
+  it('a partner leaving before the end-of-match forfeit leaves it owed', () => {
+    let s = init(players, makeSettings({ rounds: 10, ramp: false, forfeits: 'end' }, { heat: 2 }), 3, T0);
+    // Seat 1 guesses right every time, seat 0 always misses: seat 0 loses.
+    s = playUntil(s, () => true, (x) => x.round === 10 && x.phase === 'answer');
+    s = playRoundOutcome(s, s.subject === 0);
+    expect(publicView(s).forfeitPending).toBe(true);
+    const left = leave(s, 1, T0)!;
+    const loser = s.scores[0] < s.scores[1] ? 0 : 1;
+    expect(publicView(left).forfeitLog).toEqual([{ t: loser, id: null, o: 'owed' }]);
+    expect(parseView(JSON.parse(JSON.stringify({ pub: publicView(left), priv: null })))).not.toBeNull();
+  });
+
+  it('when the deck runs out early, the end-of-match forfeit still happens (rule fix)', () => {
+    let s = init(players, makeSettings({ rounds: 24, ramp: false, forfeits: 'end' }, { heat: 2 }), 5, T0);
+    s = playRoundOutcome(s, false); // seat 1 misses: seat 0 leads 0-0 on points, seat 1 has a miss
+    s = must(s, 0, { t: 'next' });
+    s = playRoundOutcome(s, true); // seat 0 scores
+    // Every question has now been used: the next round cannot be drawn.
+    s = { ...s, usedQuestionIds: QUESTIONS.map((q) => q.id) };
+    s = must(s, 0, { t: 'next' });
+    expect(s.phase).toBe('forfeit');
+    expect(s.forfeit!.target).toBe(1);
+    expect(s.endReason).toBe('empty');
+    s = must(s, 1, { t: 'done' });
+    expect(s.phase).toBe('over');
+    expect(s.endReason).toBe('empty');
+    expect(publicView(s).forfeitLog).toEqual([{ t: 1, id: expect.any(String), o: 'done' }]);
+
+    // Swapping the last card in the answer phase ends the night the same way.
+    let a = init(players, makeSettings({ rounds: 24, ramp: false, forfeits: 'end' }, { heat: 2 }), 5, T0);
+    a = playRoundOutcome(a, false);
+    a = must(a, 0, { t: 'next' });
+    a = { ...a, usedQuestionIds: QUESTIONS.map((q) => q.id) };
+    a = must(a, a.subject, { t: 'skip' });
+    expect(a.phase).toBe('forfeit');
+    expect(a.forfeit!.target).toBe(1);
+  });
+
+  it('results title names the winner with the score, or calls a tie', async () => {
+    const { resultsTitle } = await import('../src/games/know-me/results');
+    const s = init(players, makeSettings({ rounds: 10 }, { heat: 2 }), 1, T0);
+    const ctx = (scores: [number, number]) => ({
+      pub: { ...publicView(s), phase: 'over' as const, scores },
+      outcome: { winners: [] },
+      players,
+      localSeats: [0, 1],
+    });
+    expect(resultsTitle(ctx([7, 5]))).toBe('Alex wins 7–5');
+    expect(resultsTitle(ctx([2, 6]))).toBe('Sam wins 6–2');
+    expect(resultsTitle(ctx([4, 4]))).toBe('A tie, 4–4');
+    expect(game.resultsTitle).toBe(resultsTitle);
+    expect(typeof game.renderResults).toBe('function');
+    expect(typeof game.renderHero).toBe('function');
+  });
+});

@@ -1,112 +1,60 @@
+/**
+ * Know Me, "Quiz Night for Two": two podiums with your names in lights, the question on a marquee card, answers on flip
+ * panels, a "Locked in ✓" shutter, a reveal flip and forfeits in a spotlight. Styles live in theme.css.
+ */
 import { fill } from '../../couple/content';
 import type { CoupleSetup } from '../../couple/setup';
-import { CardView, heatBadge, skipButton, Timer } from '../../couple/ui';
-import { avatar, bigButton, buttonRow, injectStyle, note, PartyScreen, promptCard, revealList, TextEntry } from '../../party/kit';
+import { heatBadge, skipButton, Timer } from '../../couple/ui';
+import { bigButton, buttonRow, note, PartyScreen, TextEntry } from '../../party/kit';
 import { h } from '../../ui/dom';
 import type { GameUI, Seat, UICtx } from '../types';
 import { sameWord } from '../util';
+import { bulbTally } from './art';
 import { TEXT_MAX, type AnswerValue, type KnowMeAction, type KnowMePriv, type KnowMePub, type KnowMeSettings, type KnowMeView } from './engine';
 import { FORFEIT_BY_ID } from './forfeits';
 import { QUESTION_BY_ID, type KnowQuestion } from './questions';
-
-const CSS = `
-.km .km-turn {
-  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
-  padding: 10px 14px; border-radius: 20px; background: var(--panel); border: 1px solid var(--border-soft);
-}
-.km .km-turn-name { font-family: var(--font-display); font-size: 1.2rem; font-weight: 900; color: var(--text); }
-.km .km-turn-sub { font-size: .88rem; color: var(--dim); font-weight: 700; }
-.km .km-qcard {
-  display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px;
-  background: var(--panel); border: 2px solid var(--border-soft);
-}
-.km .km-qhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.km .km-qtype { font-size: .78rem; font-weight: 900; text-transform: uppercase; letter-spacing: .09em; color: var(--dim); }
-.km .km-qtext { font-family: var(--font-display); font-size: clamp(1.2rem, 5vw, 1.55rem); font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
-.km .km-opts { display: grid; grid-template-columns: 1fr; gap: 8px; }
-.km .km-opts.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 380px) { .km .km-opts.cols-2 { grid-template-columns: 1fr; } }
-.km .km-opt {
-  display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; min-height: 52px;
-  padding: 12px 14px; border-radius: 16px; border: 2px solid var(--border-soft);
-  background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; font-weight: 700;
-  font-size: .98rem; line-height: 1.25; cursor: pointer; transition: transform .08s, border-color .12s, background .12s;
-}
-.km .km-opt:hover:not(:disabled) { border-color: var(--accent); }
-.km .km-opt:active:not(:disabled) { transform: scale(.98); }
-.km .km-opt.on { border-color: var(--accent); background: rgba(255, 92, 138, .18); box-shadow: 0 0 0 2px var(--accent) inset; }
-.km .km-opt-key {
-  flex: none; width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center;
-  background: rgba(255, 255, 255, .1); font-weight: 900; font-size: .85rem;
-}
-.km .km-opt.on .km-opt-key { background: var(--accent); color: var(--accent-ink); }
-.km .km-scale-wrap { display: flex; flex-direction: column; gap: 8px; }
-.km .km-scale-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.km .km-scale-btn {
-  min-height: 56px; border-radius: 16px; border: 2px solid var(--border-soft);
-  background: rgba(255, 255, 255, .05); color: var(--text); font-family: var(--font-display);
-  font-size: 1.35rem; font-weight: 900; cursor: pointer; transition: transform .08s, border-color .12s, background .12s;
-}
-.km .km-scale-btn:hover:not(:disabled) { border-color: var(--accent); }
-.km .km-scale-btn:active:not(:disabled) { transform: scale(.96); }
-.km .km-scale-btn.on { border-color: var(--accent); background: rgba(255, 92, 138, .22); box-shadow: 0 0 0 2px var(--accent) inset; }
-.km .km-scale-labels { display: flex; justify-content: space-between; gap: 10px; font-size: .82rem; color: var(--dim); font-weight: 700; }
-.km .km-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-@media (max-width: 420px) { .km .km-compare { grid-template-columns: 1fr; } }
-.km .km-ans-box {
-  padding: 12px 14px; border-radius: 16px; background: var(--panel); border: 2px solid var(--border-soft);
-  display: flex; flex-direction: column; gap: 4px;
-}
-.km .km-ans-box.good { border-color: var(--good); background: rgba(61, 220, 132, .12); }
-.km .km-ans-box.bad { border-color: var(--danger); background: rgba(255, 79, 109, .12); }
-.km .km-ans-who { font-size: .78rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
-.km .km-ans-val { font-size: 1.08rem; font-weight: 800; color: var(--text); overflow-wrap: anywhere; line-height: 1.3; }
-.km .km-stats {
-  display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: .84rem; font-weight: 800; color: var(--dim);
-}
-.km .km-pill {
-  padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--border-soft);
-}
-.km .km-pill.warn { color: var(--gold); border-color: rgba(245, 194, 107, .35); background: rgba(245, 194, 107, .1); }
-.km .km-pill.good { color: var(--good); border-color: rgba(61, 220, 132, .35); background: rgba(61, 220, 132, .12); }
-`;
+import { rememberCouple } from './results';
+import { sounds } from './sounds';
 
 const QTYPE_LABELS: Record<KnowQuestion['qType'], string> = {
-  mc: 'Multiple choice',
+  mc: 'Pick one',
   tot: 'This or that',
   scale: 'Scale 1–5',
   text: 'Open answer',
 };
+const LETTERS = ['A', 'B', 'C', 'D'];
 
-function formatAnswer(q: KnowQuestion | undefined, v: AnswerValue | null, couple: CoupleSetup, subject: 0 | 1): string {
-  if (v === null) return 'Skipped';
-  if (!q) return String(v);
+const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The answer as words (and the panel letter for choices). */
+function formatAnswer(q: KnowQuestion | undefined, v: AnswerValue | null, couple: CoupleSetup, subject: 0 | 1): { key: string; text: string } {
+  if (v === null) return { key: '–', text: 'Passed' };
+  if (!q) return { key: '', text: String(v) };
   if (q.qType === 'mc' || q.qType === 'tot') {
     const idx = typeof v === 'number' ? v : -1;
     const raw = q.options?.[idx];
-    return raw ? fill(raw, couple, subject) : String(v);
+    return { key: LETTERS[idx] ?? '', text: raw ? fill(raw, couple, subject) : String(v) };
   }
   if (q.qType === 'scale') {
-    if (v === 1 && q.low) return `1 / 5 (${fill(q.low, couple, subject)})`;
-    if (v === 5 && q.high) return `5 / 5 (${fill(q.high, couple, subject)})`;
-    return `${v} / 5`;
+    const anchor = v === 1 && q.low ? fill(q.low, couple, subject) : v === 5 && q.high ? fill(q.high, couple, subject) : '';
+    return { key: String(v), text: anchor ? `${v} of 5 · ${anchor}` : `${v} of 5` };
   }
-  return String(v);
+  return { key: '', text: String(v) };
 }
 
 export function createUI(ctx: UICtx<KnowMeAction, KnowMeSettings>): GameUI<KnowMePub, KnowMePriv> {
-  injectStyle('know-me', CSS);
+  const couple = ctx.settings.couple;
+  rememberCouple(couple);
   const scr = new PartyScreen(ctx.mount, { className: 'km' });
-  const cardView = new CardView();
-  const timer = new Timer({ onDone: () => ctx.sound('claim') });
+  const timer = new Timer({ onDone: () => sounds.ding() });
+  const name = (s: 0 | 1): string => ctx.players[s]?.name ?? couple.partners[s].name;
 
-  let cur: { pub: KnowMePub; viewer: Seat | null } | null = null;
-  let roundKey = '';
-  let localSelected: number | null = null;
-  let lastForfeitKey = '';
-
-  const actAs = (a: KnowMeAction, seat: Seat) => ctx.act(a, seat);
-  const anyLocalSeat = (): Seat => ctx.localSeats[0] ?? 0;
+  let cur: KnowMePub | null = null;
+  let selKey = '';
+  let selected: number | null = null;
+  let prev: { phase: KnowMePub['phase']; fKey: string } | null = null;
+  const later: ReturnType<typeof setTimeout>[] = [];
+  const after = (fn: () => void, ms: number) => later.push(setTimeout(fn, ms));
 
   const textEntry = new TextEntry({
     max: TEXT_MAX,
@@ -114,151 +62,197 @@ export function createUI(ctx: UICtx<KnowMeAction, KnowMeSettings>): GameUI<KnowM
     submitText: 'Lock in',
     onSubmit: (text) => {
       if (!cur) return;
-      const { pub } = cur;
-      ctx.sound('claim');
-      if (pub.phase === 'answer') actAs({ t: 'answer', v: text }, pub.subject);
-      else if (pub.phase === 'guess') actAs({ t: 'guess', v: text }, pub.guesser);
+      sounds.lock();
+      if (cur.phase === 'answer') ctx.act({ t: 'answer', v: text }, cur.subject);
+      else if (cur.phase === 'guess') ctx.act({ t: 'guess', v: text }, cur.guesser);
     },
   });
+  textEntry.el.classList.add('km-entry');
 
-  function statsBar(pub: KnowMePub): HTMLElement {
-    const p0 = ctx.players[0]?.name ?? ctx.settings.couple.partners[0].name;
-    const p1 = ctx.players[1]?.name ?? ctx.settings.couple.partners[1].name;
-    const pills: (HTMLElement | null)[] = [
-      h('span', { class: 'km-pill', text: `${p0}: ${pub.scores[0]} pts · ${pub.misses[0]} miss` }),
-      h('span', { class: 'km-pill', text: `${p1}: ${pub.scores[1]} pts · ${pub.misses[1]} miss` }),
-    ];
-    if (pub.forfeitsMode === 'every3' && (pub.phase === 'answer' || pub.phase === 'guess' || pub.phase === 'reveal')) {
-      const rem = 3 - (pub.misses[pub.guesser] % 3);
-      const gName = ctx.players[pub.guesser]?.name ?? ctx.settings.couple.partners[pub.guesser].name;
-      pills.push(h('span', { class: 'km-pill warn', text: `${gName}: ${rem} miss${rem === 1 ? '' : 'es'} until forfeit` }));
-    }
-    return h('div', { class: 'km-stats' }, ...pills);
+  // ---- set pieces ------------------------------------------------------------------------------
+
+  /** The two podiums: name in lights, score, bulb tally, and the role in words. */
+  function podiums(pub: KnowMePub): HTMLElement {
+    const over = pub.phase === 'over';
+    const pod = (s: 0 | 1) => {
+      const inSpot = pub.phase === 'forfeit' && pub.forfeit?.target === s;
+      const role = over
+        ? pub.scores[s] > pub.scores[s === 0 ? 1 : 0] ? '★ Winner' : pub.scores[0] === pub.scores[1] ? 'Tied' : ''
+        : pub.phase === 'forfeit' ? (inSpot ? 'Forfeit' : '') : s === pub.subject ? 'Answers' : 'Guesses';
+      const acting =
+        inSpot || (pub.phase === 'answer' && s === pub.subject) || (pub.phase === 'guess' && s === pub.guesser) || (pub.phase === 'judge' && s === pub.subject);
+      let warn: string | null = null;
+      if (pub.forfeitsMode === 'every3' && !over && s === pub.guesser && pub.phase !== 'forfeit') {
+        const left = 3 - (pub.misses[s] % 3);
+        warn = `Forfeit in ${left} miss${left === 1 ? '' : 'es'}`;
+      }
+      return h(
+        'div',
+        { class: `km-pod s${s}${acting ? ' on' : ''}${pub.gone[s] ? ' gone' : ''}` },
+        h('span', { class: 'km-pod-role', text: pub.gone[s] ? 'Left' : acting ? `▸ ${role}` : role || '\u00a0' }),
+        h(
+          'div',
+          { class: 'km-pod-face' },
+          h('span', { class: 'km-pod-name', text: name(s) }),
+          h('span', { class: 'km-pod-score', text: String(pub.scores[s]), attrs: { 'aria-label': `${pub.scores[s]} points` } }),
+        ),
+        bulbTally(pub.tally[s], 8),
+        warn ? h('span', { class: 'km-pod-warn', text: warn }) : null,
+      );
+    };
+    const plaque = h(
+      'div',
+      { class: 'km-plaque' },
+      h('span', { class: 'km-plaque-l', text: over ? 'Final' : 'Round' }),
+      over ? null : h('span', { class: 'km-plaque-r', text: `${pub.round}/${pub.rounds}` }),
+    );
+    return h('div', { class: 'km-set' }, pod(0), plaque, pod(1));
   }
 
-  function questionCard(q: KnowQuestion, heat: KnowMePub['heat'], couple: CoupleSetup, subject: 0 | 1): HTMLElement {
+  /** The question on a marquee card (bulb rows top and bottom). `chase` runs the bulbs for a right answer. */
+  function questionCard(q: KnowQuestion, pub: KnowMePub, chase = false): HTMLElement {
     return h(
       'div',
-      { class: 'km-qcard' },
-      h('div', { class: 'km-qhead' }, h('span', { class: 'km-qtype', text: QTYPE_LABELS[q.qType] }), heatBadge(heat)),
-      h('div', { class: 'km-qtext', text: fill(q.text, couple, subject) }),
+      { class: `km-q${chase ? ' chase' : ''}` },
+      h('span', { class: 'km-marq top', attrs: { 'aria-hidden': 'true' } }),
+      h(
+        'div',
+        { class: 'km-q-in' },
+        h('div', { class: 'km-q-head' }, h('span', { class: 'km-q-type', text: `${QTYPE_LABELS[q.qType]} · about ${name(pub.subject)}` }), heatBadge(pub.question?.heat ?? pub.heat)),
+        h('p', { class: 'km-q-text', text: fill(q.text, couple, pub.subject) }),
+      ),
+      h('span', { class: 'km-marq bot', attrs: { 'aria-hidden': 'true' } }),
     );
   }
 
-  function renderChoiceInputs(q: KnowQuestion, couple: CoupleSetup, subject: 0 | 1, onSubmit: (v: number) => void): { body: HTMLElement; lockBtn: HTMLButtonElement } {
-    const lockBtn = bigButton('Lock in', () => {
-      if (localSelected === null) return;
-      ctx.sound('claim');
-      onSubmit(localSelected);
-    }, { variant: 'primary', disabled: localSelected === null });
+  /** Flip panels (pick one, this or that) or big 1–5 pads (scale), plus their Lock in button. */
+  function choiceInputs(q: KnowQuestion, subject: 0 | 1, submit: (v: number) => void): { body: HTMLElement; lock: HTMLButtonElement } {
+    const lockText = (v: number | null) => (v === null ? 'Lock in' : `Lock in ${q.qType === 'scale' ? v : LETTERS[v]}`);
+    const lock = bigButton(lockText(selected), () => {
+      if (selected === null) return;
+      sounds.lock();
+      submit(selected);
+    }, { variant: 'primary', disabled: selected === null });
+    const lockLabel = lock.querySelector('.big-main');
+
+    const choose = (v: number, all: HTMLElement[], idx: number) => {
+      selected = v;
+      sounds.pick();
+      all.forEach((el, j) => {
+        el.classList.toggle('on', j === idx);
+        el.setAttribute('aria-pressed', String(j === idx));
+      });
+      lock.disabled = false;
+      if (lockLabel) lockLabel.textContent = lockText(v);
+    };
 
     if (q.qType === 'scale') {
-      const btns = [1, 2, 3, 4, 5].map((n) => {
-        const b = h('button', {
-          class: `km-scale-btn${localSelected === n ? ' on' : ''}`,
-          text: String(n),
-          attrs: { type: 'button', 'aria-pressed': String(localSelected === n) },
-          on: {
-            click: () => {
-              localSelected = n;
-              ctx.sound('click');
-              btns.forEach((el, idx) => {
-                const active = idx + 1 === n;
-                el.classList.toggle('on', active);
-                el.setAttribute('aria-pressed', String(active));
-              });
-              lockBtn.disabled = false;
-            },
-          },
-        });
-        return b;
-      });
-
+      const pads: HTMLElement[] = [];
+      for (let n = 1; n <= 5; n++) {
+        pads.push(
+          h('button', {
+            class: `km-pad${selected === n ? ' on' : ''}`,
+            text: String(n),
+            attrs: { type: 'button', 'aria-pressed': String(selected === n), 'aria-label': `${n} of 5` },
+            on: { click: () => choose(n, pads, n - 1) },
+          }),
+        );
+      }
       const body = h(
         'div',
-        { class: 'km-scale-wrap' },
-        h('div', { class: 'km-scale-row' }, ...btns),
+        { class: 'km-scale' },
+        h('div', { class: 'km-pads' }, ...pads),
         h(
           'div',
-          { class: 'km-scale-labels' },
-          h('span', { text: `1 = ${q.low ? fill(q.low, couple, subject) : 'Low'}` }),
-          h('span', { text: `5 = ${q.high ? fill(q.high, couple, subject) : 'High'}` }),
+          { class: 'km-scale-ends' },
+          h('span', { text: `1 · ${q.low ? fill(q.low, couple, subject) : 'Low'}` }),
+          h('span', { text: `5 · ${q.high ? fill(q.high, couple, subject) : 'High'}` }),
         ),
       );
-      return { body, lockBtn };
+      return { body, lock };
     }
 
-    const opts = q.options ?? [];
-    const colsClass = q.qType === 'tot' ? ' cols-2' : '';
-    const letters = ['A', 'B', 'C', 'D'];
-    const optBtns = opts.map((raw, idx) => {
-      const label = fill(raw, couple, subject);
-      const b = h(
-        'button',
-        {
-          class: `km-opt${localSelected === idx ? ' on' : ''}`,
-          attrs: { type: 'button', 'aria-pressed': String(localSelected === idx) },
-          on: {
-            click: () => {
-              localSelected = idx;
-              ctx.sound('click');
-              optBtns.forEach((el, j) => {
-                const active = j === idx;
-                el.classList.toggle('on', active);
-                el.setAttribute('aria-pressed', String(active));
-              });
-              lockBtn.disabled = false;
-            },
+    const panels: HTMLElement[] = [];
+    (q.options ?? []).forEach((raw, idx) => {
+      panels.push(
+        h(
+          'button',
+          {
+            class: `km-panel${selected === idx ? ' on' : ''}`,
+            attrs: { type: 'button', 'aria-pressed': String(selected === idx) },
+            on: { click: () => choose(idx, panels, idx) },
           },
-        },
-        h('span', { class: 'km-opt-key', text: letters[idx] ?? String(idx + 1) }),
-        h('span', { text: label }),
+          h('span', { class: 'km-key', text: LETTERS[idx] ?? String(idx + 1) }),
+          h('span', { class: 'km-panel-text', text: fill(raw, couple, subject) }),
+        ),
       );
-      return b;
     });
-
-    return { body: h('div', { class: `km-opts${colsClass}` }, ...optBtns), lockBtn };
+    return { body: h('div', { class: `km-panels ${q.qType}` }, ...panels), lock };
   }
 
-  function render(view: KnowMeView, viewer: Seat | null, _canAct: boolean): void {
-    const { pub, priv } = view;
-    cur = { pub, viewer };
+  /** A revealed answer panel (flips over on arrival). */
+  function answerPanel(label: string, a: { key: string; text: string }, cls: string, stamp?: string): HTMLElement {
+    return h(
+      'div',
+      { class: `km-ans ${cls}` },
+      h('span', { class: 'km-ans-who', text: label }),
+      h('div', { class: 'km-ans-row' }, a.key ? h('span', { class: 'km-key', text: a.key }) : null, h('span', { class: 'km-ans-text', text: a.text })),
+      stamp ? h('span', { class: 'km-stamp', text: stamp }) : null,
+    );
+  }
 
-    const couple = ctx.settings.couple;
-    const subjectName = ctx.players[pub.subject]?.name ?? couple.partners[pub.subject].name;
-    const guesserName = ctx.players[pub.guesser]?.name ?? couple.partners[pub.guesser].name;
-    const roundText = `Round ${pub.round} of ${pub.rounds}`;
+  // ---- sounds on state changes -----------------------------------------------------------------
 
-    const key = `${pub.round}-${pub.phase}-${pub.question?.id ?? ''}`;
-    if (key !== roundKey) {
-      roundKey = key;
-      localSelected = null;
-      textEntry.clear();
-      textEntry.setDisabled(false);
+  function cue(pub: KnowMePub): void {
+    const fKey = pub.forfeit ? `${pub.forfeit.id}-${pub.forfeit.target}-${pub.timer?.n ?? 0}` : '';
+    if (prev) {
+      if (pub.phase === 'reveal' && prev.phase !== 'reveal') {
+        sounds.flip();
+        const ok = !!pub.correct;
+        after(() => (ok ? sounds.ding() : sounds.bzzt()), reducedMotion() ? 0 : 420);
+      }
+      if (pub.phase === 'judge' && prev.phase !== 'judge') sounds.flip();
+      if (pub.phase === 'forfeit' && fKey !== prev.fKey) sounds.spotlight();
+      if (pub.phase === 'over' && prev.phase !== 'over') sounds.stinger();
     }
+    prev = { phase: pub.phase, fKey };
+  }
+
+  // ---- render ----------------------------------------------------------------------------------
+
+  function render(view: KnowMeView, viewer: Seat | null, canAct: boolean): void {
+    const { pub, priv } = view;
+    cur = pub;
+    const before = prev?.phase ?? null;
+    cue(pub);
+
+    const subj = name(pub.subject);
+    const gues = name(pub.guesser);
+    scr.setHeader(`Round ${pub.round} of ${pub.rounds}`);
+    scr.setPrompt(podiums(pub));
+
+    const key = `${pub.round}-${pub.phase}-${pub.question?.id ?? ''}-${viewer ?? 'x'}`;
+    if (key !== selKey) {
+      selKey = key;
+      selected = null;
+      textEntry.clear();
+    }
+    textEntry.setDisabled(!canAct);
 
     if (pub.phase === 'over') {
       timer.sync(null, 0);
-      lastForfeitKey = '';
-      const p0 = ctx.players[0]?.name ?? couple.partners[0].name;
-      const p1 = ctx.players[1]?.name ?? couple.partners[1].name;
-      let headline = "It's a tie!";
-      if (pub.scores[0] > pub.scores[1]) headline = `${p0} wins!`;
-      else if (pub.scores[1] > pub.scores[0]) headline = `${p1} wins!`;
-
-      const reason = pub.endReason === 'empty' ? 'Deck finished' : pub.endReason === 'left' ? 'Partner left' : 'Finished';
-      scr.setHeader('Game over', reason);
-      scr.setPrompt(
-        promptCard('Know Me', headline, {
-          sub: `${pub.scores[0]} – ${pub.scores[1]}`,
-          tone: 'good',
-        }),
-      );
+      const tie = pub.scores[0] === pub.scores[1];
+      const w: 0 | 1 = pub.scores[0] >= pub.scores[1] ? 0 : 1;
+      const why =
+        pub.endReason === 'empty' ? 'The deck ran out of questions for your settings.' : pub.endReason === 'left' ? 'A partner left the game.' : `All ${pub.rounds} rounds played.`;
       scr.setBody(
-        revealList(ctx.players, [
-          { label: p0, value: `${pub.scores[0]} pts · ${pub.misses[0]} miss · ${pub.forfeitsDone[0]} forfeit`, seat: 0, highlight: pub.scores[0] >= pub.scores[1] },
-          { label: p1, value: `${pub.scores[1]} pts · ${pub.misses[1]} miss · ${pub.forfeitsDone[1]} forfeit`, seat: 1, highlight: pub.scores[1] >= pub.scores[0] },
-        ]),
+        h(
+          'div',
+          { class: 'km-final' },
+          h('span', { class: 'km-final-k', text: 'And the winner is…' }),
+          h('p', { class: 'km-final-main', text: tie ? `A tie, ${pub.scores[0]}–${pub.scores[1]}` : `${name(w)} wins ${pub.scores[w]}–${pub.scores[w === 0 ? 1 : 0]}` }),
+          h('p', { class: 'km-final-why', text: why }),
+        ),
       );
       scr.setFooter();
       return;
@@ -266,210 +260,148 @@ export function createUI(ctx: UICtx<KnowMeAction, KnowMeSettings>): GameUI<KnowM
 
     if (pub.phase === 'forfeit' && pub.forfeit) {
       const f = pub.forfeit;
-      const targetName = ctx.players[f.target]?.name ?? couple.partners[f.target].name;
-      const rawCard = FORFEIT_BY_ID.get(f.id);
-      const filledText = rawCard ? fill(rawCard.text, couple, f.target) : f.id;
-      const fKey = `${f.id}-${f.target}-${pub.timer?.n ?? 0}`;
-      if (fKey !== lastForfeitKey) {
-        lastForfeitKey = fKey;
-        ctx.sound('deal');
-      }
-
-      scr.setHeader(roundText, 'Forfeit');
-      scr.setPrompt(
+      const target = name(f.target);
+      const raw = FORFEIT_BY_ID.get(f.id);
+      const tie = pub.scores[0] === pub.scores[1];
+      const mine = pub.scores[f.target];
+      const theirs = pub.scores[f.target === 0 ? 1 : 0];
+      const why =
+        pub.forfeitsMode === 'every3'
+          ? `${pub.misses[f.target]} misses for ${target}`
+          : tie
+            ? `A tie, ${mine}–${theirs}: you both pay one`
+            : `${target} lost ${mine}–${theirs}`;
+      timer.sync(pub.timer ? pub.timer.n : null, pub.timer?.limitMs ?? 0);
+      scr.setBody(
         h(
           'div',
-          { class: 'km-turn' },
-          avatar(targetName, f.target, 'md'),
-          h('span', { class: 'km-turn-name', text: `Forfeit for ${targetName}` }),
-          h('span', { class: 'km-turn-sub', text: pub.forfeitsMode === 'end' ? 'End-of-match forfeit' : '3-miss forfeit' }),
+          { class: `km-spot s${f.target}` },
+          h('span', { class: 'km-spot-beam', attrs: { 'aria-hidden': 'true' } }),
+          h(
+            'article',
+            { class: 'km-fcard', attrs: { 'aria-live': 'polite' } },
+            h('div', { class: 'km-fcard-top' }, h('span', { class: 'km-fcard-lbl', text: `Forfeit · ${target}` }), heatBadge(f.heat)),
+            h('p', { class: 'km-fcard-why', text: why }),
+            h('p', { class: 'km-fcard-text', text: raw ? fill(raw.text, couple, f.target) : f.id }),
+            f.secs ? h('p', { class: 'km-fcard-secs', text: `${f.secs} seconds` }) : null,
+          ),
+          timer.el,
         ),
       );
-      cardView.set({
-        id: f.id,
-        heat: f.heat,
-        label: `Forfeit · ${targetName}`,
-        text: filledText,
-        sub: f.secs ? `${f.secs}-second forfeit` : undefined,
-      });
-      timer.sync(pub.timer ? pub.timer.n : null, pub.timer?.limitMs ?? 0);
-      scr.setBody(cardView.el, timer.el, statsBar(pub));
-
       const canSkip = ctx.localSeats.includes(f.target);
       scr.setFooter(
-        bigButton('Done!', () => (ctx.sound('claim'), actAs({ t: 'done' }, anyLocalSeat())), { variant: 'good' }),
-        canSkip
-          ? skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, f.target)), {
-              label: 'Skip forfeit',
-              sub: 'No shame — move on anytime',
-            })
-          : null,
+        bigButton('Done!', () => ctx.act({ t: 'done' }, ctx.localSeats[0] ?? 0), { variant: 'primary' }),
+        canSkip ? skipButton(() => (sounds.pick(), ctx.act({ t: 'skip' }, f.target)), { label: 'Skip forfeit', sub: 'No shame, move on' }) : null,
       );
       return;
     }
 
     timer.sync(null, 0);
-    lastForfeitKey = '';
     const q = pub.question ? QUESTION_BY_ID.get(pub.question.id) : undefined;
     if (!q || !pub.question) return;
 
     if (pub.phase === 'answer') {
-      const iAmSubject = viewer === pub.subject || (ctx.mode === 'pass' && ctx.localSeats.includes(pub.subject));
-      scr.setHeader(roundText, 'Secret answer');
-      scr.setPrompt(
-        h(
-          'div',
-          { class: 'km-turn' },
-          avatar(subjectName, pub.subject, 'md'),
-          h('span', { class: 'km-turn-name', text: `${subjectName}'s question` }),
-          h('span', { class: 'km-turn-sub', text: iAmSubject ? 'Answer secretly about yourself' : `${subjectName} is answering…` }),
-        ),
-      );
-
-      if (!iAmSubject) {
-        scr.setBody(questionCard(q, pub.question.heat, couple, pub.subject), statsBar(pub), note(`Waiting for ${subjectName} to lock in a secret answer…`, { pulse: true }));
+      if (viewer !== pub.subject) {
+        // The other partner (online): the question, and a shut panel while the subject answers in secret.
+        scr.setBody(
+          questionCard(q, pub),
+          h('div', { class: 'km-shut wait', attrs: { role: 'status' } }, h('span', { class: 'km-shut-title', text: `${subj} is answering…` }), h('span', { class: 'km-shut-sub', text: `Then it's your guess, ${gues}.` })),
+        );
         scr.setFooter();
         return;
       }
-
+      const swap = skipButton(() => (sounds.pick(), ctx.act({ t: 'skip' }, pub.subject)), { label: 'New question', sub: 'Swap this card' });
       if (q.qType === 'text') {
-        textEntry.input.placeholder = 'Type your secret answer…';
-        scr.setBody(questionCard(q, pub.question.heat, couple, pub.subject), statsBar(pub));
-        scr.setFooter(
-          textEntry.el,
-          skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, pub.subject)), {
-            label: 'New question',
-            sub: 'Swap for a different card',
-          }),
-        );
+        textEntry.input.placeholder = 'Your secret answer…';
+        textEntry.input.setAttribute('aria-label', 'Your secret answer');
+        scr.setBody(questionCard(q, pub), note(`Only you see this, ${subj}. Answer about yourself.`));
+        scr.setFooter(textEntry.el, swap);
         return;
       }
-
-      const { body, lockBtn } = renderChoiceInputs(q, couple, pub.subject, (v) => actAs({ t: 'answer', v }, pub.subject));
-      scr.setBody(questionCard(q, pub.question.heat, couple, pub.subject), body, statsBar(pub));
-      scr.setFooter(
-        lockBtn,
-        skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, pub.subject)), {
-          label: 'New question',
-          sub: 'Swap for a different card',
-        }),
-      );
+      const { body, lock } = choiceInputs(q, pub.subject, (v) => ctx.act({ t: 'answer', v }, pub.subject));
+      scr.setBody(questionCard(q, pub), body);
+      scr.setFooter(lock, swap);
       return;
     }
 
     if (pub.phase === 'guess') {
-      const iAmGuesser = viewer === pub.guesser || (ctx.mode === 'pass' && ctx.localSeats.includes(pub.guesser));
-      scr.setHeader(roundText, 'Guess');
-      scr.setPrompt(
-        h(
-          'div',
-          { class: 'km-turn' },
-          avatar(guesserName, pub.guesser, 'md'),
-          h('span', { class: 'km-turn-name', text: `${guesserName}'s guess` }),
-          h('span', { class: 'km-turn-sub', text: `How did ${subjectName} answer?` }),
-        ),
-      );
-
-      if (!iAmGuesser) {
-        const myAnsCard =
-          viewer === pub.subject && priv
-            ? h('div', { class: 'km-ans-box' }, h('span', { class: 'km-ans-who', text: 'Your secret answer' }), h('span', { class: 'km-ans-val', text: formatAnswer(q, priv.myAnswer, couple, pub.subject) }))
-            : null;
-        scr.setBody(questionCard(q, pub.question.heat, couple, pub.subject), myAnsCard, statsBar(pub), note(`Waiting for ${guesserName} to guess…`, { pulse: true }));
+      if (viewer !== pub.guesser) {
+        // The subject, answer locked in. On one phone this is what they see for a moment before passing the phone (the
+        // guesser may already be looking), so the answer itself only shows online, on the subject's own phone.
+        const mine = ctx.mode === 'online' && viewer === pub.subject && priv ? formatAnswer(q, priv.myAnswer, couple, pub.subject) : null;
+        scr.setBody(
+          questionCard(q, pub),
+          h(
+            'div',
+            { class: 'km-locked', attrs: { role: 'status' } },
+            h('span', { class: 'km-locked-title', text: 'Locked in ✓' }),
+            mine ? h('span', { class: 'km-locked-mine', text: `Your answer: ${mine.key && q.qType !== 'scale' ? `${mine.key} · ` : ''}${mine.text}` }) : null,
+            h('span', { class: 'km-locked-sub', text: ctx.mode === 'pass' ? `Pass the phone to ${gues}` : `${gues} is guessing…` }),
+          ),
+        );
         scr.setFooter();
         return;
       }
-
+      const pass = skipButton(() => (sounds.pick(), ctx.act({ t: 'skip' }, pub.guesser)), { label: 'Pass', sub: 'Counts as a miss' });
       if (q.qType === 'text') {
-        textEntry.input.placeholder = `Guess ${subjectName}'s answer…`;
-        scr.setBody(questionCard(q, pub.question.heat, couple, pub.subject), statsBar(pub));
-        scr.setFooter(
-          textEntry.el,
-          skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, pub.guesser)), {
-            label: 'Pass',
-            sub: 'Counts as a miss and reveals the answer',
-          }),
-        );
+        textEntry.input.placeholder = `Guess ${subj}'s answer…`;
+        textEntry.input.setAttribute('aria-label', `Your guess for ${subj}'s answer`);
+        scr.setBody(questionCard(q, pub), note(`${subj} has locked in. ${subj} judges if you're close enough.`));
+        scr.setFooter(textEntry.el, pass);
         return;
       }
-
-      const { body, lockBtn } = renderChoiceInputs(q, couple, pub.subject, (v) => actAs({ t: 'guess', v }, pub.guesser));
-      scr.setBody(questionCard(q, pub.question.heat, couple, pub.subject), body, statsBar(pub));
-      scr.setFooter(
-        lockBtn,
-        skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, pub.guesser)), {
-          label: 'Pass',
-          sub: 'Counts as a miss and reveals the answer',
-        }),
-      );
+      const { body, lock } = choiceInputs(q, pub.subject, (v) => ctx.act({ t: 'guess', v }, pub.guesser));
+      scr.setBody(questionCard(q, pub), body);
+      scr.setFooter(lock, pass);
       return;
     }
 
+    const sa = formatAnswer(q, pub.subjectAnswer, couple, pub.subject);
+    const ga = formatAnswer(q, pub.guesserAnswer, couple, pub.subject);
+
     if (pub.phase === 'judge') {
-      const subText = formatAnswer(q, pub.subjectAnswer, couple, pub.subject);
-      const gueText = formatAnswer(q, pub.guesserAnswer, couple, pub.subject);
-      const exactMatch = pub.subjectAnswer !== null && pub.guesserAnswer !== null && sameWord(String(pub.subjectAnswer), String(pub.guesserAnswer));
-
-      scr.setHeader(roundText, 'Judge');
-      scr.setPrompt(
-        promptCard(`${subjectName}: Close enough?`, fill(q.text, couple, pub.subject), {
-          tone: 'secret',
-        }),
-      );
+      const exact = pub.subjectAnswer !== null && pub.guesserAnswer !== null && sameWord(String(pub.subjectAnswer), String(pub.guesserAnswer));
       scr.setBody(
-        h(
-          'div',
-          { class: 'km-compare' },
-          h('div', { class: 'km-ans-box' }, h('span', { class: 'km-ans-who', text: `${subjectName} answered` }), h('span', { class: 'km-ans-val', text: subText })),
-          h('div', { class: 'km-ans-box' }, h('span', { class: 'km-ans-who', text: `${guesserName} guessed` }), h('span', { class: 'km-ans-val', text: gueText })),
-        ),
-        exactMatch ? h('div', { class: 'km-stats' }, h('span', { class: 'km-pill good', text: 'Word match!' })) : null,
-        statsBar(pub),
+        questionCard(q, pub),
+        h('div', { class: 'km-duo' }, answerPanel(`${subj} answered`, sa, 'flip secret'), answerPanel(`${gues} guessed`, ga, 'flip guess')),
+        exact ? h('p', { class: 'km-word', text: 'Word for word!' }) : null,
       );
-
       if (ctx.localSeats.includes(pub.subject)) {
         scr.setFooter(
-          note(`${subjectName}, did ${guesserName} get close enough?`),
+          h('p', { class: 'km-ask', text: `${subj}, is that close enough?` }),
           buttonRow(
-            bigButton('Yes — close enough!', () => (ctx.sound('claim'), actAs({ t: 'judge', ok: true }, pub.subject)), { variant: 'good' }),
-            bigButton('No — miss', () => (ctx.sound('click'), actAs({ t: 'judge', ok: false }, pub.subject)), { variant: 'danger' }),
+            bigButton('Close enough ✓', () => ctx.act({ t: 'judge', ok: true }, pub.subject), { variant: 'good' }),
+            bigButton('Miss ✗', () => ctx.act({ t: 'judge', ok: false }, pub.subject), { variant: 'danger' }),
           ),
         );
       } else {
-        scr.setFooter(note(`Waiting for ${subjectName} to judge…`, { pulse: true }));
+        scr.setFooter(note(`${subj} is judging: close enough?`, { pulse: true }));
       }
       return;
     }
 
-    // phase === 'reveal'
-    const subText = formatAnswer(q, pub.subjectAnswer, couple, pub.subject);
-    const gueText = formatAnswer(q, pub.guesserAnswer, couple, pub.subject);
+    // reveal (open answers already flipped over while being judged)
     const ok = !!pub.correct;
-
-    scr.setHeader(roundText, 'Reveal');
-    scr.setPrompt(
-      promptCard(
-        ok ? 'Matched!' : 'Missed!',
-        ok ? `+1 point for ${guesserName}` : `Miss #${pub.misses[pub.guesser]} for ${guesserName}`,
-        {
-          tone: ok ? 'good' : 'bad',
-          sub: pub.forfeitPending ? (pub.forfeitsMode === 'every3' ? '3 misses reached — forfeit card next!' : 'Match complete — loser draws a forfeit!') : undefined,
-        },
-      ),
-    );
+    const flip = before === 'judge' ? '' : 'flip ';
+    const verdict = ok ? `Match! +1 for ${gues}` : pub.guesserAnswer === null ? `${gues} passed: a miss` : `Miss for ${gues}`;
+    const forfeitNext = pub.forfeitPending
+      ? pub.forfeitsMode === 'every3' && !ok && pub.misses[pub.guesser] % 3 === 0
+        ? `That's 3 misses: a forfeit for ${gues} next.`
+        : 'Last round done: the forfeit comes next.'
+      : null;
     scr.setBody(
-      questionCard(q, pub.question.heat, couple, pub.subject),
+      questionCard(q, pub, ok),
       h(
         'div',
-        { class: 'km-compare' },
-        h('div', { class: 'km-ans-box' }, h('span', { class: 'km-ans-who', text: `${subjectName} answered` }), h('span', { class: 'km-ans-val', text: subText })),
-        h('div', { class: `km-ans-box ${ok ? 'good' : 'bad'}` }, h('span', { class: 'km-ans-who', text: `${guesserName} guessed` }), h('span', { class: 'km-ans-val', text: gueText })),
+        { class: `km-duo ${ok ? 'ok' : 'no'}` },
+        answerPanel(`${subj} answered`, sa, `${flip}secret`),
+        answerPanel(`${gues} guessed`, ga, `${flip}guess ${ok ? 'hit' : 'miss'}`, ok ? '✓ Match' : '✗ Miss'),
       ),
-      statsBar(pub),
+      h('p', { class: `km-verdict ${ok ? 'hit' : 'miss'}`, attrs: { role: 'status' }, text: verdict }),
+      forfeitNext ? h('p', { class: 'km-next-ff', text: forfeitNext }) : null,
     );
-
-    const nextLabel = pub.forfeitPending ? 'Draw forfeit card' : pub.round >= pub.rounds ? 'See results' : 'Next round';
-    scr.setFooter(bigButton(nextLabel, () => (ctx.sound(pub.forfeitPending ? 'flip' : 'click'), actAs({ t: 'next' }, anyLocalSeat())), { variant: 'primary' }));
+    const label = pub.forfeitPending ? 'To the spotlight: forfeit' : pub.round >= pub.rounds ? 'See the results' : 'Next round';
+    scr.setFooter(bigButton(label, () => ctx.act({ t: 'next' }, ctx.localSeats[0] ?? 0), { variant: 'primary' }));
   }
 
   return {
@@ -477,6 +409,7 @@ export function createUI(ctx: UICtx<KnowMeAction, KnowMeSettings>): GameUI<KnowM
       render(view, viewer, canAct);
     },
     destroy() {
+      for (const t of later) clearTimeout(t);
       timer.destroy();
       scr.destroy();
     },

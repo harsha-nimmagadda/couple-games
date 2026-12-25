@@ -4,9 +4,9 @@ import { makeRng, shuffle } from '../rng';
 import type { GameEngine, Outcome, PartyView, PlayerInfo, PlayMode, Rng, Seat, ViewSummary } from '../types';
 import { bool, isInt, isObj, isStr, pick } from '../util';
 import {
+  ARC_LABEL,
   CARD_BY_ID,
   CARDS,
-  DECK_BY_ID,
   DECK_IDS,
   type ArcStage,
   type CloserCard,
@@ -222,6 +222,8 @@ export interface CloserState {
   phase: Phase;
   timerN: number;
   savedIds: string[];
+  /** Parallel to savedIds: the seat whose turn it was when the card was kept (its text is filled for that seat). */
+  savedBy: (0 | 1)[];
   completedCount: number;
   skippedCount: number;
   gone: [boolean, boolean];
@@ -258,7 +260,11 @@ export interface CloserPub {
   firstActor: 0 | 1;
   card: ActiveCard | null;
   timer: { n: number; limitMs: number } | null;
+  /** The arc of the whole session, one letter per card: l(ight) d(eep) w(arm). Drives the progress ribbon. */
+  arcs: string;
   savedIds: string[];
+  /** Parallel to savedIds: the seat that saw each kept card (who went first on it). */
+  savedBy: (0 | 1)[];
   completedCount: number;
   skippedCount: number;
   eyeContactFinale: boolean;
@@ -298,7 +304,9 @@ export function publicView(s: CloserState): CloserPub {
     firstActor: s.firstActor,
     card,
     timer,
+    arcs: s.queue.map((id) => ARC_LETTER[CARD_BY_ID.get(id)?.arc ?? 'deep']).join(''),
     savedIds: [...s.savedIds],
+    savedBy: [...s.savedBy],
     completedCount: s.completedCount,
     skippedCount: s.skippedCount,
     eyeContactFinale: s.settings.eyeContactFinale,
@@ -310,6 +318,8 @@ export function publicView(s: CloserState): CloserPub {
 export function privateView(): CloserPriv {
   return null;
 }
+
+const ARC_LETTER: Record<ArcStage, string> = { light: 'l', deep: 'd', warm: 'w' };
 
 const PHASES: readonly Phase[] = ['card', 'finale', 'over'];
 const ARCS: readonly ArcStage[] = ['light', 'deep', 'warm'];
@@ -352,6 +362,8 @@ export function parseView(x: unknown): CloserView | null {
     timer = { n: t.n, limitMs: t.limitMs };
   }
 
+  if (typeof p.arcs !== 'string' || p.arcs.length !== p.total || !/^[ldw]*$/.test(p.arcs)) return null;
+
   if (!Array.isArray(p.savedIds) || p.savedIds.length > 36) return null;
   const savedSet = new Set<string>();
   const savedIds: string[] = [];
@@ -360,6 +372,8 @@ export function parseView(x: unknown): CloserView | null {
     savedSet.add(id);
     savedIds.push(id);
   }
+  if (!Array.isArray(p.savedBy) || p.savedBy.length !== savedIds.length || !p.savedBy.every((v) => v === 0 || v === 1)) return null;
+  const savedBy = p.savedBy as (0 | 1)[];
 
   if (!isInt(p.completedCount, 0, 36)) return null;
   if (!isInt(p.skippedCount, 0, 36)) return null;
@@ -375,7 +389,9 @@ export function parseView(x: unknown): CloserView | null {
       firstActor: p.firstActor,
       card,
       timer,
+      arcs: p.arcs,
       savedIds,
+      savedBy: [...savedBy],
       completedCount: p.completedCount,
       skippedCount: p.skippedCount,
       eyeContactFinale: p.eyeContactFinale,
@@ -441,6 +457,7 @@ export function init(
       phase: 'over',
       timerN: 0,
       savedIds: [],
+      savedBy: [],
       completedCount: 0,
       skippedCount: 0,
       gone: [false, false],
@@ -457,6 +474,7 @@ export function init(
     phase: 'card',
     timerN: deck[0]?.secs ? 1 : 0,
     savedIds: [],
+    savedBy: [],
     completedCount: 0,
     skippedCount: 0,
     gone: [false, false],
@@ -482,9 +500,15 @@ export function apply(s: CloserState, seat: Seat, a: CloserAction, _now: number)
       if (s.phase !== 'card') return null;
       const id = s.queue[s.index];
       if (!id) return null;
-      const exists = s.savedIds.includes(id);
-      const savedIds = exists ? s.savedIds.filter((x) => x !== id) : [...s.savedIds, id];
-      return { ...s, savedIds };
+      const at = s.savedIds.indexOf(id);
+      if (at >= 0) {
+        return {
+          ...s,
+          savedIds: s.savedIds.filter((_, i) => i !== at),
+          savedBy: s.savedBy.filter((_, i) => i !== at),
+        };
+      }
+      return { ...s, savedIds: [...s.savedIds, id], savedBy: [...s.savedBy, s.firstActor] };
     }
 
     case 'finishFinale': {
@@ -510,8 +534,8 @@ export function summary(p: CloserPub): ViewSummary {
   const live = [0, 1].filter((i) => !p.gone[i]);
 
   if (p.phase === 'over') {
-    const parts = [`${p.completedCount} card${p.completedCount === 1 ? '' : 's'} shared`];
-    if (p.savedIds.length > 0) parts.push(`${p.savedIds.length} saved`);
+    const parts = [`${p.completedCount} page${p.completedCount === 1 ? '' : 's'} shared`];
+    if (p.savedIds.length > 0) parts.push(`${p.savedIds.length} kept`);
     const outcome: Outcome = { winners: live, text: parts.join(' · ') };
     return { toAct: [], passTo: null, status: 'Session complete', outcome };
   }
@@ -520,17 +544,20 @@ export function summary(p: CloserPub): ViewSummary {
     return {
       toAct: live,
       passTo: null,
-      status: 'Eye contact finale · 4 min',
+      status: 'Eye contact · 4 min',
       outcome: null,
+      quiet: true,
     };
   }
 
-  const deckName = p.card ? DECK_BY_ID.get(p.card.deck)?.name ?? '' : '';
+  // One label only: the arc stage (the deck shows as a small icon on the page). Either partner may turn the page.
+  const stage = p.card ? ARC_LABEL[p.card.arc] : '';
   return {
     toAct: live,
     passTo: null,
-    status: `Card ${p.index + 1} of ${p.total}${deckName ? ` · ${deckName}` : ''}`,
+    status: `Page ${p.index + 1} of ${p.total}${stage ? ` · ${stage}` : ''}`,
     outcome: null,
+    quiet: true,
   };
 }
 

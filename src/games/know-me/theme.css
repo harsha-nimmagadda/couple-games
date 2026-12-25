@@ -1,0 +1,379 @@
+/*
+ * Know Me, "Quiz Night for Two": a playful retro game-show set. Stage navy, marquee yellow bulbs, coral and teal podiums.
+ * Bungee for the title, names in lights and scores; Rubik for the UI. Every rule is scoped to this game.
+ * Signature motion: answer panels flip (lock-in slams a shutter, the reveal flips both panels together); a right answer
+ * chases the marquee bulbs. CSS transform/opacity only; the global reduced-motion rule turns all of it off.
+ */
+html[data-game="know-me"] {
+  --km-navy: #13203d;
+  --km-navy-2: #0b1428;
+  --km-navy-3: #1d2f57;
+  --km-marquee: #ffd23f;
+  --km-coral: #ff6f59;
+  --km-teal: #2ec4b6;
+  --km-ink: #e8f1ff;
+  --km-dim: #a9b9d8;
+  --km-card: #fff6dc;
+  --km-display: 'Bungee', 'Arial Black', Impact, sans-serif;
+  --km-sans: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --bg: var(--km-navy);
+  --bg-2: var(--km-navy-2);
+  --panel: rgba(232, 241, 255, .06);
+  --panel-2: rgba(232, 241, 255, .11);
+  --panel-solid: var(--km-navy-3);
+  --input-bg: var(--km-navy-2);
+  --border: rgba(232, 241, 255, .3);
+  --border-soft: rgba(232, 241, 255, .14);
+  --text: var(--km-ink);
+  --dim: var(--km-dim);
+  --accent: var(--km-marquee);
+  --accent-ink: var(--km-navy);
+  --gold: var(--km-marquee);
+  --pink: var(--km-coral);
+  --cyan: var(--km-teal);
+  --lime: var(--km-teal);
+  --good: var(--km-teal);
+  --danger: var(--km-coral);
+  --font: var(--km-sans);
+  --font-display: var(--km-display);
+  --shadow: 0 14px 32px rgba(0, 0, 0, .45);
+  background-color: var(--km-navy);
+}
+html[data-game="know-me"] body {
+  background-color: var(--km-navy);
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255, 210, 63, .1) 0%, transparent 70%),
+    linear-gradient(180deg, #172850 0%, var(--km-navy) 40%, var(--km-navy-2) 100%);
+}
+
+/* ---- shell: bar, buttons, dialogs, curtain, banner, pause ---- */
+html[data-game="know-me"] :is(.mbar-title h2, .modal-title, .curtain-big, .pause-title, .game-name) {
+  font-family: var(--km-display); font-weight: 400; letter-spacing: .02em;
+}
+html[data-game="know-me"] .mbar-title h2 { color: var(--km-marquee); font-size: 1.3rem; }
+html[data-game="know-me"] .mbar-status { color: var(--km-dim); font-size: .82rem; }
+html[data-game="know-me"] .btn { border-radius: 12px; font-weight: 600; }
+html[data-game="know-me"] .btn.big { border-radius: 14px; }
+html[data-game="know-me"] .btn.primary { background: var(--km-marquee); color: var(--km-navy); border-color: transparent; box-shadow: 0 4px 0 #b08a12; }
+html[data-game="know-me"] .btn.primary:hover:not(:disabled) { background: #ffdc66; filter: none; }
+html[data-game="know-me"] .pk-big.primary { box-shadow: 0 5px 0 #b08a12; }
+html[data-game="know-me"] .btn.good, html[data-game="know-me"] .pk-big.good { background: var(--km-teal); color: var(--km-navy); border-color: transparent; box-shadow: 0 5px 0 #1b7f76; }
+html[data-game="know-me"] .pk-big.danger { background: var(--km-coral); color: var(--km-navy); border-color: transparent; box-shadow: 0 5px 0 #b3412f; }
+html[data-game="know-me"] .btn.danger:not(.pk-big) { color: #ffc9bf; border-color: rgba(255, 111, 89, .75); }
+html[data-game="know-me"] .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
+html[data-game="know-me"] .cu-skip { border-style: dashed; color: var(--km-dim); background: transparent; }
+html[data-game="know-me"] .strip .chip { background: var(--km-navy-3); border-color: var(--border-soft); }
+html[data-game="know-me"] .strip .chip .chip-score { color: var(--km-marquee); font-family: var(--km-display); font-weight: 400; }
+html[data-game="know-me"] .strip .chip.won { background: var(--km-marquee); color: var(--km-navy); }
+html[data-game="know-me"] .strip .chip.won .chip-score { color: var(--km-navy); }
+/* The podiums carry names, scores and roles during play, so the shell's player strip steps aside. */
+html[data-game="know-me"] .match:has(.km-set) > .strip { display: none; }
+html[data-game="know-me"] .modal {
+  background: linear-gradient(180deg, #1a2b52, var(--km-navy-2)); border: 2px solid rgba(255, 210, 63, .55); border-radius: 20px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .6), 0 0 60px -24px rgba(255, 210, 63, .45);
+}
+html[data-game="know-me"] .modal-title { color: var(--km-marquee); font-size: 1.35rem; line-height: 1.15; }
+html[data-game="know-me"] .backdrop { background: rgba(5, 10, 22, .8); }
+html[data-game="know-me"] .curtain { background: var(--km-navy); }
+html[data-game="know-me"] .curtain-card {
+  background: var(--km-navy-2); border: 2px solid rgba(255, 210, 63, .5);
+  box-shadow: 0 0 0 6px var(--km-navy-2), 0 0 0 8px rgba(255, 210, 63, .2), var(--shadow);
+}
+html[data-game="know-me"] .curtain-big { font-size: 1.45rem; line-height: 1.2; }
+html[data-game="know-me"] .turn-banner {
+  font-family: var(--km-display); font-weight: 400; background: var(--km-navy-2); color: var(--km-marquee);
+  border-color: var(--km-marquee); border-radius: 14px;
+}
+html[data-game="know-me"] .pause-overlay { background: rgba(8, 14, 30, .95); }
+html[data-game="know-me"] .pause-card { background: var(--km-navy-2); border: 2px solid var(--border); }
+html[data-game="know-me"] .panel { background: rgba(232, 241, 255, .045); border: 1px solid var(--border-soft); box-shadow: none; }
+html[data-game="know-me"] .sub { color: var(--km-marquee); letter-spacing: .12em; }
+html[data-game="know-me"] .rules li::marker { color: var(--km-marquee); }
+html[data-game="know-me"] .seg.on, html[data-game="know-me"] .us-chip.prop.on { border-color: var(--km-marquee); background: rgba(255, 210, 63, .14); color: var(--km-ink); }
+html[data-game="know-me"] .toggle input:checked + .switch { background: var(--km-teal); border-color: var(--km-teal); }
+html[data-game="know-me"] .lobby-couple-sum { color: var(--km-marquee); }
+html[data-game="know-me"] .cu-timer-ring { stroke: var(--km-marquee); }
+html[data-game="know-me"] .cu-timer.done .cu-timer-ring { stroke: var(--km-teal); }
+
+/* ---- game page ---- */
+html[data-game="know-me"] .gamepage-hero { gap: 12px; }
+html[data-game="know-me"] .gamepage-blurb { font-weight: 500; color: var(--km-dim); }
+html[data-game="know-me"] .menu .btn.big { min-height: 62px; }
+html[data-game="know-me"] .km-hero { width: 100%; max-width: 460px; border-radius: 18px; overflow: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+html[data-game="know-me"] .km-hero svg { display: block; height: auto; }
+html[data-game="know-me"] .km-hero-title { font-family: var(--km-display); font-size: 30px; fill: var(--km-marquee); letter-spacing: 1px; }
+html[data-game="know-me"] .km-hero-pod { font-family: var(--km-display); font-size: 13px; fill: var(--km-marquee); letter-spacing: 1px; }
+html[data-game="know-me"] .km-hero-score { font-family: var(--km-display); font-size: 30px; fill: var(--km-navy); }
+html[data-game="know-me"] .km-hero-key { font-family: var(--km-display); font-size: 16px; fill: var(--km-navy); }
+html[data-game="know-me"] .km-hero-vs { font-family: var(--km-display); font-size: 16px; fill: var(--km-ink); opacity: .7; }
+html[data-game="know-me"] .km-hb { fill: var(--km-marquee); }
+html[data-game="know-me"] .km-hb.a { animation: km-bulb 1.1s steps(1) infinite; }
+html[data-game="know-me"] .km-hb.b { animation: km-bulb 1.1s steps(1) -.55s infinite; }
+@keyframes km-bulb { 0% { opacity: 1; } 50% { opacity: .3; } }
+
+/* ---- play screen ---- */
+html[data-game="know-me"] .km { gap: 10px; }
+html[data-game="know-me"] .km > .pk-head { display: none; } /* the plaque and the top bar say the round */
+html[data-game="know-me"] .km .pk-body { container: kmbody / inline-size; gap: 10px; }
+html[data-game="know-me"] .km .pk-foot .btn.big { min-height: 56px; }
+html[data-game="know-me"] .km .pk-note { color: var(--km-dim); font-size: .92rem; }
+
+/* the set: two podiums and the round plaque */
+html[data-game="know-me"] .km-set { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; }
+html[data-game="know-me"] .km-pod { --pc: var(--km-coral); --pc-dark: #b3412f; position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+html[data-game="know-me"] .km-pod.s1 { --pc: var(--km-teal); --pc-dark: #1b7f76; }
+html[data-game="know-me"] .km-pod-role {
+  font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--km-dim); white-space: nowrap;
+}
+html[data-game="know-me"] .km-pod.on .km-pod-role { color: var(--km-marquee); }
+html[data-game="know-me"] .km-pod-face {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px 6px 12px;
+  background: var(--pc); color: var(--km-navy); clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 -4px 0 var(--pc-dark);
+}
+html[data-game="know-me"] .km-pod-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--km-display); font-size: .92rem; line-height: 1.1; padding: 2px 6px; border-radius: 4px;
+  background: var(--km-navy-2); color: var(--km-marquee);
+}
+html[data-game="know-me"] .km-pod-score { flex: none; font-family: var(--km-display); font-size: 1.55rem; line-height: 1; font-variant-numeric: tabular-nums; }
+/* the partner acting now: a marquee outline (plus the ▸ and the role in words) */
+html[data-game="know-me"] .km-pod.on .km-pod-face { box-shadow: inset 0 -4px 0 var(--pc-dark), inset 0 0 0 3px var(--km-marquee); }
+html[data-game="know-me"] .km-pod.gone { opacity: .45; }
+html[data-game="know-me"] .km-pod.gone .km-pod-name { text-decoration: line-through; }
+html[data-game="know-me"] .km-pod-warn { font-size: .7rem; font-weight: 700; color: var(--km-marquee); white-space: nowrap; }
+html[data-game="know-me"] .km-plaque {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 5px 8px; margin-bottom: 2px;
+  border-radius: 8px; background: var(--km-navy-2); border: 2px solid rgba(255, 210, 63, .5); min-width: 54px;
+}
+html[data-game="know-me"] .km-plaque-l { font-size: .6rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--km-dim); }
+html[data-game="know-me"] .km-plaque-r { font-family: var(--km-display); font-size: .95rem; color: var(--km-marquee); font-variant-numeric: tabular-nums; }
+
+/* bulb tallies: lit with a tick for a right guess, dark with a cross for a miss */
+html[data-game="know-me"] .km-bulbs { display: inline-flex; flex-wrap: nowrap; justify-content: center; gap: 2px; max-width: 100%; overflow: hidden; min-height: 13px; }
+html[data-game="know-me"] .km-bulbs i {
+  flex: none; width: 13px; height: 13px; border-radius: 50%; display: grid; place-items: center;
+  font-style: normal; font-size: 8px; font-weight: 800; line-height: 1;
+}
+html[data-game="know-me"] .km-bulbs i.hit { background: var(--km-marquee); color: var(--km-navy); box-shadow: 0 0 6px rgba(255, 210, 63, .6); }
+html[data-game="know-me"] .km-bulbs i.miss { background: #2a3654; color: #8796b6; border: 1px solid #3b4970; }
+html[data-game="know-me"] .km-bulbs i.none { background: transparent; border: 1px dashed rgba(232, 241, 255, .25); }
+
+/* the question on a marquee card */
+html[data-game="know-me"] .km-q {
+  position: relative; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
+  background: var(--km-navy-2); border: 2px solid rgba(255, 210, 63, .7);
+}
+html[data-game="know-me"] .km-marq { position: relative; height: 12px; flex: none; }
+html[data-game="know-me"] .km-marq::before, html[data-game="know-me"] .km-marq::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle, var(--km-marquee) 0 3px, transparent 3.6px) 0 50% / 18px 12px repeat-x;
+  opacity: .75;
+}
+html[data-game="know-me"] .km-marq::after { background-position: 9px 50%; opacity: .3; }
+html[data-game="know-me"] .km-q.chase .km-marq::before { animation: km-bulb .36s steps(1) 7; }
+html[data-game="know-me"] .km-q.chase .km-marq::after { animation: km-bulb .36s steps(1) -.18s 7; }
+html[data-game="know-me"] .km-q-in { padding: 4px 14px 6px; display: flex; flex-direction: column; gap: 6px; }
+html[data-game="know-me"] .km-q-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+html[data-game="know-me"] .km-q-type { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--km-teal); }
+html[data-game="know-me"] .km-q-text { margin: 0; font-size: clamp(1.1rem, 4.6vw, 1.4rem); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+
+/* flip panels (pick one, this or that) */
+html[data-game="know-me"] .km-panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; perspective: 700px; }
+html[data-game="know-me"] .km-panels.tot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container kmbody (min-width: 330px) {
+  html[data-game="know-me"] .km-panels.mc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html[data-game="know-me"] .km-panel {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 60px; width: 100%; text-align: left;
+  padding: 10px 12px; border-radius: 10px; border: 2px solid rgba(46, 196, 182, .55);
+  background: linear-gradient(180deg, #22375f 0 50%, #1d2f57 50% 100%); color: var(--km-ink);
+  font: inherit; font-weight: 600; font-size: .98rem; line-height: 1.25; cursor: pointer;
+  transition: transform .1s, border-color .12s;
+}
+html[data-game="know-me"] .km-panels.tot .km-panel { flex-direction: column; justify-content: center; text-align: center; min-height: 92px; }
+html[data-game="know-me"] .km-panel:hover:not(:disabled) { border-color: var(--km-marquee); }
+html[data-game="know-me"] .km-panel:active:not(:disabled) { transform: scale(.98); }
+html[data-game="know-me"] .km-panel.on {
+  background: var(--km-marquee); color: var(--km-navy); border-color: #fff3bf; box-shadow: 0 0 0 3px rgba(255, 210, 63, .35);
+  animation: km-flipx .32s ease-out;
+}
+html[data-game="know-me"] .km-panel.on::after {
+  content: '✓'; position: absolute; top: 4px; right: 6px; font-size: .8rem; font-weight: 800; color: var(--km-navy);
+}
+html[data-game="know-me"] .km-panel-text { min-width: 0; overflow-wrap: anywhere; }
+html[data-game="know-me"] .km-key {
+  flex: none; width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center;
+  font-family: var(--km-display); font-size: .95rem; background: var(--km-marquee); color: var(--km-navy);
+}
+html[data-game="know-me"] .km-panel.on .km-key { background: var(--km-navy); color: var(--km-marquee); }
+
+/* big 1–5 pads */
+html[data-game="know-me"] .km-scale { display: flex; flex-direction: column; gap: 8px; }
+html[data-game="know-me"] .km-pads { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; perspective: 700px; }
+html[data-game="know-me"] .km-pad {
+  min-height: 64px; border-radius: 10px; border: 2px solid rgba(46, 196, 182, .55);
+  background: linear-gradient(180deg, #22375f 0 50%, #1d2f57 50% 100%); color: var(--km-ink);
+  font-family: var(--km-display); font-size: 1.6rem; cursor: pointer; transition: transform .1s, border-color .12s;
+}
+html[data-game="know-me"] .km-pad:hover:not(:disabled) { border-color: var(--km-marquee); }
+html[data-game="know-me"] .km-pad:active:not(:disabled) { transform: scale(.96); }
+html[data-game="know-me"] .km-pad.on { background: var(--km-marquee); color: var(--km-navy); border-color: #fff3bf; box-shadow: 0 0 0 3px rgba(255, 210, 63, .35); animation: km-flipx .32s ease-out; }
+html[data-game="know-me"] .km-scale-ends { display: flex; justify-content: space-between; gap: 12px; font-size: .82rem; font-weight: 600; color: var(--km-dim); }
+html[data-game="know-me"] .km-scale-ends span:last-child { text-align: right; }
+
+/* free text: the box and its Lock in button each take the full width */
+html[data-game="know-me"] .km-entry { flex-direction: column; gap: 8px; }
+html[data-game="know-me"] .km-entry .pk-entry-box { width: 100%; }
+html[data-game="know-me"] .km-entry .pk-input {
+  border-radius: 12px; border-color: rgba(46, 196, 182, .6); background: var(--km-navy-2); padding-right: 60px; font-size: 1.05rem;
+}
+html[data-game="know-me"] .km-entry .pk-input::placeholder { color: #7f90b3; }
+html[data-game="know-me"] .km-entry .pk-input:focus { border-color: var(--km-marquee); box-shadow: 0 0 0 3px rgba(255, 210, 63, .2); }
+html[data-game="know-me"] .km-entry .pk-send { width: 100%; min-height: 54px; border-radius: 14px; font-size: 1.05rem; }
+
+/* shut panels: the subject's "Locked in ✓" shutter, and the guesser's wait */
+html[data-game="know-me"] :is(.km-locked, .km-shut) {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 18px 14px; border-radius: 12px;
+  background: repeating-linear-gradient(180deg, #24385f 0 9px, #1b2c50 9px 12px); border: 2px solid rgba(232, 241, 255, .2);
+}
+html[data-game="know-me"] .km-locked { border-color: var(--km-marquee); animation: km-slam .42s cubic-bezier(.2, 1.5, .5, 1); transform-origin: 50% 0; }
+html[data-game="know-me"] .km-locked-title { font-family: var(--km-display); font-size: clamp(1.6rem, 8vw, 2.2rem); color: var(--km-marquee); line-height: 1.1; }
+html[data-game="know-me"] .km-locked-mine { font-weight: 600; padding: 4px 10px; border-radius: 8px; background: var(--km-navy-2); overflow-wrap: anywhere; }
+html[data-game="know-me"] :is(.km-locked-sub, .km-shut-sub) { font-size: .9rem; font-weight: 600; color: var(--km-dim); }
+html[data-game="know-me"] .km-shut-title { font-family: var(--km-display); font-size: 1.15rem; color: var(--km-ink); }
+html[data-game="know-me"] .km-shut.wait .km-shut-title { animation: km-breathe 1.8s ease-in-out infinite; }
+
+/* the reveal: two panels flip over together */
+html[data-game="know-me"] .km-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; perspective: 800px; }
+html[data-game="know-me"] .km-ans {
+  position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px 12px; border-radius: 10px;
+  background: var(--km-navy-3); border: 2px solid rgba(232, 241, 255, .22);
+}
+html[data-game="know-me"] .km-ans.flip { animation: km-flipy .5s cubic-bezier(.3, 1.3, .5, 1) both; }
+html[data-game="know-me"] .km-ans.secret { border-color: rgba(255, 210, 63, .8); }
+html[data-game="know-me"] .km-ans.hit { border-color: var(--km-teal); background: #17414f; }
+html[data-game="know-me"] .km-ans.miss { border-color: var(--km-coral); background: #3d2a3e; }
+html[data-game="know-me"] .km-ans.miss.flip { animation: km-flipy .5s cubic-bezier(.3, 1.3, .5, 1) both, km-shake .32s ease-in-out .5s; }
+html[data-game="know-me"] .km-ans-who { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--km-dim); }
+html[data-game="know-me"] .km-ans-row { display: flex; align-items: flex-start; gap: 8px; }
+html[data-game="know-me"] .km-ans-text { min-width: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+html[data-game="know-me"] .km-stamp {
+  align-self: flex-start; font-family: var(--km-display); font-size: .8rem; padding: 2px 8px; border-radius: 6px; transform: rotate(-3deg);
+}
+html[data-game="know-me"] .km-ans.hit .km-stamp { background: var(--km-teal); color: var(--km-navy); }
+html[data-game="know-me"] .km-ans.miss .km-stamp { background: var(--km-coral); color: var(--km-navy); }
+html[data-game="know-me"] .km-verdict { margin: 0; text-align: center; font-family: var(--km-display); font-size: 1.3rem; line-height: 1.15; }
+html[data-game="know-me"] .km-verdict.hit { color: var(--km-teal); }
+html[data-game="know-me"] .km-verdict.miss { color: var(--km-coral); }
+html[data-game="know-me"] .km-next-ff, html[data-game="know-me"] .km-word { margin: 0; text-align: center; font-weight: 700; color: var(--km-marquee); }
+html[data-game="know-me"] .km-ask { margin: 0; text-align: center; font-weight: 700; }
+
+/* forfeits arrive as a spotlight card */
+html[data-game="know-me"] .km-spot {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 10px 12px; border-radius: 16px;
+  background: radial-gradient(ellipse 60% 80% at 50% 0%, rgba(255, 246, 220, .16) 0%, transparent 75%), var(--km-navy-2);
+  overflow: hidden;
+}
+html[data-game="know-me"] .km-spot-beam {
+  position: absolute; left: 50%; top: 0; width: 120%; height: 100%; transform: translateX(-50%); pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 246, 220, .2), rgba(255, 246, 220, 0) 85%);
+  clip-path: polygon(42% 0, 58% 0, 88% 100%, 12% 100%);
+  animation: km-fade .6s ease-out both;
+}
+html[data-game="know-me"] .km-fcard {
+  --ring: var(--km-marquee);
+  position: relative; width: min(100%, 460px); display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; border-radius: 12px;
+  background: var(--km-card); color: var(--km-navy); box-shadow: 0 16px 30px rgba(0, 0, 0, .45), 0 0 0 3px var(--ring);
+  animation: km-drop .55s cubic-bezier(.2, 1.4, .5, 1) .1s both;
+}
+html[data-game="know-me"] .km-spot.s0 .km-fcard { --ring: var(--km-coral); }
+html[data-game="know-me"] .km-spot.s1 .km-fcard { --ring: var(--km-teal); }
+html[data-game="know-me"] .km-fcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+html[data-game="know-me"] .km-fcard-lbl { font-family: var(--km-display); font-size: .95rem; }
+html[data-game="know-me"] .km-fcard .cu-heat { background: var(--km-navy); }
+html[data-game="know-me"] .km-fcard-why { margin: 0; font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8a3f2f; }
+html[data-game="know-me"] .km-fcard-text { margin: 0; font-size: clamp(1.1rem, 4.6vw, 1.35rem); font-weight: 600; line-height: 1.32; overflow-wrap: anywhere; }
+html[data-game="know-me"] .km-fcard-secs { margin: 0; font-size: .85rem; font-weight: 700; color: #3f4f70; }
+html[data-game="know-me"] .km-spot .cu-timer { width: 104px; height: 104px; margin: 0 auto; }
+
+/* match over, behind the results */
+html[data-game="know-me"] .km-final { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 18px 12px; }
+html[data-game="know-me"] .km-final-k { font-size: .8rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--km-dim); }
+html[data-game="know-me"] .km-final-main { margin: 0; font-family: var(--km-display); font-size: clamp(1.5rem, 7vw, 2.1rem); color: var(--km-marquee); line-height: 1.15; }
+html[data-game="know-me"] .km-final-why { margin: 0; color: var(--km-dim); }
+
+/* ---- results ---- */
+html[data-game="know-me"] .km-results { display: flex; flex-direction: column; gap: 14px; }
+html[data-game="know-me"] .km-res-kicker { margin: 0; text-align: center; font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--km-dim); }
+html[data-game="know-me"] .km-res-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+html[data-game="know-me"] .km-res-pod { --pc: var(--km-coral); --pc-dark: #b3412f; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+html[data-game="know-me"] .km-res-pod.s1 { --pc: var(--km-teal); --pc-dark: #1b7f76; }
+html[data-game="know-me"] .km-res-place { font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--km-dim); }
+html[data-game="know-me"] .km-res-pod.won .km-res-place { font-family: var(--km-display); font-weight: 400; font-size: .9rem; letter-spacing: .04em; color: var(--km-marquee); }
+html[data-game="know-me"] .km-res-block {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 12px;
+  background: var(--pc); color: var(--km-navy); clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%); box-shadow: inset 0 -5px 0 var(--pc-dark);
+}
+html[data-game="know-me"] .km-res-pod.won .km-res-block { padding-top: 26px; padding-bottom: 20px; box-shadow: inset 0 -5px 0 var(--pc-dark), inset 0 0 0 3px var(--km-marquee); }
+html[data-game="know-me"] .km-res-name {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--km-display); font-size: .95rem;
+  padding: 2px 8px; border-radius: 4px; background: var(--km-navy-2); color: var(--km-marquee);
+}
+html[data-game="know-me"] .km-res-score { font-family: var(--km-display); font-size: 2.2rem; line-height: 1; }
+html[data-game="know-me"] .km-res-bulbs { flex-wrap: wrap; overflow: visible; }
+html[data-game="know-me"] .km-res-facts { margin: 0; padding: 0; list-style: none; text-align: center; font-size: .8rem; line-height: 1.45; color: var(--km-dim); }
+html[data-game="know-me"] .km-res-forfeits h4 { margin: 0 0 6px; font-family: var(--km-display); font-weight: 400; font-size: 1rem; color: var(--km-marquee); }
+html[data-game="know-me"] .km-res-forfeits ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+html[data-game="know-me"] .km-res-ff {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 10px; border-radius: 10px;
+  background: var(--km-card); color: var(--km-navy);
+}
+html[data-game="know-me"] .km-res-ff-who { font-weight: 800; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-game="know-me"] .km-res-ff-status { grid-column: 2; grid-row: 1; font-size: .74rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--km-navy); color: var(--km-marquee); white-space: nowrap; }
+html[data-game="know-me"] .km-res-ff.skip { background: #d9d2bf; }
+html[data-game="know-me"] .km-res-ff.skip .km-res-ff-status { background: transparent; color: var(--km-navy); border: 1px dashed var(--km-navy); }
+html[data-game="know-me"] .km-res-ff.owed .km-res-ff-status { background: var(--km-coral); color: var(--km-navy); }
+html[data-game="know-me"] .km-res-ff-text { grid-column: 1 / -1; font-size: .9rem; line-height: 1.35; overflow-wrap: anywhere; }
+html[data-game="know-me"] :is(.km-res-none, .km-res-owe, .km-res-why) { margin: 0; text-align: center; font-size: .88rem; color: var(--km-dim); }
+html[data-game="know-me"] .km-res-owe { margin-top: 6px; color: var(--km-marquee); font-weight: 600; }
+
+/* ---- narrow phones ---- */
+@media (max-width: 380px) {
+  html[data-game="know-me"] .km-pod-face { padding: 5px 8px 5px 10px; }
+  html[data-game="know-me"] .km-pod-name { font-size: .8rem; padding: 2px 4px; }
+  html[data-game="know-me"] .km-pod-score { font-size: 1.3rem; }
+  html[data-game="know-me"] .km-plaque { min-width: 46px; padding: 4px 6px; }
+  html[data-game="know-me"] .km-pod-warn { font-size: .64rem; }
+}
+
+/* ---- short landscape: the set gets compact, the card scrolls on the left, actions on the right ---- */
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-game="know-me"] .km-set { gap: 6px; }
+  html[data-game="know-me"] .km-pod-role { font-size: .62rem; }
+  html[data-game="know-me"] .km-pod-face { padding: 3px 8px 4px 10px; }
+  html[data-game="know-me"] .km-pod-name { font-size: .8rem; }
+  html[data-game="know-me"] .km-pod-score { font-size: 1.2rem; }
+  html[data-game="know-me"] .km-bulbs { min-height: 11px; }
+  html[data-game="know-me"] .km-bulbs i { width: 11px; height: 11px; font-size: 7px; }
+  html[data-game="know-me"] .km-plaque { padding: 3px 6px; }
+  html[data-game="know-me"] .km-q-text { font-size: 1.08rem; }
+  html[data-game="know-me"] .km-panel { min-height: 50px; padding: 8px 10px; }
+  html[data-game="know-me"] .km-panels.tot .km-panel { min-height: 64px; }
+  html[data-game="know-me"] .km-pad { min-height: 52px; }
+  html[data-game="know-me"] :is(.km-locked, .km-shut) { padding: 12px; }
+  html[data-game="know-me"] .km-spot { padding-top: 14px; }
+  html[data-game="know-me"] .km .pk-foot .btn.big { min-height: 50px; }
+  html[data-game="know-me"] .km-entry .pk-input { min-height: 48px; }
+  html[data-game="know-me"] .km-entry .pk-send { min-height: 48px; }
+}
+
+/* ---- motion ---- */
+@keyframes km-flipx { 0% { transform: rotateX(80deg); } 100% { transform: rotateX(0); } }
+@keyframes km-flipy { 0% { transform: rotateY(90deg); opacity: .2; } 100% { transform: rotateY(0); opacity: 1; } }
+@keyframes km-slam { 0% { transform: scaleY(.15); opacity: 0; } 60% { transform: scaleY(1.04); opacity: 1; } 100% { transform: scaleY(1); } }
+@keyframes km-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes km-drop { 0% { transform: translateY(-28px) scale(.94); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+@keyframes km-fade { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes km-breathe { 50% { opacity: .55; } }

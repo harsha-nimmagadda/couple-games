@@ -1,3 +1,8 @@
+import '@fontsource/bungee/400.css';
+import '@fontsource/rubik/400.css';
+import '@fontsource/rubik/600.css';
+import '@fontsource/rubik/800.css';
+import './theme.css';
 import { parseCouple } from '../../couple/setup';
 import { h } from '../../ui/dom';
 import { segmented, toggle } from '../../ui/widgets';
@@ -14,9 +19,10 @@ import {
   type KnowMeState,
   type RoundsOpt,
 } from './engine';
+import { renderHero } from './art';
+import { renderResults, resultsTitle } from './results';
 import { createUI } from './ui';
 import { meta } from './meta';
-
 
 const game: GameDef<KnowMeState, KnowMeAction, KnowMePub, KnowMePriv, KnowMeSettings> = {
   ...meta,
@@ -60,6 +66,9 @@ const game: GameDef<KnowMeState, KnowMeAction, KnowMePub, KnowMePriv, KnowMeSett
   },
   engine,
   createUI,
+  renderHero,
+  renderResults,
+  resultsTitle,
 };
 
 export default game;
