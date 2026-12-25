@@ -92,7 +92,8 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
   const plateAv = h('span', { class: 'hd-plate-av' });
   const plateName = h('span', { class: 'hd-plate-name' });
   const plateSub = h('span', { class: 'hd-plate-sub' });
-  const plate = h('div', { class: 'hd-plate', attrs: { 'aria-live': 'polite' } }, plateAv, h('span', { class: 'hd-plate-text' }, plateName, plateSub));
+  // The running countdown lives on the plate, so it is always in view (portrait and short landscape).
+  const plate = h('div', { class: 'hd-plate' }, plateAv, h('span', { class: 'hd-plate-text', attrs: { 'aria-live': 'polite' } }, plateName, plateSub), timer.el);
   let plateSeat: Seat | null | undefined;
   function setPlate(seat: Seat | null, name: string, sub: string): void {
     if (seat !== plateSeat) {
@@ -296,11 +297,10 @@ export function createUI(ctx: UICtx<HeatDiceAction, HeatDiceSettings>): GameUI<H
   // ---- body slots (built once) ------------------------------------------------------------------
   const stage = h('div', { class: 'hd-stage' }, mode === 'dice' ? tray : wheelWrap);
   const cardSlot = h('div', { class: 'hd-card-slot' });
-  const timerWrap = h('div', { class: 'hd-timer-wrap' }, timer.el);
   const extraSlot = h('div', { class: 'hd-extra' });
   const heatSlot = h('div', { class: 'hd-heat-slot' });
   const tokenSlot = h('div', { class: 'hd-token-slot' });
-  scr.setBody(stage, cardSlot, timerWrap, extraSlot, heatSlot, tokenSlot);
+  scr.setBody(stage, cardSlot, extraSlot, heatSlot, tokenSlot);
 
   const slotKeys = new WeakMap<HTMLElement, string>();
   function fillSlot(el: HTMLElement, key: string, build: () => (Node | null)[]): void {
