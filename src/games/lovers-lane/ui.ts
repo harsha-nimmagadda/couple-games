@@ -92,6 +92,8 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
   let soundKey = '';
   let lastView: LoversLaneView | null = null;
   let litShown = false;
+  /** Built once per board so it stays open across updates. */
+  let legendEl: HTMLElement | null = null;
 
   const nameOf = (seat: Seat): string => ctx.players[seat]?.name ?? couple.partners[seat as 0 | 1]!.name;
   const anyLocalSeat = (): Seat => ctx.localSeats[0] ?? 0;
@@ -115,6 +117,7 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
       placeRings(lastView?.pub ?? pub);
     });
     boardBox.replaceChildren(art.svg);
+    legendEl = legend(pub);
     placePawns(visualPos, false);
   }
 
@@ -316,9 +319,9 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
       'div',
       { class: 'll-tickets' },
       ...([0, 1] as const).map((s) =>
-        pub.forfeits[s] > 0 ? h('span', { class: 'll-ticket', text: `🎟️ ${nameOf(s)} × ${pub.forfeits[s]}`, attrs: { title: "Partner's choice tickets" } }) : null,
+        pub.forfeits[s] > 0 ? h('span', { class: 'll-ticket', text: `🎟️ ${nameOf(s)} × ${pub.forfeits[s]}`, attrs: { title: "Partner's choice tokens" } }) : null,
       ),
-      h('span', { class: 'll-ticket-hint', text: "Partner's choice: when your partner lands on a card, spend a ticket before Start to pick their card." }),
+      h('span', { class: 'll-ticket-hint', text: "Partner's choice: when your partner lands on a card, spend a token before Start to pick their card." }),
     );
   }
 
@@ -447,7 +450,7 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
     const prev = pub.lastMove;
     const sub = `On ${pub.pos[actor] === 0 ? 'Start' : `square ${pub.pos[actor]}`} of ${pub.boardLength}${prev ? ` · ${nameOf(prev.actor)} rolled ${prev.die} last` : ''}`;
     scr.setPrompt(ribbon(actor, `${aName}'s turn to roll`, sub, pub.turn));
-    side.replaceChildren(peek, tickets(pub) ?? '', legend(pub));
+    side.replaceChildren(peek, tickets(pub) ?? '', legendEl ?? '');
     const die = dieFace(prev?.die ?? 6, false);
     if (local(actor)) {
       scr.setFooter(
@@ -494,7 +497,7 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
     setDock(true);
     const chooser = pub.chooser ?? partner;
     const cName = nameOf(chooser);
-    scr.setPrompt(ribbon(chooser, `${cName} is choosing`, `A Partner's choice ticket for ${aName}'s card`, pub.turn));
+    scr.setPrompt(ribbon(chooser, `${cName} is choosing`, `Spending a Partner's choice token on ${aName}'s card`, pub.turn));
     const options = pub.options ?? view.priv?.options ?? null;
     if (local(chooser) && options) {
       const list = h(
@@ -512,7 +515,7 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
       );
       side.replaceChildren(note(`🎟️ ${cName}, pick the card ${aName} does:`), list);
     } else {
-      side.replaceChildren(eventSign('choice', `${cName} tore a ticket`, `${cName} is picking ${aName}'s card from three of the same deck…`));
+      side.replaceChildren(eventSign('choice', `${cName} spent a token`, `${cName} is picking ${aName}'s card from three of the same deck…`));
     }
     scr.setFooter(local(chooser) && options ? null : note(`Waiting for ${cName}…`, { pulse: true }));
   }
@@ -648,8 +651,10 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
       origin === 'collision' ? `${aName} bumped into ${pName}` : isRest ? `${aName} rests` : `${aName}: ${ORIGIN[origin].word.toLowerCase()}`;
     scr.setPrompt(ribbon(actor, title, moveLine(pub) ?? '', pub.turn));
 
+    const theirPick = buildBoard(pub.boardLength, pub.stripEnabled)[here]?.kind === 'choice' && !isRest && origin !== 'collision';
     const lines = [
       origin === 'collision' ? `Same square: you both kiss` : isRest ? `For ${aName} and ${pName}` : `For ${aName}`,
+      theirPick ? `★ Deck picked by ${pName}` : null,
       timedMs > 0 && !running ? 'Press Start when you are ready' : running ? 'Timer running' : origin === 'truth' ? `Answer out loud to ${pName}` : null,
     ];
     side.replaceChildren(
@@ -661,7 +666,7 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
     const canSkip = local(actor) && (card !== null || isRest);
     const skip = canSkip
       ? skipButton(() => (ctx.sound('click'), act({ t: 'skip' }, actor)), {
-          sub: card?.chosenBy !== undefined ? `${pName} gets the ticket back` : `${pName} earns a Partner's choice ticket`,
+          sub: card?.chosenBy !== undefined ? `${pName} gets the token back` : `${pName} earns a Partner's choice token`,
         })
       : null;
     const canSpend = !!card && !isRest && local(partner) && pub.forfeits[partner] > 0 && card.chosenBy === undefined && !pub.started;
@@ -669,13 +674,13 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
       ? bigButton(
           `🎟️ ${ctx.mode === 'pass' ? `${pName}: pick ${aName}'s card` : `Pick ${aName}'s card`}`,
           () => (sounds.ticket(), act({ t: 'spend' }, partner)),
-          { variant: 'ghost', sub: `Spend a Partner's choice ticket (${pub.forfeits[partner]} left)` },
+          { variant: 'ghost', sub: `Spends a Partner's choice token (${pub.forfeits[partner]} left)` },
         )
       : null;
     if (timedMs > 0 && !running) {
       const start = bigButton(`Start · ${fmtSecs(timedMs)}`, () => (sounds.strike(), act({ t: 'start' }, anyLocalSeat())), {
         variant: 'primary',
-        sub: canSpend ? 'Tickets can only be used before Start' : 'Starts the timer',
+        sub: canSpend ? 'Tokens can only be used before Start' : 'Starts the timer',
       });
       scr.setFooter(buttonRow(start, skip), spend);
     } else {

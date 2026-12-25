@@ -971,7 +971,7 @@ export function summary(p: LoversLanePub): ViewSummary {
       p.endReason === 'bed' && p.chosenFinale
         ? `Reached Bed! Chosen finale: ${HEATS[p.chosenFinale.heat].label} finale`
         : `${p.completed[0] + p.completed[1]} moments shared along the lane`;
-    const leftover = p.forfeits[0] + p.forfeits[1] > 0 ? ' · leftover tickets become favours to claim tonight' : '';
+    const leftover = p.forfeits[0] + p.forfeits[1] > 0 ? ' · leftover tokens become favours to claim tonight' : '';
     const outcome: Outcome = { winners, text: text + leftover };
     return { toAct: [], passTo: null, status: 'Game over', scores, outcome };
   }

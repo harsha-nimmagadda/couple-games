@@ -271,7 +271,7 @@ function sign(sq: BoardSquare, len: BoardLen): SVGGElement {
   g.append(
     svgEl('path', { d: 'M-12 -25 V-19 M12 -25 V-19', stroke: '#5a5288', 'stroke-width': 1.4 }),
     svgEl('rect', { x: -21, y: -19, width: 42, height: 38, rx: 8, fill: '#1d1838', stroke: look.ink, 'stroke-width': 2 }),
-    text(-16, -9, String(sq.index), { class: 'll-sq-num' }),
+    text(-17, 15, String(sq.index), { class: 'll-sq-num' }),
   );
   if (sq.kind === 'shortcut' || sq.kind === 'slide') {
     const n = sq.delta ?? 0;
