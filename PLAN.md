@@ -206,6 +206,9 @@ paper-racing).
   willpower, steps fade in, snuff on "I broke!", "Tonight by candlelight" results with `resultsTitle` (win/tie),
   one-phone Skip asks who is stopping (fixes the resister earning their own token). Checked 360x640, 740x360,
   desktop, one phone to results (tie), online two tabs (token options private).
+- **Heat Dice: done 2026-12-25** ("Ember Dice"): glowing dice with icon+word faces, tumble then the sentence builds,
+  brass wheel, explicit Start step (tokens only before Start; tests), timer ring on the turn plate, "Tonight's tray"
+  results. Checked 360x640, 740x360, one phone, online two tabs (token options private).
 - **Shell:** `GameDef.resultsTitle?` added; games with `renderResults` default to "Tonight".
 - **Then:** Secret Yes, Know Me, Closer, Scene Maker.
 - **Step 2 per game:** shell fixes first, then one game at a time in the order in the doc. Claude only
