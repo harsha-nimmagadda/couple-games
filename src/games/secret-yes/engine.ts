@@ -528,7 +528,7 @@ export function summary(p: SecretYesPub): ViewSummary {
       toAct: live,
       passTo: null,
       quiet: true,
-      status: `${m} envelope${m === 1 ? '' : 's'} opened · star tonight's`,
+      status: m === 0 ? 'No matches this time' : `${m} envelope${m === 1 ? '' : 's'} opened · star tonight's`,
       outcome: null,
     };
   }
