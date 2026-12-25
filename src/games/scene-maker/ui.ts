@@ -25,6 +25,28 @@ import { sounds } from './sounds';
 
 const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/**
+ * Play a one-shot CSS animation class on `el` and drop the class when `endOn`'s animation ends, so re-inserting the
+ * element on a later update (the screen re-appends its pieces) does not replay it. Every animation rests at its end.
+ */
+function playOnce(el: HTMLElement, cls: string, endOn: Element = el): void {
+  if (reducedMotion()) return;
+  el.classList.add(cls);
+  const done = (e: Event) => {
+    if (e.target !== endOn) return;
+    el.classList.remove(cls);
+    endOn.removeEventListener('animationend', done);
+  };
+  endOn.addEventListener('animationend', done);
+}
+
+/** Set a stamp's words; it thumps down only when the words change to something new. */
+function setStamp(stamp: Element | null, text: string): void {
+  if (!(stamp instanceof HTMLElement) || stamp.textContent === text) return;
+  stamp.textContent = text;
+  if (text) playOnce(stamp, 'thump');
+}
+
 const REEL_NAME: Record<ReelKey, string> = { setting: 'Setting', characters: 'Cast', mood: 'Mood', twist: 'Twist' };
 const REEL_LETTER: Record<ReelKey, string> = { setting: 'A', characters: 'B', mood: 'C', twist: 'D' };
 /** Reels lock one after another, this far apart (keep in step with sounds.spin). */
@@ -127,7 +149,6 @@ export function createUI(ctx: UICtx<SceneAction, SceneSettings>): GameUI<ScenePu
   /** Update the reels; returns how many changed (they spin and lock, staggered). */
   function syncReels(pub: ScenePub): number {
     let changed = 0;
-    const still = reducedMotion();
     for (const k of REEL_KEYS) {
       const rv = reels[k];
       const id = pub.reels?.[k] ?? '';
@@ -136,13 +157,10 @@ export function createUI(ctx: UICtx<SceneAction, SceneSettings>): GameUI<ScenePu
       rv.el.setAttribute('aria-label', `${REEL_NAME[k]}: ${text}. Tap to respin.`);
       rv.heat.textContent = card ? HEATS[card.heat].label : '';
       if (id === rv.id) continue;
-      const frame = h(
-        'span',
-        { class: `sm-reel-frame${still ? '' : ' spin'}` },
-        h('span', { class: 'sm-reel-blur', attrs: { 'aria-hidden': 'true' } }),
-        h('span', { class: 'sm-reel-text', text }),
-      );
+      const textEl = h('span', { class: 'sm-reel-text', text });
+      const frame = h('span', { class: 'sm-reel-frame' }, h('span', { class: 'sm-reel-blur', attrs: { 'aria-hidden': 'true' } }), textEl);
       frame.style.setProperty('--d', `${changed * STAGGER_MS}ms`);
+      playOnce(frame, 'spin', textEl);
       rv.gate.replaceChildren(frame);
       rv.id = id;
       changed++;
@@ -185,10 +203,8 @@ export function createUI(ctx: UICtx<SceneAction, SceneSettings>): GameUI<ScenePu
     const key = `${seat}|${motiveId}`;
     if (myPage && key === myPageKey) return myPage;
     myPageKey = key;
-    myPage = scriptPage(seat, motiveId, {
-      cls: reducedMotion() ? '' : 'handed',
-      note: 'Keep it hidden. Pull it off before the scene wraps: both pages are turned face-up at the end.',
-    });
+    myPage = scriptPage(seat, motiveId, { note: 'Keep it hidden. Pull it off before the scene wraps: both pages are turned face-up at the end.' });
+    playOnce(myPage, 'handed');
     sounds.type();
     return myPage;
   }
@@ -244,7 +260,7 @@ export function createUI(ctx: UICtx<SceneAction, SceneSettings>): GameUI<ScenePu
     const esc = ESCALATION_BY_ID.get(pub.escalationPrompt);
     noteEl = h(
       'aside',
-      { class: `sm-dnote${reducedMotion() ? '' : ' in'}`, attrs: { 'aria-live': 'polite' } },
+      { class: 'sm-dnote', attrs: { 'aria-live': 'polite' } },
       h('span', { class: 'sm-dnote-head' }, h('span', { class: 'sm-dnote-label', text: `Director's note ${pub.escalationStep}` }), esc ? heatBadge(esc.heat) : null),
       h('p', { class: 'sm-dnote-text', text: esc ? fill(esc.text, couple, 0) : '' }),
       h(
@@ -254,6 +270,7 @@ export function createUI(ctx: UICtx<SceneAction, SceneSettings>): GameUI<ScenePu
         h('button', { class: 'btn small ghost sm-dnote-hide', text: 'Hide note', attrs: { type: 'button' }, on: { click: () => act({ t: 'dismissPrompt' }) } }),
       ),
     );
+    playOnce(noteEl, 'in');
     return noteEl;
   }
 
@@ -265,7 +282,8 @@ export function createUI(ctx: UICtx<SceneAction, SceneSettings>): GameUI<ScenePu
     if (key !== revealKey || revealPages.length !== 2) {
       revealKey = key;
       revealPages = ([0, 1] as const).map((s) => {
-        const page = scriptPage(s, pub.motives?.[s] ?? '', { cls: reducedMotion() ? 'face-up' : 'face-up flip', slug: `${name(s)}'s secret motive` });
+        const page = scriptPage(s, pub.motives?.[s] ?? '', { cls: 'face-up', slug: `${name(s)}'s secret motive` });
+        playOnce(page, 'flip');
         const slot = h('div', { class: 'sm-judge' });
         page.append(slot);
         return { page, slot };
@@ -276,8 +294,7 @@ export function createUI(ctx: UICtx<SceneAction, SceneSettings>): GameUI<ScenePu
       const v = pub.achieved[target];
       page.classList.toggle('won', v === true);
       page.classList.toggle('lost', v === false);
-      const stamp = page.querySelector('.sm-stamp');
-      if (stamp) stamp.textContent = v === null ? '' : v ? 'Pulled it off ✓' : 'Busted ✗';
+      setStamp(page.querySelector('.sm-stamp'), v === null ? '' : v ? 'Pulled it off ✓' : 'Busted ✗');
       const judge = other(target);
       if (!ctx.localSeats.includes(judge)) {
         slot.replaceChildren(h('p', { class: 'sm-judge-wait', text: v === null ? `${name(judge)} decides whether you pulled it off…` : `${name(judge)} says: ${verdictWord(v)}` }));
@@ -422,7 +439,7 @@ export function createUI(ctx: UICtx<SceneAction, SceneSettings>): GameUI<ScenePu
 
     if (pub.phase === 'build' && pub.reels) {
       scr.setHeader('Scene Maker', 'Casting the reels');
-      scr.setPrompt(h('p', { class: 'sm-cue', text: 'Tap or flick any reel to respin it. Happy with the picture? Lock the script.' }));
+      scr.setPrompt(h('p', { class: 'sm-cue', text: 'Tap or flick a reel to respin it, then lock the script.' }));
       scr.setBody(h('div', { class: 'sm-reels' }, ...REEL_KEYS.map((k) => reels[k].el)), syncHeat(pub));
       scr.setFooter(
         buttonRow(
@@ -445,8 +462,7 @@ export function createUI(ctx: UICtx<SceneAction, SceneSettings>): GameUI<ScenePu
       const acked = pub.motiveAck[seat];
       const page = privatePage(seat, priv.motive);
       page.classList.toggle('acked', acked);
-      const stamp = page.querySelector('.sm-stamp');
-      if (stamp) stamp.textContent = acked ? 'Locked in ✓' : '';
+      setStamp(page.querySelector('.sm-stamp'), acked ? 'Locked in ✓' : '');
       scr.setHeader('Script pages', `For ${name(seat)}`);
       scr.setPrompt();
       const partner = other(seat);

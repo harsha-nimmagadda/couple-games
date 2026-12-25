@@ -123,6 +123,7 @@ html[data-game="scene-maker"] .sm-hero-line { margin: 4px 0 0; max-width: 36ch; 
 
 /* ---- play screen: shared pieces ------------------------------------------------------------------------------ */
 html[data-game="scene-maker"] .sm { gap: 10px; }
+html[data-game="scene-maker"] .sm > .pk-head { display: none; } /* the top bar's status already says the step */
 html[data-game="scene-maker"] .sm .pk-body { container: smbody / inline-size; gap: 10px; }
 html[data-game="scene-maker"] .sm .pk-round { font-family: var(--sm-reel); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--sm-brass-hi); }
 html[data-game="scene-maker"] .sm .pk-phase {
@@ -249,7 +250,7 @@ html[data-game="scene-maker"] .sm-stamp {
 }
 html[data-game="scene-maker"] .sm-stamp:empty { display: none; }
 html[data-game="scene-maker"] .sm-page.won .sm-stamp { border-color: var(--sm-brass-deep); color: var(--sm-brass-deep); }
-html[data-game="scene-maker"] :is(.sm-page.acked, .sm-page.won, .sm-page.lost) .sm-stamp { animation: sm-stamp .34s cubic-bezier(.3, 1.4, .5, 1) both; }
+html[data-game="scene-maker"] .sm-stamp.thump { animation: sm-stamp .34s cubic-bezier(.3, 1.4, .5, 1) both; }
 @keyframes sm-stamp {
   0% { opacity: 0; transform: rotate(-6deg) scale(1.7); }
   100% { opacity: 1; transform: rotate(-6deg) scale(1); }
@@ -486,5 +487,10 @@ html[data-game="scene-maker"] .sm-cr-stub {
   html[data-game="scene-maker"] .sm-page-text { font-size: 1.04rem; }
   html[data-game="scene-maker"] .sm .pk-foot .btn.big { min-height: 52px; }
   html[data-game="scene-maker"] .sm .pk-foot .pk-row { flex-direction: column; }
+  html[data-game="scene-maker"] .sm .pk-foot .pk-row > * { flex: none; }
   html[data-game="scene-maker"] .sm-locked { min-height: 52px; font-size: .92rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-game="scene-maker"] .sm-rolling-text b::before { animation: none; }
 }

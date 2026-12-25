@@ -810,6 +810,8 @@ export function leave(s: SceneState, seat: Seat, _now: number): SceneState | nul
   return { ...s, gone, phase: 'over', endReason: 'left' };
 }
 
+const verdict = (v: boolean | null): string => (v === true ? 'Pulled it off ✓' : v === false ? 'Busted ✗' : '—');
+
 export function summary(p: ScenePub): ViewSummary {
   const live = [0, 1].filter((i) => !p.gone[i]);
 
@@ -826,12 +828,12 @@ export function summary(p: ScenePub): ViewSummary {
     const a1 = p.achieved[1];
     const scores =
       a0 !== null || a1 !== null
-        ? [a0 === true ? 'Nailed it ✨' : a0 === false ? 'Busted 😅' : '—', a1 === true ? 'Nailed it ✨' : a1 === false ? 'Busted 😅' : '—']
+        ? [verdict(a0), verdict(a1)]
         : undefined;
-    let text = 'Scene complete!';
-    if (a0 === true && a1 === true) text = 'Both partners pulled off their secret motives!';
-    else if (a0 === true || a1 === true) text = 'One secret motive pulled off — plenty of laughs!';
-    else if (a0 === false && a1 === false) text = 'Both secret motives caught red-handed!';
+    let text = "That's a wrap.";
+    if (a0 === true && a1 === true) text = 'Both secret motives pulled off.';
+    else if (a0 === true || a1 === true) text = 'One secret motive pulled off.';
+    else if (a0 === false && a1 === false) text = 'Both secret motives busted.';
     const outcome: Outcome = { winners: live, text };
     return { toAct: [], passTo: null, status: 'Scene complete', scores, outcome };
   }

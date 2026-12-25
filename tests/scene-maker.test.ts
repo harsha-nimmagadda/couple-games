@@ -402,7 +402,7 @@ describe('scene-maker limits, privacy, determinism, and date night', () => {
 
     const done = must(s, 0, { t: 'finishReveal' });
     expect(done.phase).toBe('over');
-    expect(summary(publicView(done)).scores).toEqual(['Busted 😅', 'Nailed it ✨']);
+    expect(summary(publicView(done)).scores).toEqual(['Busted ✗', 'Pulled it off ✓']);
 
     const left = leave(s, 1, T0)!;
     expect(left.phase).toBe('over');
