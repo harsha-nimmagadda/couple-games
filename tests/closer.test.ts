@@ -43,6 +43,9 @@ import {
 import { accessAllowed, dirAllowed, eligible, NEEDS } from '../src/couple/content';
 import { ACCESS_FLAGS, DIR_TAGS, isDirTag, parseCouple, type AccessFlag, type DirTag } from '../src/couple/setup';
 import { MatchRunner } from '../src/shell/runner';
+import { fill } from '../src/couple/content';
+import { savedPages } from '../src/games/closer/results';
+import { ARC_LABEL } from '../src/games/closer/decks';
 
 const T0 = 1_000_000;
 const players: PlayerInfo[] = [
@@ -572,5 +575,79 @@ describe('closer physical access', () => {
         s = must(s, 0, { t: 'next' });
       }
     }
+  });
+});
+
+describe('closer polish: kept pages, labels and quiet turns', () => {
+  it('fills each kept page with the seat that saw it, not seat 0', () => {
+    const couple = { ...DEFAULT_COUPLE, partners: [{ ...DEFAULT_COUPLE.partners[0], name: 'Alex' }, { ...DEFAULT_COUPLE.partners[1], name: 'Sam' }] } as CoupleSetup;
+    let s = init(players, { ...makeSettings({ length: 36, eyeContactFinale: false }), couple }, 7, T0);
+    // Keep the first page seen by each seat whose text depends on who is reading it.
+    const keptBy = new Map<number, string>();
+    while (s.phase === 'card' && keptBy.size < 2) {
+      const id = s.queue[s.index]!;
+      const raw = CARD_BY_ID.get(id)!;
+      if (!keptBy.has(s.firstActor) && fill(raw.text, couple, 0) !== fill(raw.text, couple, 1)) {
+        keptBy.set(s.firstActor, id);
+        s = must(s, 0, { t: 'save' }); // seat 0 taps Keep even on seat 1's page: the page still belongs to seat 1
+      }
+      s = must(s, 0, { t: 'next' });
+    }
+    expect(keptBy.size).toBe(2);
+    const pub = publicView(s);
+    expect(pub.savedBy).toHaveLength(pub.savedIds.length);
+    const pages = savedPages(pub, couple);
+    expect(pages).toHaveLength(2);
+    for (const page of pages) {
+      expect(keptBy.get(page.seat)).toBe(page.id);
+      const raw = CARD_BY_ID.get(page.id)!;
+      expect(page.text).toBe(fill(raw.text, couple, page.seat));
+    }
+    const seat1 = pages.find((p) => p.seat === 1)!;
+    expect(seat1.text).not.toBe(fill(CARD_BY_ID.get(seat1.id)!.text, couple, 0));
+  });
+
+  it('keeps savedBy aligned with savedIds when a page is un-kept and kept again', () => {
+    let s = init(players, makeSettings({ length: 12, eyeContactFinale: false }), 11, T0);
+    s = must(s, 0, { t: 'save' });
+    s = must(s, 0, { t: 'next' });
+    expect(s.firstActor).toBe(1);
+    s = must(s, 0, { t: 'save' });
+    expect(s.savedBy).toEqual([0, 1]);
+    s = must(s, 1, { t: 'save' });
+    expect(s.savedBy).toEqual([0]);
+    s = must(s, 1, { t: 'save' });
+    expect(s.savedIds).toHaveLength(2);
+    expect(s.savedBy).toEqual([0, 1]);
+  });
+
+  it('labels a page with its arc stage only and marks every phase quiet', () => {
+    let s = init(players, makeSettings({ length: 12, eyeContactFinale: true }), 5, T0);
+    while (s.phase === 'card') {
+      const pub = publicView(s);
+      const sum = summary(pub);
+      expect(sum.quiet).toBe(true);
+      expect(sum.status).toBe(`Page ${pub.index + 1} of ${pub.total} · ${ARC_LABEL[pub.card!.arc]}`);
+      expect(pub.arcs[pub.index]).toBe(pub.card!.arc[0]);
+      s = must(s, s.index % 2, { t: 'next' });
+    }
+    expect(summary(publicView(s)).quiet).toBe(true);
+    expect(publicView(s).arcs).toMatch(/^l+[ldw]*w+$/);
+  });
+
+  it('parseView rejects a broken arc string or a savedBy list out of step', () => {
+    let s = init(players, makeSettings({ length: 12 }), 9, T0);
+    s = must(s, 0, { t: 'save' });
+    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: null }));
+    expect(parseView(good)).toEqual(good);
+    const reject = (mutate: (v: any) => void) => {
+      const v = structuredClone(good);
+      mutate(v);
+      expect(parseView(v)).toBeNull();
+    };
+    reject((v) => (v.pub.savedBy = []));
+    reject((v) => (v.pub.savedBy = [2]));
+    reject((v) => (v.pub.arcs = 'x'.repeat(v.pub.total)));
+    reject((v) => (v.pub.arcs = v.pub.arcs.slice(1)));
   });
 });
