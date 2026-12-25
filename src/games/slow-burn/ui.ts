@@ -1,360 +1,293 @@
 import { fill } from '../../couple/content';
-import { CardView, heatBadge, skipButton, Timer } from '../../couple/ui';
-import { avatar, bigButton, injectStyle, note, PartyScreen, revealList } from '../../party/kit';
+import { heatBadge } from '../../couple/ui';
+import { bigButton, note, PartyScreen } from '../../party/kit';
 import { h } from '../../ui/dom';
 import type { GameUI, Seat, UICtx } from '../types';
-import { CARD_BY_ID, ROUND_TYPES } from './cards';
+import { Candle, clock, dropSvg } from './candle';
+import { CARD_BY_ID, ROUND_TYPES, type RoundType } from './cards';
 import type { SlowBurnAction, SlowBurnPriv, SlowBurnPub, SlowBurnSettings, SlowBurnView } from './engine';
+import { rememberCouple } from './results';
+import { sounds } from './sounds';
 
-const CSS = `
-.sb .sb-top {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  padding: 12px 14px; border-radius: 22px; background: var(--panel); border: 1px solid var(--border-soft);
-}
-.sb .sb-type-row {
-  display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
-}
-.sb .sb-type-icon { font-size: 1.45rem; line-height: 1; }
-.sb .sb-type-title {
-  font-family: var(--font-display); font-size: 1.35rem; font-weight: 900; color: var(--text);
-}
-.sb .sb-roles {
-  display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
-  font-size: .95rem; font-weight: 800; color: var(--gold); text-align: center;
-}
-.sb .sb-scores {
-  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
-  font-size: .85rem; font-weight: 800; color: var(--dim);
-}
-.sb .sb-score-pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px;
-  border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--border-soft);
-  color: var(--text);
-}
-
-.sb .sb-timer-stage {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 10px 8px; border-radius: 26px; overflow: hidden; flex: none;
-}
-.sb .sb-glow {
-  position: absolute; width: 220px; height: 220px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 92, 138, .26) 0%, rgba(245, 194, 107, .12) 48%, transparent 72%);
-  opacity: .55; transform: scale(.94);
-  animation: sb-breathe 4.4s ease-in-out infinite;
-}
-@keyframes sb-breathe {
-  0%, 100% { opacity: .45; transform: scale(.94); }
-  50% { opacity: .92; transform: scale(1.07); }
-}
-.sb .sb-timer-stage .cu-timer {
-  width: 152px; height: 152px; margin: 0; position: relative; z-index: 1;
-}
-.sb .sb-timer-stage .cu-timer-text { font-size: 2rem; }
-.sb .sb-ready-ring {
-  position: relative; z-index: 1; width: 120px; height: 120px; border-radius: 50%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  background: var(--panel-solid); border: 6px solid rgba(255, 92, 138, .45);
-}
-.sb .sb-ready-time {
-  font-family: var(--font-display); font-size: 1.7rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--text);
-}
-.sb .sb-ready-lbl { font-size: .78rem; font-weight: 800; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
-
-.sb .sb-steps {
-  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 20px;
-  background: rgba(255, 92, 138, .09); border: 1.5px solid rgba(255, 92, 138, .32);
-}
-.sb .sb-steps-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-}
-.sb .sb-steps-badge {
-  font-size: .82rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--gold);
-}
-.sb .sb-step-dots { display: flex; gap: 5px; align-items: center; }
-.sb .sb-dot {
-  width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, .18);
-  transition: transform .2s, opacity .2s;
-}
-.sb .sb-dot.done { background: var(--good); opacity: .75; }
-.sb .sb-dot.now { background: var(--accent); transform: scale(1.25); }
-.sb .sb-step-text {
-  font-family: var(--font-display); font-size: 1.12rem; font-weight: 800; line-height: 1.3; color: var(--text);
-}
-.sb .sb-rule-pill {
-  font-size: .82rem; font-weight: 700; color: var(--dim);
-}
-
-.sb .sb-heat-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-  padding: 8px 12px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid var(--border-soft);
-}
-.sb .sb-heat-info { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 700; color: var(--dim); }
-.sb .sb-heat-btns { display: flex; gap: 6px; }
-.sb .sb-heat-btns .btn.tiny { min-height: 36px; font-size: .82rem; }
-
-.sb .sb-followup {
-  padding: 16px; border-radius: 22px; background: var(--panel-solid);
-  border: 2px solid var(--gold); text-align: center;
-  display: flex; flex-direction: column; gap: 6px;
-}
-.sb .sb-followup-lbl {
-  font-size: .8rem; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; color: var(--gold);
-}
-.sb .sb-followup-text {
-  font-family: var(--font-display); font-size: 1.18rem; font-weight: 800; line-height: 1.3; color: var(--text);
-}
-
-.sb .sb-tokens {
-  display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: .86rem; font-weight: 800; color: var(--gold);
-}
-.sb .sb-token-pill {
-  padding: 4px 10px; border-radius: 999px; background: rgba(245, 194, 107, .12); border: 1px solid rgba(245, 194, 107, .3);
-}
-.sb .sb-token-hint { width: 100%; text-align: center; font-size: .8rem; font-weight: 600; color: var(--dim); }
-.sb .sb-options { display: grid; gap: 10px; }
-.sb .sb-option {
-  display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 18px; cursor: pointer;
-  background: var(--panel); border: 2px solid var(--border-soft); color: var(--text); font: inherit; font-size: 1rem; font-weight: 700;
-  line-height: 1.35;
-}
-.sb .sb-option:hover, .sb .sb-option:focus-visible { border-color: var(--accent); outline: none; }
-.sb .sb-option .sb-option-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .78rem; color: var(--dim); }
-.sb .sb-favours { text-align: center; font-weight: 800; color: var(--gold); margin-top: 10px; }
-
-@media (max-width: 400px) {
-  .sb .sb-timer-stage .cu-timer { width: 134px; height: 134px; }
-  .sb .sb-timer-stage .cu-timer-text { font-size: 1.75rem; }
-  .sb .sb-ready-ring { width: 106px; height: 106px; }
-  .sb .sb-type-title { font-size: 1.2rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sb .sb-glow { animation: none; opacity: .65; transform: none; }
-}
-`;
-
-function formatSecs(secs: number): string {
-  if (secs >= 60) {
-    const m = Math.floor(secs / 60);
-    const rem = secs % 60;
-    return `${m}:${String(rem).padStart(2, '0')}`;
+/** What breaks the resister, per round type (shown beside the flame). */
+function breakRule(deck: RoundType, r: string): string {
+  switch (deck) {
+    case 'no-hands':
+      return `${r} keeps their hands still. Touching back breaks.`;
+    case 'dont-react':
+      return `${r} stays composed. A laugh, a gasp or a grin breaks.`;
+    case 'statue':
+      return `${r} holds perfectly still. Moving breaks.`;
+    case 'massage':
+      return `${r} lies back and receives. Reaching back breaks.`;
+    case 'countdown-tease':
+      return 'No going further until the candle burns out. Giving in early breaks.';
+    case 'look-only':
+      return 'Eyes only, no touching. Looking away or reaching out breaks.';
   }
-  return `${secs}s`;
 }
+
+const MAX_DROPS = 8;
 
 export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<SlowBurnPub, SlowBurnPriv> {
-  injectStyle('slow-burn', CSS);
   const scr = new PartyScreen(ctx.mount, { className: 'sb' });
-  const cardView = new CardView();
-  const rewardView = new CardView();
-  const timer = new Timer({ onDone: () => ctx.sound('claim') });
-  let lastCardId: string | null = null;
-  let lastStepKey: string | null = null;
+  const candle = new Candle();
+  const couple = ctx.settings.couple;
+  rememberCouple(couple);
+  const onePhone = ctx.localSeats.length > 1;
 
+  let lastView: SlowBurnView | null = null;
+  let prevPhase: SlowBurnPub['phase'] | null = null;
+  let prevCardId: string | null = null;
+  let prevStep = -1;
+  let prevScores: [number, number] | null = null;
+  let sceneKey = '';
+  let ledgerKey = '';
+  let skipAsk = false;
+  /** In-place updates for the current scene (steps, heat bar), so re-renders never restart its animations. */
+  let patch: ((pub: SlowBurnPub) => void) | null = null;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+
+  const later = (fn: () => void, ms: number) => {
+    const t = setTimeout(() => (timers.delete(t), fn()), ms);
+    timers.add(t);
+  };
   const actAs = (a: SlowBurnAction, seat: Seat) => ctx.act(a, seat);
   const anyLocalSeat = (): Seat => ctx.localSeats[0] ?? 0;
+  const nameOf = (seat: 0 | 1): string => ctx.players[seat]?.name ?? couple.partners[seat].name;
+  const other = (seat: 0 | 1): 0 | 1 => (seat === 0 ? 1 : 0);
 
-  function nameOf(seat: 0 | 1): string {
-    return ctx.players[seat]?.name ?? ctx.settings.couple.partners[seat].name;
-  }
+  // ---- pieces ----------------------------------------------------------------------------------
 
-  function scoreStrip(pub: SlowBurnPub): HTMLElement {
-    return h(
-      'div',
-      { class: 'sb-scores' },
-      h('span', { text: 'Willpower:' }),
-      ...([0, 1] as const).map((s) =>
-        h(
-          'span',
-          { class: 'sb-score-pill' },
-          avatar(nameOf(s), s, 'sm'),
-          h('span', { text: `${nameOf(s)} ${pub.scores[s]}` }),
-        ),
-      ),
-    );
-  }
-
-  function tokenStrip(pub: SlowBurnPub): HTMLElement | null {
-    if (pub.forfeits[0] === 0 && pub.forfeits[1] === 0) return null;
-    return h(
-      'div',
-      { class: 'sb-tokens' },
-      ...([0, 1] as const).map((s) =>
-        pub.forfeits[s] > 0
-          ? h('span', { class: 'sb-token-pill', text: `🎟️ ${nameOf(s)}: ${pub.forfeits[s]} Partner's choice` })
-          : null,
-      ),
-      h('span', { class: 'sb-token-hint', text: "Spend one on your partner's turn to pick their card" }),
-    );
-  }
-
-  function heatControlBar(pub: SlowBurnPub): HTMLElement {
-    const up = h('button', {
-      class: 'btn tiny',
-      text: '🔥 Turn up',
-      attrs: { type: 'button' },
-      on: { click: () => actAs({ t: 'heat', delta: 1 }, anyLocalSeat()) },
-    });
-    up.disabled = pub.heat >= pub.maxHeat;
-    const down = h('button', {
-      class: 'btn tiny',
-      text: '❄️ Cool down',
-      attrs: { type: 'button' },
-      on: { click: () => actAs({ t: 'heat', delta: -1 }, anyLocalSeat()) },
-    });
-    down.disabled = pub.heat <= 1;
-
-    return h(
-      'div',
-      { class: 'sb-heat-bar' },
-      h('div', { class: 'sb-heat-info' }, h('span', { text: 'Heat:' }), heatBadge(pub.heat)),
-      h('div', { class: 'sb-heat-btns' }, down, up),
-    );
-  }
-
-  function stepPanel(pub: SlowBurnPub, steps: readonly string[]): HTMLElement {
-    const idx = Math.max(0, Math.min(steps.length - 1, pub.stepIndex));
-    const stepText = fill(steps[idx]!, ctx.settings.couple, pub.actor);
-    const isCountdown = pub.card?.deck === 'countdown-tease';
-    return h(
-      'div',
-      { class: 'sb-steps' },
-      h(
+  /** Willpower as wax drops collected per partner, with this round's roles and Partner's choice tokens. */
+  function ledger(pub: SlowBurnPub, fresh: [boolean, boolean]): HTMLElement {
+    const playing = pub.phase === 'ready' || pub.phase === 'choosing' || pub.phase === 'active' || pub.phase === 'resolved';
+    const side = (seat: 0 | 1) => {
+      const n = pub.scores[seat];
+      const shown = Math.min(n, MAX_DROPS);
+      const drops = h('span', { class: 'sb-drops', attrs: { 'aria-hidden': 'true' } });
+      for (let i = 0; i < shown; i++) {
+        const d = dropSvg();
+        if (fresh[seat] && i === shown - 1) d.classList.add('new');
+        drops.append(d);
+      }
+      if (n === 0) drops.append(dropSvg('sb-drop empty'));
+      if (n > MAX_DROPS) drops.append(h('span', { class: 'sb-drops-more', text: `+${n - MAX_DROPS}` }));
+      const role = playing ? (seat === pub.actor ? 'teases' : 'resists') : '';
+      const tokens = pub.forfeits[seat];
+      return h(
         'div',
-        { class: 'sb-steps-head' },
-        h('span', { class: 'sb-steps-badge', text: `Step ${idx + 1} of ${steps.length}` }),
+        { class: `sb-led-side s${seat}${playing && seat === pub.actor ? ' teaser' : ''}` },
+        h('div', { class: 'sb-led-name' }, h('b', { text: nameOf(seat) }), role ? h('span', { class: 'sb-led-role', text: role }) : null),
         h(
           'div',
-          { class: 'sb-step-dots', attrs: { 'aria-hidden': 'true' } },
-          ...steps.map((_, i) =>
-            h('span', { class: `sb-dot${i < idx ? ' done' : i === idx ? ' now' : ''}` }),
-          ),
-        ),
-      ),
-      h('div', { class: 'sb-step-text', text: stepText }),
-      isCountdown ? h('div', { class: 'sb-rule-pill', text: 'No going further until the timer ends.' }) : null,
-    );
-  }
-
-  function brokeSubtext(deck: string, actorName: string, resisterName: string): string {
-    switch (deck) {
-      case 'massage':
-        return `Tap if ${resisterName} reached back or couldn't hold back (+1 to ${actorName})`;
-      case 'look-only':
-        return `Tap if ${resisterName} looked away or reached out (+1 to ${actorName})`;
-      case 'statue':
-        return `Tap if ${resisterName} moved (+1 to ${actorName})`;
-      case 'countdown-tease':
-        return `Tap if ${resisterName} gave in before zero (+1 to ${actorName})`;
-      default:
-        return `Tap if ${resisterName} reacted or broke (+1 to ${actorName})`;
-    }
-  }
-
-  function render(view: SlowBurnView, _viewer: Seat | null, _canAct: boolean): void {
-    const { pub } = view;
-    const couple = ctx.settings.couple;
-    const actorName = nameOf(pub.actor);
-    const resister: 0 | 1 = pub.actor === 0 ? 1 : 0;
-    const resisterName = nameOf(resister);
-    const roundText = `Round ${pub.round} of ${pub.rounds}`;
-
-    if (pub.phase === 'over' || pub.phase === 'reward') {
-      timer.sync(null, 0);
-      lastCardId = null;
-      lastStepKey = null;
-
-      const tied = pub.scores[0] === pub.scores[1];
-      const winnerName = nameOf(pub.rewardActor);
-      const rawReward = pub.rewardCard ? CARD_BY_ID.get(pub.rewardCard.id) : undefined;
-      if (pub.rewardCard && rawReward) {
-        rewardView.set({
-          id: pub.rewardCard.id,
-          heat: pub.rewardCard.heat,
-          label: tied ? "Shared Winner's Request" : `Winner's Request · ${winnerName}`,
-          text: fill(rawReward.text, couple, pub.rewardActor),
-          sub: tied ? 'Tied willpower — enjoy this together' : `${winnerName} earned this request`,
-        });
-      }
-
-      if (pub.phase === 'reward') {
-        scr.setHeader('Final Reward', "Winner's Request");
-        scr.setPrompt(
-          h(
-            'div',
-            { class: 'pk-prompt tone-good' },
-            h('div', { class: 'pk-prompt-label', text: 'Slow Burn Complete' }),
-            h('div', { class: 'pk-prompt-main', text: tied ? 'Tied Willpower!' : `${winnerName} wins!` }),
-            h('div', { class: 'pk-prompt-sub', text: `${nameOf(0)} ${pub.scores[0]} – ${pub.scores[1]} ${nameOf(1)}` }),
-          ),
-        );
-        scr.setBody(pub.rewardCard ? rewardView.el : note('All rounds complete!'));
-        scr.setFooter(
-          bigButton('Done · Finish match', () => (ctx.sound('win'), actAs({ t: 'done' }, anyLocalSeat())), {
-            variant: 'good',
-          }),
-        );
-        return;
-      }
-
-      // phase === 'over'
-      scr.setHeader('Game over', pub.endReason === 'empty' ? 'Deck finished' : 'Finished');
-      scr.setPrompt(
-        h(
-          'div',
-          { class: 'pk-prompt tone-good' },
-          h('div', { class: 'pk-prompt-label', text: 'Slow Burn' }),
-          h('div', { class: 'pk-prompt-main', text: tied ? 'Draw!' : `${winnerName} wins!` }),
-          h('div', { class: 'pk-prompt-sub', text: `Willpower: ${pub.scores[0]} – ${pub.scores[1]}` }),
+          { class: 'sb-led-row' },
+          drops,
+          h('span', { class: 'sb-led-n', text: String(n) }),
+          tokens > 0 ? h('span', { class: 'sb-ticket', attrs: { title: "Partner's choice tokens" }, text: `🎟 ${tokens}` }) : null,
         ),
       );
+    };
+    const tokenWords = ([0, 1] as const)
+      .filter((s) => pub.forfeits[s] > 0)
+      .map((s) => `, ${nameOf(s)} has ${pub.forfeits[s]} Partner's choice token${pub.forfeits[s] === 1 ? '' : 's'}`)
+      .join('');
+    return h(
+      'div',
+      { class: 'sb-ledger', attrs: { role: 'group', 'aria-label': `Willpower: ${nameOf(0)} ${pub.scores[0]}, ${nameOf(1)} ${pub.scores[1]}${tokenWords}` } },
+      side(0),
+      h('span', { class: 'sb-led-mid', text: 'Willpower' }),
+      side(1),
+    );
+  }
+
+  function card(opts: { heat: SlowBurnPub['heat']; label: string; text: string; sub?: string; tone?: string; token?: string }): HTMLElement {
+    return h(
+      'article',
+      { class: `sb-card${opts.tone ? ` ${opts.tone}` : ''}` },
+      h('header', { class: 'sb-card-head' }, h('span', { class: 'sb-card-label', text: opts.label }), heatBadge(opts.heat)),
+      opts.token ? h('div', { class: 'sb-card-token', text: opts.token }) : null,
+      h('p', { class: 'sb-card-text', text: opts.text }),
+      opts.sub ? h('p', { class: 'sb-card-sub', text: opts.sub }) : null,
+    );
+  }
+
+  function heatBar(pub: SlowBurnPub): HTMLElement {
+    const btn = (text: string, label: string, delta: 1 | -1, disabled: boolean) => {
+      const b = h('button', {
+        class: 'btn small sb-heat-btn',
+        text,
+        attrs: { type: 'button', 'aria-label': label },
+        on: { click: () => (ctx.sound('click'), actAs({ t: 'heat', delta }, anyLocalSeat())) },
+      });
+      b.disabled = disabled;
+      return b;
+    };
+    return h(
+      'div',
+      { class: 'sb-heat' },
+      h('span', { class: 'sb-heat-lbl', text: 'Heat' }),
+      heatBadge(pub.heat),
+      h('span', { class: 'sb-heat-btns' }, btn('Cooler', 'Cool the heat down', -1, pub.heat <= 1), btn('Hotter', 'Turn the heat up', 1, pub.heat >= pub.maxHeat)),
+    );
+  }
+
+  function stepsPanel(steps: readonly string[], idx: number, actor: 0 | 1): HTMLElement {
+    const i = Math.max(0, Math.min(steps.length - 1, idx));
+    const dots = h('span', { class: 'sb-step-dots', attrs: { 'aria-hidden': 'true' } });
+    steps.forEach((_, k) => dots.append(h('i', { class: k < i ? 'done' : k === i ? 'now' : '' })));
+    return h(
+      'div',
+      { class: 'sb-steps', attrs: { 'aria-live': 'polite' } },
+      h('div', { class: 'sb-steps-head' }, h('span', { class: 'sb-steps-lbl', text: `Step ${i + 1} of ${steps.length}` }), dots),
+      h('p', { class: 'sb-step now', text: fill(steps[i]!, couple, actor) }),
+      i > 0 ? h('p', { class: 'sb-step prev', text: fill(steps[i - 1]!, couple, actor) }) : null,
+    );
+  }
+
+  function skipBtn(label: string, sub: string, onClick: () => void): HTMLButtonElement {
+    return h(
+      'button',
+      { class: 'btn big ghost cu-skip sb-skip', attrs: { type: 'button' }, on: { click: () => onClick() } },
+      h('span', { class: 'big-main', text: label }),
+      h('span', { class: 'big-sub', text: sub }),
+    );
+  }
+
+  /**
+   * Skip. Online it is your own skip. On one phone it asks who is stopping, because the Partner's choice token goes to
+   * the other partner (before, a one-phone Skip always counted as the teaser's, so a resister about to break could
+   * skip instead and earn the token themself).
+   */
+  function skipControls(pub: SlowBurnPub): HTMLElement[] {
+    const chosenBy = pub.card?.chosenBy;
+    const reward = (skipper: 0 | 1) => {
+      const o = other(skipper);
+      return chosenBy === o ? `${nameOf(o)} gets the token back` : `${nameOf(o)} gets a token`;
+    };
+    const doSkip = (seat: 0 | 1) => {
+      skipAsk = false;
+      ctx.sound('click');
+      actAs({ t: 'skip' }, seat);
+    };
+    if (!onePhone) {
+      const me = anyLocalSeat() as 0 | 1;
+      return [skipBtn('Skip', `No points · ${reward(me)}`, () => doSkip(me))];
+    }
+    if (!skipAsk) {
+      return [
+        skipBtn('Skip', 'No points · then say who is stopping', () => {
+          skipAsk = true;
+          ctx.sound('click');
+          if (lastView) footer(lastView);
+        }),
+      ];
+    }
+    return [
+      h(
+        'div',
+        { class: 'sb-skip-ask', attrs: { role: 'group', 'aria-label': 'Who is skipping?' } },
+        h('p', { class: 'sb-skip-q', text: 'Who is stopping? No points either way.' }),
+        h('div', { class: 'sb-skip-row' }, ...([0, 1] as const).map((s) => skipBtn(`${nameOf(s)} skips`, reward(s), () => doSkip(s)))),
+        h('button', {
+          class: 'btn small ghost sb-skip-cancel',
+          text: 'Keep playing',
+          attrs: { type: 'button' },
+          on: {
+            click: () => {
+              skipAsk = false;
+              if (lastView) footer(lastView);
+            },
+          },
+        }),
+      ),
+    ];
+  }
+
+  function stage(withCandle: boolean, cardEl: HTMLElement, side: HTMLElement | null): HTMLElement {
+    return h(
+      'div',
+      { class: `sb-stage${withCandle ? '' : ' no-candle'}${side ? '' : ' no-side'}` },
+      withCandle ? h('div', { class: 'sb-stage-candle' }, candle.el) : null,
+      h('div', { class: 'sb-stage-card' }, cardEl),
+      side ? h('div', { class: 'sb-stage-side' }, side) : null,
+    );
+  }
+
+  // ---- scenes (rebuilt only when the phase, card or outcome changes) ------------------------------
+
+  function buildScene(view: SlowBurnView): void {
+    const { pub } = view;
+    const resister = other(pub.actor);
+    const A = nameOf(pub.actor);
+    const R = nameOf(resister);
+    patch = null;
+
+    if (pub.phase === 'over') {
+      candle.sync('spent', { label: 'The candle is out' });
+      const tied = pub.scores[0] === pub.scores[1];
+      const why =
+        pub.endReason === 'ended'
+          ? 'You ended the night early.'
+          : pub.endReason === 'empty'
+            ? 'No more cards fit your settings, so the deck burned out.'
+            : pub.endReason === 'left'
+              ? `${nameOf(pub.gone[0] ? 0 : 1)} left the game.`
+              : `All ${pub.rounds} rounds played.`;
       const favours = ([0, 1] as const)
         .filter((s) => pub.forfeits[s] > 0)
-        .map((s) =>
-          h('p', { class: 'sb-favours', text: `🎟️ ${nameOf(s)} can claim ${pub.forfeits[s]} favour${pub.forfeits[s] === 1 ? '' : 's'} tonight` }),
-        );
+        .map((s) => `${nameOf(s)} can claim ${pub.forfeits[s]} favour${pub.forfeits[s] === 1 ? '' : 's'} tonight.`)
+        .join(' ');
       scr.setBody(
-        pub.rewardCard ? rewardView.el : null,
-        ...favours,
-        revealList(ctx.players, [
-          { label: nameOf(0), value: `${pub.scores[0]} Willpower`, seat: 0, highlight: pub.scores[0] >= pub.scores[1] },
-          { label: nameOf(1), value: `${pub.scores[1]} Willpower`, seat: 1, highlight: pub.scores[1] >= pub.scores[0] },
-        ]),
+        stage(
+          true,
+          card({
+            heat: pub.heat,
+            label: 'Slow Burn · the end',
+            text: tied ? `Even willpower: ${pub.scores[0]} drops each.` : `${nameOf(pub.scores[0] > pub.scores[1] ? 0 : 1)} held out best.`,
+            sub: [why, favours].filter(Boolean).join(' '),
+          }),
+          null,
+        ),
       );
       scr.setFooter();
       return;
     }
 
-    const active = pub.card!;
-    const meta = ROUND_TYPES[active.deck];
-    const rawCard = CARD_BY_ID.get(active.id);
-    const filledText = rawCard ? fill(rawCard.text, couple, pub.actor) : active.id;
-
-    if (active.id !== lastCardId) {
-      lastCardId = active.id;
-      lastStepKey = null;
-      ctx.sound('deal');
+    if (pub.phase === 'reward') {
+      const raw = pub.rewardCard ? CARD_BY_ID.get(pub.rewardCard.id) : undefined;
+      const tied = pub.scores[0] === pub.scores[1];
+      const W = nameOf(pub.rewardActor);
+      candle.sync('glow', { label: 'A fresh candle' });
+      scr.setBody(
+        stage(
+          true,
+          raw && pub.rewardCard
+            ? card({
+                heat: pub.rewardCard.heat,
+                label: tied ? 'Shared request' : `Winner's request · ${W}`,
+                text: fill(raw.text, couple, pub.rewardActor),
+                sub: tied
+                  ? `Willpower tied ${pub.scores[0]} to ${pub.scores[1]}: enjoy this one together.`
+                  : `${W} held out best, ${pub.scores[pub.rewardActor]} drops to ${pub.scores[other(pub.rewardActor)]}.`,
+                tone: 'reward',
+              })
+            : card({ heat: pub.heat, label: 'Slow Burn', text: 'Every round played.' }),
+          null,
+        ),
+      );
+      scr.setFooter(bigButton('Done · finish the night', () => actAs({ t: 'done' }, anyLocalSeat()), { variant: 'primary' }));
+      return;
     }
 
-    const topBanner = h(
-      'div',
-      { class: 'sb-top' },
-      h(
-        'div',
-        { class: 'sb-type-row' },
-        h('span', { class: 'sb-type-icon', text: meta.icon, attrs: { 'aria-hidden': 'true' } }),
-        h('span', { class: 'sb-type-title', text: meta.label }),
-        heatBadge(active.heat),
-      ),
-      h('div', { class: 'sb-roles', text: `${actorName} teases · ${resisterName} resists` }),
-      scoreStrip(pub),
-    );
-
-    scr.setHeader(roundText, meta.label);
-    scr.setPrompt(topBanner);
+    const active = pub.card!;
+    const meta = ROUND_TYPES[active.deck];
+    const raw = CARD_BY_ID.get(active.id);
+    const text = raw ? fill(raw.text, couple, pub.actor) : '';
+    const label = `${meta.label} · ${A} teases`;
+    const token = active.chosenBy !== undefined ? `🎟 Picked by ${nameOf(active.chosenBy)}` : undefined;
 
     if (pub.phase === 'choosing') {
-      timer.sync(null, 0);
-      scr.setHeader(roundText, "Partner's choice");
       const chooser = pub.chooser ?? resister;
       const options = pub.options ?? view.priv?.options ?? null;
       if (ctx.localSeats.includes(chooser) && options) {
@@ -365,22 +298,19 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
             const c = CARD_BY_ID.get(id);
             return h(
               'button',
-              {
-                class: 'sb-option',
-                attrs: { type: 'button' },
-                on: { click: () => (ctx.sound('flip'), actAs({ t: 'pickFor', id }, chooser)) },
-              },
-              h('span', { class: 'sb-option-meta' }, c ? heatBadge(c.heat) : null, c?.secs ? h('span', { text: formatSecs(c.secs) }) : null),
-              h('span', { text: c ? fill(c.text, couple, pub.actor) : id }),
+              { class: 'sb-option', attrs: { type: 'button' }, on: { click: () => (sounds.card(), actAs({ t: 'pickFor', id }, chooser)) } },
+              h('span', { class: 'sb-option-meta' }, c ? heatBadge(c.heat) : null, c ? h('span', { text: clock(c.secs) }) : null),
+              h('span', { class: 'sb-option-text', text: c ? fill(c.text, couple, pub.actor) : id }),
             );
           }),
         );
-        scr.setBody(note(`🎟️ ${nameOf(chooser)}, pick the card ${actorName} has to do:`), list, heatControlBar(pub));
+        const head = h('p', { class: 'sb-lede', text: `🎟 ${nameOf(chooser)}, pick the ${meta.label} card ${A} will do to you.` });
+        const heatSlot = h('div', { class: 'sb-heat-slot' }, heatBar(pub));
+        scr.setBody(head, list, heatSlot);
+        patch = (p) => heatSlot.replaceChildren(heatBar(p));
       } else {
         scr.setBody(
-          note(`🎟️ ${nameOf(chooser)} spent a Partner's choice token and is picking your card…`, { pulse: true }),
-          heatControlBar(pub),
-          tokenStrip(pub),
+          stage(false, card({ heat: pub.heat, label: `${meta.label} · Partner's choice`, text: `${nameOf(chooser)} spent a token and is picking your card…` }), null),
         );
       }
       scr.setFooter();
@@ -388,160 +318,150 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
     }
 
     if (pub.phase === 'ready') {
-      timer.sync(null, 0);
-      cardView.set({
-        id: active.id,
-        heat: active.heat,
-        label: `${meta.icon} ${meta.label}`,
-        text: filledText,
-        sub: [
-          active.chosenBy !== undefined ? `🎟️ Chosen by ${nameOf(active.chosenBy)}` : '',
-          active.stepsCount > 0
-            ? `${active.stepsCount} guided steps · ${formatSecs(active.secs)}`
-            : `${formatSecs(active.secs)} timed round`,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      });
-
-      const timerStage = h(
-        'div',
-        { class: 'sb-timer-stage' },
-        h('div', { class: 'sb-glow', attrs: { 'aria-hidden': 'true' } }),
-        h(
-          'div',
-          { class: 'sb-ready-ring' },
-          h('span', { class: 'sb-ready-time', text: formatSecs(active.secs) }),
-          h('span', { class: 'sb-ready-lbl', text: 'Ready' }),
-        ),
-      );
-
-      // The resister may spend a Partner's choice token now to pick the teaser's card.
-      const spendBtn =
-        ctx.localSeats.includes(resister) && pub.forfeits[resister] > 0
-          ? bigButton(
-              `🎟️ ${ctx.mode === 'pass' ? `${resisterName}: use` : 'Use'} Partner's choice (${pub.forfeits[resister]} left)`,
-              () => (ctx.sound('shuffle'), actAs({ t: 'spend' }, resister)),
-            )
-          : null;
-      const skipSeatReady: Seat = ctx.localSeats.includes(pub.actor) ? pub.actor : anyLocalSeat();
-
-      scr.setBody(timerStage, cardView.el, heatControlBar(pub), tokenStrip(pub));
-      scr.setFooter(
-        bigButton('Start timer', () => (ctx.sound('start'), actAs({ t: 'start' }, anyLocalSeat())), {
-          variant: 'primary',
-          sub: `${formatSecs(active.secs)} · ${resisterName} holds`,
-        }),
-        spendBtn,
-        skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, skipSeatReady)), {
-          label: 'Skip',
-          sub:
-            active.chosenBy !== undefined
-              ? `${nameOf(active.chosenBy)} gets the token back`
-              : `No points · gives ${nameOf(skipSeatReady === 0 ? 1 : 0)} a "Partner's choice" token`,
-        }),
-      );
+      candle.sync('unlit', { secs: active.secs, label: 'Ready' });
+      const info =
+        active.stepsCount > 0
+          ? `${active.stepsCount} guided steps over ${clock(active.secs)}. ${R} resists.`
+          : `${clock(active.secs)} on the candle. ${R} resists.`;
+      const heatSlot = h('div', { class: 'sb-heat-slot' }, heatBar(pub));
+      scr.setBody(stage(true, card({ heat: active.heat, label, text, token, sub: info }), h('p', { class: 'sb-rule', text: breakRule(active.deck, R) })), heatSlot);
+      patch = (p) => heatSlot.replaceChildren(heatBar(p));
       return;
     }
 
     if (pub.phase === 'active') {
-      timer.sync(pub.timer ? pub.timer.n : null, pub.timer?.limitMs ?? 0);
-
-      const stepKey = `${active.id}:${pub.stepIndex}`;
-      if (lastStepKey !== null && lastStepKey !== stepKey && active.stepsCount > 1) {
-        ctx.sound('turn');
-      }
-      lastStepKey = stepKey;
-
-      cardView.set({
-        id: active.id,
-        heat: active.heat,
-        label: `${meta.icon} ${meta.label}`,
-        text: filledText,
-        sub:
-          active.deck === 'look-only'
-            ? 'Hold the gaze without touching — describe what you love when it ends'
-            : active.deck === 'countdown-tease'
-              ? 'No going further until the timer ends'
-              : undefined,
-      });
-
-      const timerStage = h(
-        'div',
-        { class: 'sb-timer-stage' },
-        h('div', { class: 'sb-glow', attrs: { 'aria-hidden': 'true' } }),
-        timer.el,
-      );
-
-      const stepsEl = rawCard?.steps && rawCard.steps.length > 0 ? stepPanel(pub, rawCard.steps) : null;
-      scr.setBody(timerStage, stepsEl, cardView.el);
-
-      const canBreak = ctx.localSeats.includes(resister);
-      const skipSeat: Seat = ctx.localSeats.includes(pub.actor) ? pub.actor : canBreak ? resister : anyLocalSeat();
-
-      scr.setFooter(
-        canBreak
-          ? bigButton('I broke!', () => (ctx.sound('hit'), actAs({ t: 'broke' }, resister)), {
-              variant: 'danger',
-              sub: brokeSubtext(active.deck, actorName, resisterName),
-            })
-          : note(`Tease ${resisterName}! Waiting for timer or if ${resisterName} breaks…`, { pulse: true }),
-        skipButton(() => (ctx.sound('click'), actAs({ t: 'skip' }, skipSeat)), {
-          label: 'Skip',
-          sub:
-            active.chosenBy !== undefined
-              ? `Stop anytime — ${nameOf(active.chosenBy)} gets the token back`
-              : `Stop anytime — no points · gives ${nameOf(skipSeat === 0 ? 1 : 0)} a token`,
-        }),
-      );
+      candle.sync('burning', { key: pub.timer?.n ?? 0, limitMs: pub.timer?.limitMs ?? active.secs * 1000 });
+      const steps = raw?.steps && raw.steps.length > 0 ? raw.steps : null;
+      const side = h('div', { class: 'sb-side' });
+      const fillSide = (p: SlowBurnPub) =>
+        side.replaceChildren(steps ? stepsPanel(steps, p.stepIndex, p.actor) : h('p', { class: 'sb-rule', text: breakRule(active.deck, R) }));
+      fillSide(pub);
+      scr.setBody(stage(true, card({ heat: active.heat, label, text, token }), side));
+      let shownStep = pub.stepIndex;
+      patch = (p) => {
+        if (p.stepIndex === shownStep) return;
+        shownStep = p.stepIndex;
+        fillSide(p);
+      };
       return;
     }
 
-    // phase === 'resolved'
-    timer.sync(null, 0);
-    lastStepKey = null;
+    // resolved
     const held = pub.roundOutcome === 'held';
-    const outcomeCard = h(
-      'div',
-      { class: `pk-prompt ${held ? 'tone-good' : 'tone-secret'}` },
-      h('div', { class: 'pk-prompt-label', text: held ? 'Held Steady' : 'Broke!' }),
-      h('div', {
-        class: 'pk-prompt-main',
-        text: held ? `${resisterName} +1 Willpower` : `${actorName} +1 Willpower`,
-      }),
-      h('div', {
-        class: 'pk-prompt-sub',
-        text: held
-          ? `${resisterName} resisted the full ${formatSecs(active.secs)}.`
-          : `${resisterName} reacted — ${actorName} takes the point.`,
-      }),
-    );
+    const last = pub.log[pub.log.length - 1];
+    const heldFor = last && last.o === (held ? 'held' : 'broke') ? last.s : null;
+    if (held) candle.sync('spent', { label: 'Burned down' });
+    else candle.sync('snuffed', { secs: heldFor ?? undefined, label: 'Snuffed' });
+    const followUp = raw?.followUp ? fill(raw.followUp, couple, pub.actor) : null;
+    const outcome = card({
+      heat: active.heat,
+      label: held ? 'Held out' : 'Snuffed',
+      text: held ? `${R} held out the whole candle.` : `${R} broke.`,
+      sub: held
+        ? `+1 wax drop of willpower for ${R} · ${clock(active.secs)}`
+        : `+1 wax drop of willpower for ${A}${heldFor !== null ? ` · ${R} lasted ${clock(heldFor)}` : ''}`,
+      tone: held ? 'held' : 'broke',
+    });
+    const side = followUp
+      ? h('div', { class: 'sb-follow' }, h('span', { class: 'sb-follow-lbl', text: 'Now say it' }), h('p', { class: 'sb-follow-text', text: followUp }))
+      : null;
+    const heatSlot = h('div', { class: 'sb-heat-slot' }, heatBar(pub));
+    scr.setBody(stage(true, outcome, side), heatSlot);
+    patch = (p) => heatSlot.replaceChildren(heatBar(p));
+  }
 
-    const followUpEl =
-      rawCard?.followUp
-        ? h(
-            'div',
-            { class: 'sb-followup' },
-            h('span', { class: 'sb-followup-lbl', text: 'Describe what you love' }),
-            h('div', { class: 'sb-followup-text', text: fill(rawCard.followUp, couple, pub.actor) }),
-          )
-        : null;
+  /** The action buttons for ready, active and resolved (cheap, rebuilt every render). */
+  function footer(view: SlowBurnView): void {
+    const { pub } = view;
+    const resister = other(pub.actor);
+    const R = nameOf(resister);
+    const A = nameOf(pub.actor);
+    if (pub.phase === 'ready') {
+      const spend =
+        ctx.localSeats.includes(resister) && pub.forfeits[resister] > 0
+          ? bigButton(`🎟 ${onePhone ? `${R}: pick` : 'Pick'} ${A}'s card`, () => (ctx.sound('shuffle'), actAs({ t: 'spend' }, resister)), {
+              sub: `Spend a Partner's choice token (${pub.forfeits[resister]} left)`,
+            })
+          : null;
+      scr.setFooter(
+        bigButton('Light the candle', () => actAs({ t: 'start' }, anyLocalSeat()), { variant: 'primary', sub: `${clock(pub.card!.secs)} · ${R} holds out` }),
+        spend,
+        ...skipControls(pub),
+      );
+    } else if (pub.phase === 'active') {
+      const canBreak = ctx.localSeats.includes(resister);
+      scr.setFooter(
+        canBreak
+          ? bigButton(onePhone ? `${R}: I broke!` : 'I broke!', () => actAs({ t: 'broke' }, resister), {
+              variant: 'danger',
+              sub: `Snuffs the candle · ${A} gets the drop`,
+            })
+          : note(`Tease ${R}. The candle burns until ${R} breaks or it burns out.`),
+        ...skipControls(pub),
+      );
+    } else if (pub.phase === 'resolved') {
+      const last = pub.round >= pub.rounds;
+      scr.setFooter(
+        bigButton(last ? "Reveal the winner's request" : 'Next round', () => actAs({ t: 'next' }, anyLocalSeat()), {
+          variant: 'primary',
+          sub: last ? undefined : `${R} teases next, ${A} resists`,
+        }),
+      );
+    }
+  }
 
-    scr.setBody(outcomeCard, followUpEl, heatControlBar(pub));
-    const isLast = pub.round >= pub.rounds;
-    scr.setFooter(
-      bigButton(isLast ? "See Winner's Request" : 'Next round', () => (ctx.sound('flip'), actAs({ t: 'next' }, anyLocalSeat())), {
-        variant: 'primary',
-      }),
-    );
+  // ---- render ----------------------------------------------------------------------------------
+
+  function render(view: SlowBurnView): void {
+    lastView = view;
+    const { pub } = view;
+
+    // Sounds on transitions (both phones hear them).
+    if (pub.phase === 'ready' && pub.card?.id !== prevCardId) sounds.card();
+    if (pub.phase === 'active' && prevPhase === 'ready') sounds.strike();
+    if (pub.phase === 'resolved' && prevPhase === 'active') (pub.roundOutcome === 'held' ? sounds.held : sounds.snuff)();
+    if (pub.phase === 'reward' && prevPhase !== null && prevPhase !== 'reward') sounds.finale();
+    if (pub.phase === 'active' && prevPhase === 'active' && pub.stepIndex !== prevStep && (pub.card?.stepsCount ?? 0) > 1) sounds.step();
+
+    const fresh: [boolean, boolean] = [false, false];
+    if (prevScores) {
+      for (const s of [0, 1] as const) fresh[s] = pub.scores[s] > prevScores[s];
+      if (fresh[0] || fresh[1]) later(() => sounds.drop(), 420);
+    }
+
+    const lk = `${pub.scores}|${pub.forfeits}|${pub.actor}|${pub.phase === 'reward' || pub.phase === 'over'}`;
+    if (lk !== ledgerKey) {
+      ledgerKey = lk;
+      scr.setPrompt(ledger(pub, fresh));
+    }
+
+    const options = pub.options ?? view.priv?.options ?? [];
+    const sk = `${pub.phase}|${pub.card?.id ?? ''}|${pub.roundOutcome ?? ''}|${pub.chooser ?? ''}|${options.join(',')}|${pub.rewardCard?.id ?? ''}`;
+    if (sk !== sceneKey) {
+      sceneKey = sk;
+      skipAsk = false;
+      buildScene(view);
+    } else {
+      patch?.(pub);
+    }
+    footer(view);
+
+    scr.setHeader(`Round ${pub.round} of ${pub.rounds}`, pub.card ? ROUND_TYPES[pub.card.deck].label : '');
+
+    prevPhase = pub.phase;
+    prevCardId = pub.card?.id ?? null;
+    prevStep = pub.stepIndex;
+    prevScores = [pub.scores[0], pub.scores[1]];
   }
 
   return {
-    update(view, viewer, canAct) {
-      render(view, viewer, canAct);
+    update(view) {
+      render(view);
     },
     destroy() {
-      timer.destroy();
+      for (const t of timers) clearTimeout(t);
+      timers.clear();
+      candle.destroy();
       scr.destroy();
     },
   };

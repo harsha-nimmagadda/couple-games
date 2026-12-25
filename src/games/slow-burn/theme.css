@@ -1,0 +1,358 @@
+/*
+ * Slow Burn, "Candle": quiet, warm and slow. Smoke-dark room, wax and flame light, blush for giving in.
+ * Cormorant Garamond for the title, cards and the candle clock; Inter for the UI. Every rule is scoped to this game.
+ * Motion: the flame flicker is the signature (CSS only, transform/opacity); everything else is a short fade.
+ */
+html[data-game="slow-burn"] {
+  --sb-smoke: #120c0e;
+  --sb-smoke-2: #1d1315;
+  --sb-flame: #ffb054;
+  --sb-flame-hi: #ffd79a;
+  --sb-wax: #f4e7d6;
+  --sb-wax-dim: #c4ae98;
+  --sb-blush: #d98a8a;
+  --sb-serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --sb-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --bg: var(--sb-smoke);
+  --bg-2: var(--sb-smoke-2);
+  --panel: rgba(244, 231, 214, .055);
+  --panel-2: rgba(244, 231, 214, .1);
+  --panel-solid: #21171a;
+  --input-bg: rgba(10, 6, 7, .7);
+  --border: rgba(244, 231, 214, .26);
+  --border-soft: rgba(244, 231, 214, .13);
+  --text: var(--sb-wax);
+  --dim: var(--sb-wax-dim);
+  --accent: var(--sb-flame);
+  --accent-ink: #24130a;
+  --gold: var(--sb-flame-hi);
+  --pink: var(--sb-blush);
+  --cyan: var(--sb-flame);
+  --lime: var(--sb-flame-hi);
+  --danger: var(--sb-blush);
+  --font: var(--sb-sans);
+  --font-display: var(--sb-serif);
+  --shadow: 0 12px 30px rgba(0, 0, 0, .5);
+  background-color: var(--sb-smoke);
+}
+html[data-game="slow-burn"] body {
+  background-color: var(--sb-smoke);
+  background-image:
+    radial-gradient(ellipse at 30% 8%, rgba(255, 176, 84, .13) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 0%, #2a1a16 0%, var(--sb-smoke-2) 45%, var(--sb-smoke) 85%);
+}
+
+/* ---- shell: bar, strip, buttons, dialogs, curtain, banner, pause ---- */
+html[data-game="slow-burn"] :is(.mbar-title h2, .modal-title, .curtain-big, .pause-title, .game-name) {
+  font-family: var(--sb-serif); font-style: italic; font-weight: 600; letter-spacing: .01em;
+}
+html[data-game="slow-burn"] .mbar-title h2 { font-size: 1.55rem; color: var(--sb-wax); }
+html[data-game="slow-burn"] .mbar-status { font-size: .82rem; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] :is(.btn, .icon-btn) { border-width: 1px; box-shadow: none; }
+html[data-game="slow-burn"] .btn { border-radius: 14px; font-weight: 600; letter-spacing: .01em; }
+html[data-game="slow-burn"] .btn.big { border-radius: 16px; }
+html[data-game="slow-burn"] .btn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+html[data-game="slow-burn"] .btn.primary {
+  background: linear-gradient(180deg, #ffc477, var(--sb-flame)); color: var(--accent-ink); border-color: transparent;
+  box-shadow: 0 0 24px -8px rgba(255, 176, 84, .7);
+}
+html[data-game="slow-burn"] .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ffd08f, #ffbb6a); filter: none; }
+html[data-game="slow-burn"] .btn.good { background: var(--sb-flame); color: var(--accent-ink); box-shadow: none; }
+html[data-game="slow-burn"] .pk-big { box-shadow: none; }
+html[data-game="slow-burn"] .pk-big.primary { box-shadow: 0 0 24px -8px rgba(255, 176, 84, .7); }
+html[data-game="slow-burn"] .pk-big.danger { background: var(--sb-blush); color: #2a0f12; box-shadow: 0 0 22px -8px rgba(217, 138, 138, .8); }
+html[data-game="slow-burn"] .btn.danger { color: #f2c4c4; border-color: rgba(217, 138, 138, .7); }
+html[data-game="slow-burn"] .cu-skip { border-style: dashed; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .strip .chip {
+  background: rgba(244, 231, 214, .06); border: 1px solid rgba(244, 231, 214, .14); color: var(--sb-wax); font-weight: 600;
+}
+html[data-game="slow-burn"] .strip .chip .chip-score { color: var(--sb-flame-hi); }
+html[data-game="slow-burn"] .strip .chip.active { border-color: var(--sb-flame); transform: none; }
+html[data-game="slow-burn"] .strip .chip.won { background: var(--sb-flame); color: var(--accent-ink); }
+html[data-game="slow-burn"] .strip .chip.won .chip-score { color: var(--accent-ink); }
+html[data-game="slow-burn"] .modal {
+  background: linear-gradient(180deg, #261a1c, #170f11); border: 1px solid rgba(244, 231, 214, .22); border-radius: 22px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 30px 70px rgba(0, 0, 0, .65), 0 0 80px -30px rgba(255, 176, 84, .35);
+}
+html[data-game="slow-burn"] .modal-title { color: var(--sb-wax); font-size: 1.7rem; }
+html[data-game="slow-burn"] .modal-close { border-width: 1px; }
+html[data-game="slow-burn"] .backdrop { background: rgba(8, 4, 5, .78); }
+html[data-game="slow-burn"] .curtain { background: var(--sb-smoke); }
+html[data-game="slow-burn"] .curtain-card { background: #1d1416; border: 1px solid var(--border); }
+html[data-game="slow-burn"] .turn-banner {
+  --ink: var(--sb-flame);
+  font-family: var(--sb-serif); font-style: italic; font-weight: 600; border-width: 1px; border-radius: 18px;
+  background: rgba(29, 19, 21, .95); color: var(--sb-wax);
+}
+html[data-game="slow-burn"] .pause-overlay { background: rgba(12, 7, 8, .94); }
+html[data-game="slow-burn"] .pause-card { background: #1d1416; border: 1px solid var(--border); }
+html[data-game="slow-burn"] .pause-badge, html[data-game="slow-burn"] .safeword-btn { border-color: var(--sb-blush); background: rgba(217, 138, 138, .14); color: var(--sb-wax); }
+html[data-game="slow-burn"] .pause-title { font-size: 1.6rem; }
+html[data-game="slow-burn"] .panel { background: rgba(244, 231, 214, .045); border: 1px solid var(--border-soft); box-shadow: none; }
+html[data-game="slow-burn"] .sub { color: var(--sb-flame-hi); letter-spacing: .14em; font-weight: 700; }
+html[data-game="slow-burn"] .rules li::marker { color: var(--sb-flame); }
+html[data-game="slow-burn"] .seg.on, html[data-game="slow-burn"] .us-chip.prop.on { border-color: var(--sb-flame); background: rgba(255, 176, 84, .13); color: var(--sb-wax); }
+html[data-game="slow-burn"] .toggle input:checked + .switch { background: var(--sb-flame); border-color: var(--sb-flame); }
+html[data-game="slow-burn"] .lobby-couple-sum { color: var(--sb-flame-hi); }
+
+/* ---- game page ---- */
+html[data-game="slow-burn"] .gamepage-hero { gap: 12px; }
+html[data-game="slow-burn"] .gamepage-blurb { font-family: var(--sb-serif); font-style: italic; font-size: 1.15rem; font-weight: 500; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .menu .btn.big { min-height: 64px; }
+html[data-game="slow-burn"] .sb-hero { width: 100%; max-width: 460px; border-radius: 18px; overflow: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, .5); }
+html[data-game="slow-burn"] .sb-hero svg { display: block; height: auto; }
+html[data-game="slow-burn"] .sb-hero-title { font-family: var(--sb-serif); font-style: italic; font-weight: 600; font-size: 38px; fill: var(--sb-wax); }
+html[data-game="slow-burn"] .sb-hero-lbl { font-family: var(--sb-sans); font-weight: 700; font-size: 9px; letter-spacing: 1.6px; fill: var(--sb-flame); }
+html[data-game="slow-burn"] .sb-hero-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: sb-flicker 2.2s ease-in-out infinite; }
+
+/* ---- play screen ---- */
+html[data-game="slow-burn"] .sb { gap: 10px; }
+html[data-game="slow-burn"] .sb > .pk-head { display: none; } /* the top bar's status already says round and type */
+html[data-game="slow-burn"] .sb .pk-body { container: sbbody / inline-size; gap: 10px; }
+html[data-game="slow-burn"] .sb .pk-foot .btn.big { min-height: 56px; }
+html[data-game="slow-burn"] .sb .pk-note { font-family: var(--sb-serif); font-style: italic; font-size: 1.1rem; color: var(--sb-wax-dim); padding: 6px 4px; }
+
+/* willpower ledger */
+html[data-game="slow-burn"] .sb-ledger {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px;
+  padding: 6px 12px; border-radius: 14px; background: rgba(244, 231, 214, .045); border: 1px solid var(--border-soft);
+}
+html[data-game="slow-burn"] .sb-led-side { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html[data-game="slow-burn"] .sb-led-side.s1 { align-items: flex-end; text-align: right; }
+html[data-game="slow-burn"] .sb-led-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 100%; }
+html[data-game="slow-burn"] .sb-led-side.s1 .sb-led-name { flex-direction: row-reverse; }
+html[data-game="slow-burn"] .sb-led-name b { font-weight: 700; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+html[data-game="slow-burn"] .sb-led-role { flex: none; font-size: .66rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .sb-led-side.teaser .sb-led-role { color: var(--sb-flame); }
+html[data-game="slow-burn"] .sb-led-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+html[data-game="slow-burn"] .sb-led-side.s1 .sb-led-row { flex-direction: row-reverse; }
+html[data-game="slow-burn"] .sb-led-n { font-family: var(--sb-serif); font-weight: 600; font-size: 1.15rem; line-height: 1; color: var(--sb-wax); font-variant-numeric: tabular-nums; }
+html[data-game="slow-burn"] .sb-led-mid { font-family: var(--sb-serif); font-style: italic; font-size: .95rem; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .sb-ticket { flex: none; font-size: .74rem; font-weight: 700; color: var(--sb-flame-hi); padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(255, 215, 154, .35); }
+html[data-game="slow-burn"] .sb-drops { display: inline-flex; align-items: flex-end; gap: 2px; min-width: 0; overflow: hidden; }
+html[data-game="slow-burn"] .sb-drop { flex: none; width: 10px; height: 14px; fill: var(--sb-wax); }
+html[data-game="slow-burn"] .sb-drop .sb-drop-shine { stroke: rgba(255, 255, 255, .8); stroke-width: 1; stroke-linecap: round; }
+html[data-game="slow-burn"] .sb-drop.empty { fill: none; stroke: rgba(244, 231, 214, .35); stroke-width: 1; }
+html[data-game="slow-burn"] .sb-drop.empty .sb-drop-shine { display: none; }
+html[data-game="slow-burn"] .sb-drop.new { animation: sb-drop-in .7s cubic-bezier(.3, 1.4, .5, 1) .35s both; }
+html[data-game="slow-burn"] .sb-drops-more { font-size: .7rem; font-weight: 700; color: var(--sb-wax-dim); }
+@media (max-width: 420px) {
+  html[data-game="slow-burn"] .sb-drops .sb-drop:nth-child(n + 6) { display: none; }
+  html[data-game="slow-burn"] .sb-led-mid { font-size: .82rem; }
+}
+
+/* the stage: challenge card + candle (+ steps or rule) */
+html[data-game="slow-burn"] .sb-stage {
+  display: grid; gap: 10px; align-items: stretch;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "card card" "candle side";
+}
+html[data-game="slow-burn"] .sb-stage.no-side { grid-template-columns: minmax(0, 1fr); grid-template-areas: "card" "candle"; }
+html[data-game="slow-burn"] .sb-stage.no-candle { grid-template-columns: minmax(0, 1fr); grid-template-areas: "card"; }
+html[data-game="slow-burn"] .sb-stage-card { grid-area: card; min-width: 0; }
+html[data-game="slow-burn"] .sb-stage-side { grid-area: side; min-width: 0; align-self: center; }
+html[data-game="slow-burn"] .sb-stage-candle {
+  grid-area: candle; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  padding: 8px 12px; border-radius: 18px; min-width: 104px;
+  background: radial-gradient(ellipse at 50% 30%, #2c1c17 0%, #160e10 75%); border: 1px solid rgba(244, 231, 214, .08);
+}
+@container sbbody (min-width: 430px) {
+  html[data-game="slow-burn"] .sb-stage {
+    grid-template-columns: minmax(136px, 30%) minmax(0, 1fr); grid-template-rows: auto 1fr;
+    grid-template-areas: "candle card" "candle side"; align-items: start;
+  }
+  html[data-game="slow-burn"] .sb-stage.no-side { grid-template-columns: minmax(136px, 30%) minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "candle card"; }
+  html[data-game="slow-burn"] .sb-stage.no-candle { grid-template-columns: minmax(0, 1fr); grid-template-areas: "card"; }
+  html[data-game="slow-burn"] .sb-stage-candle { align-self: stretch; padding: 12px 8px; }
+  html[data-game="slow-burn"] .sb-stage-side { align-self: start; }
+  html[data-game="slow-burn"] .sb-candle { --wax-w: 38px; --wax-h: 104px; --flame-w: 18px; --flame-h: 30px; }
+  html[data-game="slow-burn"] .sb-candle-time { font-size: 2.1rem; }
+}
+
+/* the candle */
+html[data-game="slow-burn"] .sb-candle {
+  --wax-w: 28px; --wax-h: 56px; --flame-w: 14px; --flame-h: 24px; --burn: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+html[data-game="slow-burn"] .sb-holder { position: relative; flex: none; width: calc(var(--wax-w) + 40px); height: calc(var(--wax-h) + var(--flame-h) + 26px); }
+html[data-game="slow-burn"] .sb-glow {
+  position: absolute; left: 50%; top: calc(var(--flame-h) * .2); width: 240px; height: 240px; margin: -120px 0 0 -120px; border-radius: 50%;
+  pointer-events: none; background: radial-gradient(circle, rgba(255, 176, 84, .34) 0%, rgba(255, 176, 84, .1) 38%, rgba(255, 176, 84, 0) 68%);
+  opacity: calc(1 - var(--burn) * .7); transition: opacity .6s;
+  transform: translateY(calc(var(--burn) * .86 * var(--wax-h)));
+}
+html[data-game="slow-burn"] .sb-wax {
+  position: absolute; left: 50%; bottom: 8px; width: var(--wax-w); height: var(--wax-h); margin-left: calc(var(--wax-w) / -2);
+  border-radius: 4px 4px 3px 3px; background: linear-gradient(90deg, #e3cdb1 0%, #fbf1e2 42%, #f1e2cc 70%, #cfb594 100%);
+  transform-origin: 50% 100%; transform: scaleY(calc(1 - var(--burn) * .86)); transition: transform .3s linear;
+}
+html[data-game="slow-burn"] .sb-drip { position: absolute; top: 0; width: 5px; border-radius: 0 0 3px 3px; background: #f7ecdc; }
+html[data-game="slow-burn"] .sb-drip.d1 { left: 3px; height: 26%; }
+html[data-game="slow-burn"] .sb-drip.d2 { right: 5px; height: 14%; }
+html[data-game="slow-burn"] .sb-top {
+  position: absolute; left: 50%; bottom: calc(8px + var(--wax-h)); width: var(--wax-w); height: 0; margin-left: calc(var(--wax-w) / -2);
+  transform: translateY(calc(var(--burn) * .86 * var(--wax-h))); transition: transform .3s linear;
+}
+html[data-game="slow-burn"] .sb-rim { position: absolute; left: 0; right: 0; top: -4px; height: 8px; border-radius: 50%; background: #fff8ee; }
+html[data-game="slow-burn"] .sb-wick { position: absolute; left: 50%; bottom: 0; width: 2px; height: 9px; margin-left: -1px; border-radius: 1px; background: #2a1a12; }
+html[data-game="slow-burn"] .sb-flame {
+  position: absolute; left: 50%; bottom: 5px; width: var(--flame-w); height: var(--flame-h); margin-left: calc(var(--flame-w) / -2);
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(ellipse at 50% 72%, #fff7dc 0%, #ffd58a 30%, #ffb054 58%, rgba(255, 128, 48, .85) 82%, rgba(255, 128, 48, 0) 100%);
+  transform-origin: 50% 90%; animation: sb-flicker 1.9s ease-in-out infinite;
+}
+html[data-game="slow-burn"] .sb-flame-core { position: absolute; left: 50%; bottom: 8%; width: 40%; height: 30%; margin-left: -20%; border-radius: 50%; background: rgba(120, 150, 255, .45); }
+html[data-game="slow-burn"] .sb-dish { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-radius: 5px; background: linear-gradient(#4a3022, #2a1a12); }
+html[data-game="slow-burn"] .sb-smoke { position: absolute; left: 50%; bottom: 6px; width: 0; height: 0; }
+html[data-game="slow-burn"] .sb-smoke i {
+  position: absolute; left: -6px; bottom: 0; width: 12px; height: 12px; border-radius: 50%;
+  background: rgba(214, 204, 196, .4); opacity: 0;
+}
+html[data-game="slow-burn"] .sb-candle-read { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; }
+html[data-game="slow-burn"] .sb-candle-time { font-family: var(--sb-serif); font-weight: 600; font-size: 1.75rem; line-height: 1; color: var(--sb-flame-hi); font-variant-numeric: tabular-nums; }
+html[data-game="slow-burn"] .sb-candle-label { font-size: .66rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sb-wax-dim); }
+
+/* candle states */
+html[data-game="slow-burn"] .sb-candle.unlit .sb-flame { opacity: 0; transform: scale(.2); animation: none; }
+html[data-game="slow-burn"] .sb-candle.unlit .sb-glow { opacity: .14; }
+html[data-game="slow-burn"] .sb-candle.unlit .sb-candle-time { color: var(--sb-wax); }
+html[data-game="slow-burn"] .sb-candle.burning.ignite .sb-flame { animation: sb-ignite .6s ease-out, sb-flicker 1.9s ease-in-out .6s infinite; }
+html[data-game="slow-burn"] .sb-candle.low .sb-flame { animation-duration: 1s; }
+html[data-game="slow-burn"] .sb-candle.low .sb-candle-time { color: var(--sb-blush); }
+html[data-game="slow-burn"] .sb-candle:is(.snuffed, .spent) .sb-flame { opacity: 0; transform: scale(0); animation: sb-snuff .4s ease-in; }
+html[data-game="slow-burn"] .sb-candle:is(.snuffed, .spent) .sb-glow { opacity: .05; }
+html[data-game="slow-burn"] .sb-candle:is(.snuffed, .spent) .sb-smoke i { animation: sb-smoke 2.2s ease-out both; }
+html[data-game="slow-burn"] .sb-candle:is(.snuffed, .spent) .sb-smoke i:nth-child(2) { animation-delay: .25s; left: -3px; }
+html[data-game="slow-burn"] .sb-candle:is(.snuffed, .spent) .sb-smoke i:nth-child(3) { animation-delay: .5s; left: -8px; }
+html[data-game="slow-burn"] .sb-candle.snuffed .sb-candle-time { color: var(--sb-blush); }
+html[data-game="slow-burn"] .sb-candle.spent .sb-candle-time { color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .sb-candle.spent .sb-wick { background: #5a2e18; box-shadow: 0 -2px 4px rgba(255, 120, 40, .6); }
+
+@keyframes sb-flicker {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); opacity: 1; }
+  22% { transform: scale(.96, 1.06) skewX(1.5deg); opacity: .96; }
+  41% { transform: scale(1.03, .95) skewX(-1deg); opacity: 1; }
+  63% { transform: scale(.97, 1.08) skewX(-2deg); opacity: .93; }
+  82% { transform: scale(1.02, .98) skewX(1deg); opacity: 1; }
+}
+@keyframes sb-ignite { from { transform: scale(.1, .1); opacity: 0; } 60% { transform: scale(1.1, 1.25); opacity: 1; } }
+@keyframes sb-snuff { from { transform: scale(1); opacity: 1; } to { transform: scale(.2, 0); opacity: 0; } }
+@keyframes sb-smoke {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  15% { opacity: .7; }
+  100% { opacity: 0; transform: translate(10px, -60px) scale(2.6); }
+}
+@keyframes sb-drop-in { from { opacity: 0; transform: translateY(-14px) scale(.6); } }
+@keyframes sb-fade-up { from { opacity: 0; transform: translateY(8px); } }
+
+/* cards */
+html[data-game="slow-burn"] .sb-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; border-radius: 16px;
+  background: linear-gradient(180deg, rgba(244, 231, 214, .085), rgba(244, 231, 214, .035));
+  border: 1px solid rgba(244, 231, 214, .24); animation: sb-fade-up .5s ease-out both;
+}
+html[data-game="slow-burn"] .sb-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+html[data-game="slow-burn"] .sb-card-label { font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sb-flame); }
+html[data-game="slow-burn"] .sb-card .cu-heat { font-size: .66rem; padding: 2px 8px; border-width: 1px; background: transparent; }
+html[data-game="slow-burn"] .sb-card-token { align-self: flex-start; font-size: .78rem; font-weight: 700; color: var(--sb-flame-hi); padding: 2px 10px; border-radius: 999px; border: 1px solid rgba(255, 215, 154, .4); }
+html[data-game="slow-burn"] .sb-card-text {
+  margin: 0; font-family: var(--sb-serif); font-weight: 600; font-size: clamp(1.32rem, 5.4vw, 1.75rem); line-height: 1.2;
+  color: var(--sb-wax); overflow-wrap: anywhere;
+}
+html[data-game="slow-burn"] .sb-card-sub { margin: 0; font-size: .85rem; color: var(--sb-wax-dim); line-height: 1.4; }
+html[data-game="slow-burn"] .sb-card.held { border-color: rgba(255, 176, 84, .6); box-shadow: 0 0 40px -18px rgba(255, 176, 84, .7); }
+html[data-game="slow-burn"] .sb-card.held .sb-card-label { color: var(--sb-flame-hi); }
+html[data-game="slow-burn"] .sb-card.broke { border-color: rgba(217, 138, 138, .7); }
+html[data-game="slow-burn"] .sb-card.broke .sb-card-label { color: var(--sb-blush); }
+html[data-game="slow-burn"] .sb-card.reward { border-color: rgba(255, 215, 154, .6); box-shadow: 0 0 50px -18px rgba(255, 176, 84, .6); }
+
+/* beside the flame: steps, rule, follow-up */
+html[data-game="slow-burn"] .sb-rule { margin: 0; font-family: var(--sb-serif); font-style: italic; font-size: 1.08rem; line-height: 1.3; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .sb-steps { display: flex; flex-direction: column; gap: 6px; }
+html[data-game="slow-burn"] .sb-steps-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+html[data-game="slow-burn"] .sb-steps-lbl { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sb-flame); }
+html[data-game="slow-burn"] .sb-step-dots { display: inline-flex; gap: 4px; }
+html[data-game="slow-burn"] .sb-step-dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgba(244, 231, 214, .4); }
+html[data-game="slow-burn"] .sb-step-dots i.done { background: rgba(244, 231, 214, .45); border-color: transparent; }
+html[data-game="slow-burn"] .sb-step-dots i.now { background: var(--sb-flame); border-color: var(--sb-flame); }
+html[data-game="slow-burn"] .sb-step { margin: 0; overflow-wrap: anywhere; }
+html[data-game="slow-burn"] .sb-step.now { font-family: var(--sb-serif); font-weight: 600; font-size: 1.18rem; line-height: 1.25; color: var(--sb-wax); animation: sb-fade-up .9s ease-out both; }
+html[data-game="slow-burn"] .sb-step.prev { font-size: .8rem; line-height: 1.35; color: var(--sb-wax-dim); opacity: .7; }
+html[data-game="slow-burn"] .sb-follow { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255, 215, 154, .35); background: rgba(255, 176, 84, .06); animation: sb-fade-up .6s ease-out .2s both; }
+html[data-game="slow-burn"] .sb-follow-lbl { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sb-flame); }
+html[data-game="slow-burn"] .sb-follow-text { margin: 0; font-family: var(--sb-serif); font-weight: 600; font-size: 1.15rem; line-height: 1.25; }
+
+/* heat */
+html[data-game="slow-burn"] .sb-heat { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; border-radius: 14px; background: rgba(244, 231, 214, .035); border: 1px solid var(--border-soft); }
+html[data-game="slow-burn"] .sb-heat-lbl { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .sb-heat .cu-heat { border-width: 1px; background: transparent; }
+html[data-game="slow-burn"] .sb-heat-btns { margin-left: auto; display: flex; gap: 6px; }
+html[data-game="slow-burn"] .sb-heat-btn { min-height: 40px; min-width: 76px; }
+
+/* skip: who is stopping (one phone) */
+html[data-game="slow-burn"] .sb-skip-ask { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 16px; border: 1px dashed rgba(244, 231, 214, .3); animation: sb-fade-up .25s ease-out both; }
+html[data-game="slow-burn"] .sb-skip-q { margin: 0; text-align: center; font-size: .82rem; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .sb-skip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+html[data-game="slow-burn"] .sb-skip-row .btn.big { min-height: 56px; padding: 6px 8px; font-size: 1rem; }
+html[data-game="slow-burn"] .sb-skip-row .big-main { overflow-wrap: anywhere; }
+html[data-game="slow-burn"] .sb-skip-cancel { align-self: center; min-height: 40px; }
+
+/* Partner's choice */
+html[data-game="slow-burn"] .sb-lede { margin: 0; font-family: var(--sb-serif); font-style: italic; font-size: 1.2rem; line-height: 1.3; color: var(--sb-wax); }
+html[data-game="slow-burn"] .sb-options { display: grid; gap: 8px; }
+html[data-game="slow-burn"] .sb-option {
+  display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; cursor: pointer;
+  background: rgba(244, 231, 214, .05); border: 1px solid rgba(244, 231, 214, .2); color: var(--sb-wax); animation: sb-fade-up .4s ease-out both;
+}
+html[data-game="slow-burn"] .sb-option:nth-child(2) { animation-delay: .08s; }
+html[data-game="slow-burn"] .sb-option:nth-child(3) { animation-delay: .16s; }
+html[data-game="slow-burn"] .sb-option:hover, html[data-game="slow-burn"] .sb-option:focus-visible { border-color: var(--sb-flame); background: rgba(255, 176, 84, .08); }
+html[data-game="slow-burn"] .sb-option-meta { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 600; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .sb-option-meta .cu-heat { font-size: .64rem; padding: 2px 8px; border-width: 1px; background: transparent; }
+html[data-game="slow-burn"] .sb-option-text { font-family: var(--sb-serif); font-weight: 600; font-size: 1.15rem; line-height: 1.25; }
+
+/* short landscape phones: smaller candle and card type so card + candle sit side by side above the fold */
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-game="slow-burn"] .sb-ledger { padding: 4px 10px; }
+  html[data-game="slow-burn"] .sb-led-side { flex-direction: row; align-items: center; gap: 8px; }
+  html[data-game="slow-burn"] .sb-led-side.s1 { flex-direction: row-reverse; }
+  html[data-game="slow-burn"] .sb-card { padding: 10px 12px 12px; gap: 6px; }
+  html[data-game="slow-burn"] .sb-card-text { font-size: 1.22rem; }
+  html[data-game="slow-burn"] .sb-stage-candle { padding: 6px; }
+  html[data-game="slow-burn"] .sb .pk-foot .btn.big { min-height: 52px; }
+}
+@container sbbody (min-width: 430px) {
+  @media (orientation: landscape) and (max-height: 520px) {
+    html[data-game="slow-burn"] .sb-candle { --wax-h: 70px; --wax-w: 32px; --flame-h: 26px; --flame-w: 16px; }
+    html[data-game="slow-burn"] .sb-candle-time { font-size: 1.7rem; }
+  }
+}
+
+/* ---- results dialog ---- */
+html[data-game="slow-burn"] .sb-results { display: flex; flex-direction: column; gap: 12px; }
+html[data-game="slow-burn"] .sb-res-title { margin: 0; text-align: center; font-family: var(--sb-serif); font-style: italic; font-size: 1.3rem; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .sb-res-score { margin: 0; text-align: center; font-family: var(--sb-serif); font-weight: 600; font-size: 1.6rem; color: var(--sb-flame-hi); font-variant-numeric: tabular-nums; }
+html[data-game="slow-burn"] .sb-res-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html[data-game="slow-burn"] .sb-res-col { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: rgba(244, 231, 214, .045); border: 1px solid var(--border-soft); min-width: 0; }
+html[data-game="slow-burn"] .sb-res-col.won { border-color: rgba(255, 176, 84, .6); box-shadow: 0 0 36px -16px rgba(255, 176, 84, .7); }
+html[data-game="slow-burn"] .sb-res-col h4 { margin: 0; font-size: .9rem; font-weight: 700; overflow-wrap: anywhere; }
+html[data-game="slow-burn"] .sb-res-col.won h4 { color: var(--sb-flame-hi); }
+html[data-game="slow-burn"] .sb-res-col .sb-drops { flex-wrap: wrap; overflow: visible; }
+html[data-game="slow-burn"] .sb-res-big { margin: 0; font-family: var(--sb-serif); font-weight: 600; font-size: 1.1rem; line-height: 1.2; }
+html[data-game="slow-burn"] .sb-res-facts { margin: 0; padding: 0; list-style: none; font-size: .8rem; line-height: 1.5; color: var(--sb-wax-dim); }
+html[data-game="slow-burn"] .sb-res-best { margin: 0; text-align: center; font-family: var(--sb-serif); font-style: italic; font-size: 1.08rem; }
+html[data-game="slow-burn"] .sb-res-request { padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 215, 154, .45); background: rgba(255, 176, 84, .07); }
+html[data-game="slow-burn"] .sb-res-request-lbl { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sb-flame); }
+html[data-game="slow-burn"] .sb-res-request p { margin: 6px 0 0; font-family: var(--sb-serif); font-weight: 600; font-size: 1.15rem; line-height: 1.25; }
+html[data-game="slow-burn"] .sb-res-favours { margin: 0; padding: 0; list-style: none; text-align: center; font-weight: 600; font-size: .88rem; color: var(--sb-flame-hi); }
+html[data-game="slow-burn"] .sb-res-why { margin: 0; text-align: center; font-size: .82rem; color: var(--sb-wax-dim); }
+@media (max-width: 360px) {
+  html[data-game="slow-burn"] .sb-res-duo { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Reduced motion: the global rule shortens animations; the flame and smoke are switched off outright. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-game="slow-burn"] :is(.sb-flame, .sb-hero-flame, .sb-smoke i, .sb-drop.new, .sb-card, .sb-step.now, .sb-option, .sb-follow, .sb-skip-ask) { animation: none !important; }
+  html[data-game="slow-burn"] :is(.sb-wax, .sb-top, .sb-glow) { transition: none; }
+}
