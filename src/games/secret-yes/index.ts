@@ -1,3 +1,10 @@
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/work-sans/400.css';
+import '@fontsource/work-sans/500.css';
+import '@fontsource/work-sans/600.css';
+import '@fontsource/work-sans/700.css';
+import './theme.css';
 import { parseCouple } from '../../couple/setup';
 import { clear, h } from '../../ui/dom';
 import { segmented } from '../../ui/widgets';
@@ -15,6 +22,8 @@ import {
   type SecretYesSettings,
   type SecretYesState,
 } from './engine';
+import { renderHero } from './art';
+import { renderResults } from './results';
 import { createUI } from './ui';
 import { meta } from './meta';
 
@@ -66,7 +75,7 @@ function categoriesField(
             },
           },
         },
-        h('span', { class: 'seg-main', text: `${cat.emoji} ${cat.label}` }),
+        h('span', { class: 'seg-main', text: cat.label }),
       );
       b.disabled = disabled;
       chipsWrap.append(b);
@@ -122,6 +131,8 @@ const game: GameDef<SecretYesState, SecretYesAction, SecretYesPub, SecretYesPriv
   },
   engine,
   createUI,
+  renderHero,
+  renderResults,
 };
 
 export default game;

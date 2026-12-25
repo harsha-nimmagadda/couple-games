@@ -1,582 +1,748 @@
+/**
+ * Secret Yes play screen, "Sealed Notes". Each desire is a note you sort: swipe right for Yes, up for Maybe, left for
+ * No (the three buttons and the arrow keys do the same). Notes come in envelopes of 10 with a breather card between.
+ * After both partners lock in, only the envelopes with two matching seals open, one by one; everything else stays
+ * sealed.
+ *
+ * Privacy: this screen only ever shows the viewer's own note and choice (privateView), the public answered counts and,
+ * after the reveal, the matches. No partner's individual answer is in any view.
+ */
 import { fill } from '../../couple/content';
 import { HEATS } from '../../couple/setup';
-import { heatBadge } from '../../couple/ui';
-import { avatar, bigButton, buttonRow, injectStyle, note, PartyScreen, promptCard } from '../../party/kit';
+import { PartyScreen } from '../../party/kit';
 import { h } from '../../ui/dom';
 import type { GameUI, Seat, UICtx } from '../types';
+import { envelopeEl, sealEl } from './art';
 import { CATEGORY_MAP, DESIRE_BY_ID } from './desires';
 import type { Choice, RevealedMatch, SecretYesAction, SecretYesPriv, SecretYesPub, SecretYesSettings, SecretYesView } from './engine';
+import { envelopeAt, ENVELOPE_SIZE, isBreather } from './envelopes';
 import { clearSavedOverlaps, findNewMatches, loadSavedOverlaps, saveOverlaps, type SavedOverlaps } from './history';
+import { matchText, rememberCouple, sealedLine, TIER_WORDS } from './results';
+import { sounds } from './sounds';
 
-const CSS = `
-.sy .sy-prog-wrap {
-  display: flex; flex-direction: column; gap: 6px;
-}
-.sy .sy-prog-meta {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-  font-size: .86rem; font-weight: 700; color: var(--dim);
-}
-.sy .sy-prog-track {
-  width: 100%; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden;
-}
-.sy .sy-prog-fill {
-  height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--gold));
-  transition: width .2s ease-out;
-}
-.sy .sy-card-meta {
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-}
-.sy .sy-pill {
-  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
-  font-size: .8rem; font-weight: 800; background: rgba(255, 255, 255, .08); color: var(--text);
-}
-.sy .sy-pill.role {
-  background: rgba(245, 194, 107, .16); color: var(--gold); border: 1px solid rgba(245, 194, 107, .35);
-}
-.sy .sy-pill.prev {
-  background: rgba(61, 220, 132, .16); color: var(--good); border: 1px solid rgba(61, 220, 132, .35);
-}
-.sy .sy-pill.new {
-  background: rgba(245, 194, 107, .22); color: var(--gold); border: 1px solid rgba(245, 194, 107, .45);
-}
-.sy .sy-choice-picked {
-  outline: 3px solid var(--gold); outline-offset: 2px;
-}
-.sy .sy-back-row {
-  display: flex; justify-content: center;
-}
-.sy .sy-wait-list {
-  display: flex; flex-direction: column; gap: 8px;
-}
-.sy .sy-wait-row {
-  display: flex; align-items: center; gap: 10px; padding: 10px 14px;
-  border-radius: 18px; background: var(--panel); border: 1px solid var(--border-soft);
-}
-.sy .sy-wait-name { flex: 1; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sy .sy-wait-stat { font-weight: 800; font-size: .9rem; color: var(--gold); }
-.sy .sy-new-banner {
-  padding: 10px 14px; border-radius: 16px; text-align: center; font-weight: 800; font-size: .92rem;
-  background: rgba(245, 194, 107, .15); border: 1px solid rgba(245, 194, 107, .38); color: var(--gold);
-}
-.sy .sy-tabs {
-  display: flex; gap: 8px;
-}
-.sy .sy-tab {
-  flex: 1; min-height: 44px; padding: 8px 12px; border-radius: 14px; font-weight: 800; font-size: .9rem;
-  border: 2px solid var(--border-soft); background: var(--input-bg); color: var(--dim);
-}
-.sy .sy-tab.on {
-  border-color: var(--gold); background: rgba(245, 194, 107, .16); color: var(--gold);
-}
-.sy .sy-sec-head {
-  font-size: .84rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em;
-  color: var(--gold); margin: 4px 0 2px;
-}
-.sy .sy-sec-head.maybe { color: var(--dim); }
-.sy .sy-match-list {
-  display: flex; flex-direction: column; gap: 8px;
-}
-.sy .sy-match {
-  display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px;
-  border-radius: 18px; background: var(--panel); border: 2px solid var(--border-soft);
-  transition: border-color .15s, background .15s;
-}
-.sy .sy-match.yes { border-left: 5px solid var(--good); }
-.sy .sy-match.maybe { border-left: 5px solid var(--gold); }
-.sy .sy-match.starred { border-color: var(--gold); background: rgba(245, 194, 107, .11); }
-.sy .sy-match-main {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;
-}
-.sy .sy-match-text {
-  font-weight: 800; font-size: 1rem; line-height: 1.32; color: var(--text); overflow-wrap: anywhere;
-}
-.sy .sy-star {
-  flex: none; min-width: 48px; min-height: 48px; padding: 6px 10px; border-radius: 14px;
-  border: 2px solid var(--border); background: var(--input-bg); color: var(--dim);
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  font-size: 1.15rem; font-weight: 900; line-height: 1;
-}
-.sy .sy-star.on {
-  border-color: var(--gold); background: rgba(245, 194, 107, .2); color: var(--gold);
-}
-.sy .sy-star-lbl { font-size: .75rem; font-weight: 800; }
-.sy .sy-priv-box {
-  padding: 10px 14px; border-radius: 16px; text-align: center; font-size: .9rem; font-weight: 700;
-  color: var(--dim); background: rgba(255, 255, 255, .04); border: 1px dashed var(--border-soft);
-}
-.sy .sy-save-bar {
-  display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 18px;
-  background: rgba(255, 255, 255, .04); border: 1px solid var(--border-soft);
-}
-.sy .sy-save-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.sy .sy-save-row > .btn { flex: 1 1 180px; }
-.sy .sy-save-hint { font-size: .8rem; color: var(--dim); text-align: center; margin: 0; }
-`;
+const CHOICE_WORD: Record<Choice, string> = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
 
-const CHOICE_LABEL: Record<Choice, string> = {
-  yes: 'Yes 🔥',
-  maybe: 'Maybe 🤔',
-  no: 'No 🙅',
-};
+/** Swipe distance (px) that commits a choice: 30% of the note's width, clamped; a fast flick commits from a third. */
+const SWIPE_MIN = 70;
+const SWIPE_MAX = 120;
+
+const BREATHER_TIPS = [
+  'Take a breath. Nothing is shared until you have both finished.',
+  'Go with your first feeling. You can always step back a note.',
+  'A No stays sealed forever. Only the yeses you share will open.',
+  'Maybe is a real answer: it opens only beside a Yes.',
+];
+
+const reduceMotion = (): boolean =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const heatDots = (heat: number): string => '●'.repeat(heat) + '○'.repeat(4 - heat);
+
+type Patch = (pub: SecretYesPub) => void;
 
 export function createUI(ctx: UICtx<SecretYesAction, SecretYesSettings>): GameUI<SecretYesPub, SecretYesPriv> {
-  injectStyle('secret-yes', CSS);
+  rememberCouple(ctx.settings.couple);
   const scr = new PartyScreen(ctx.mount, { className: 'sy' });
 
-  let lastCardKey = '';
+  let latest: { view: SecretYesView; viewer: Seat | null; canAct: boolean } | null = null;
+  /** What is on screen now; the same key means patch the live bits instead of rebuilding (keeps drags and scroll). */
+  let screenKey = '';
+  let patch: Patch | null = null;
+  /** Breathers already passed, per seat (by note index). */
+  const breatherAck: [Set<number>, Set<number>] = [new Set(), new Set()];
+  /** The current note's commit function (arrow keys), or null when no note is up. */
+  let commitNote: ((c: Choice) => void) | null = null;
+  let busy = false;
+  let busyTimer: ReturnType<typeof setTimeout> | null = null;
+  let rustleTimers: ReturnType<typeof setTimeout>[] = [];
+
+  // reveal-phase memory
   let enteredReveal = false;
-  let tonightOnly = false;
   let baselineSaved: SavedOverlaps | null = null;
   let savedThisRound = false;
-  let latestView: SecretYesView | null = null;
-  let latestViewer: Seat | null = null;
+  const animated = new Set<string>();
 
   const partnerName = (seat: Seat): string =>
     ctx.players[seat]?.name ?? ctx.settings.couple.partners[seat as 0 | 1]?.name ?? `Partner ${seat + 1}`;
-
   const actSeat = (viewer: Seat | null): Seat => viewer ?? ctx.localSeats[0] ?? 0;
 
-  function renderAnswering(pub: SecretYesPub, priv: SecretYesPriv | null, viewer: Seat | null): void {
-    const couple = ctx.settings.couple;
-    const seat = actSeat(viewer);
-    const otherSeat: Seat = seat === 0 ? 1 : 0;
+  /** Build a new screen; `build` may set `patch` for later updates of the same screen. */
+  const show = (key: string, build: () => void) => {
+    screenKey = key;
+    commitNote = null;
+    patch = null;
+    build();
+  };
 
-    if (!priv || pub.done[seat]) {
-      scr.setHeader('Answered', 'Waiting');
-      scr.setPrompt(
-        promptCard('Your answers are locked in', 'All set!', {
-          sub: 'Your "No" answers stay 100% private — only overlaps will ever be shown.',
-          tone: 'good',
-        }),
-      );
-      scr.setBody(
-        h(
-          'div',
-          { class: 'sy-wait-list' },
-          ...([0, 1] as const).map((s) =>
-            h(
-              'div',
-              { class: 'sy-wait-row' },
-              avatar(partnerName(s), s, 'sm'),
-              h('span', { class: 'sy-wait-name', text: s === seat && ctx.localSeats.length === 1 ? `${partnerName(s)} (You)` : partnerName(s) }),
-              h('span', {
-                class: 'sy-wait-stat',
-                text: pub.done[s] ? `${pub.total}/${pub.total} ✓` : `${pub.answered[s]}/${pub.total}`,
-              }),
-            ),
-          ),
-        ),
-        note(`Waiting for ${partnerName(otherSeat)} to finish…`, { pulse: true }),
-      );
-      scr.setFooter();
-      return;
+  const rerender = () => {
+    if (!latest) return;
+    screenKey = '';
+    render(latest.view, latest.viewer, latest.canAct);
+  };
+
+  // ---- shared pieces ----------------------------------------------------------------------------
+
+  /** "Envelope 2 of 4 · 12 of 40" over a bar split into envelopes. */
+  function progress(index: number, total: number, sorted: number): HTMLElement {
+    const env = envelopeAt(index, total);
+    const track = h('div', {
+      class: 'sy-prog-track',
+      attrs: {
+        role: 'progressbar',
+        'aria-label': 'Notes sorted',
+        'aria-valuemin': '0',
+        'aria-valuemax': String(total),
+        'aria-valuenow': String(sorted),
+      },
+    });
+    for (let e = 0; e < env.count; e++) {
+      const start = e * ENVELOPE_SIZE;
+      const size = Math.min(ENVELOPE_SIZE, total - start);
+      const filled = Math.max(0, Math.min(size, sorted - start));
+      const fillEl = h('i');
+      fillEl.style.transform = `scaleX(${size ? filled / size : 0})`;
+      const seg = h('span', { class: `sy-prog-seg${filled === size ? ' full' : ''}${e === env.n - 1 && filled < size ? ' cur' : ''}` }, fillEl);
+      seg.style.flexGrow = String(size);
+      track.append(seg);
     }
-
-    if (priv.itemId === null) {
-      lastCardKey = '';
-      scr.setHeader(`${priv.total} of ${priv.total}`, 'Ready');
-      scr.setPrompt(
-        promptCard('All answered!', `${priv.total} / ${priv.total} ready`, {
-          sub:
-            ctx.mode === 'pass'
-              ? `Lock in your answers, then hand the phone to ${partnerName(otherSeat)}.`
-              : 'Lock in your answers to reveal only what you both said Yes or Maybe to.',
-          tone: 'secret',
-        }),
-      );
-      scr.setBody(
-        note('Nothing is revealed until both partners finish. Any "No" stays strictly private.'),
-      );
-      scr.setFooter(
-        bigButton(
-          ctx.mode === 'pass' ? `Lock in & pass to ${partnerName(otherSeat)}` : 'Lock in my answers',
-          () => {
-            ctx.sound('claim');
-            ctx.act({ t: 'lock' }, seat);
-          },
-          { variant: 'good' },
-        ),
-        priv.index > 0
-          ? bigButton(
-              '← Review last item',
-              () => {
-                ctx.sound('click');
-                ctx.act({ t: 'back' }, seat);
-              },
-              { variant: 'ghost' },
-            )
-          : null,
-      );
-      return;
-    }
-
-    const item = DESIRE_BY_ID.get(priv.itemId);
-    const cat = item ? CATEGORY_MAP.get(item.category) : undefined;
-    const text = item ? fill(item.text, couple, seat as 0 | 1) : priv.itemId;
-    const cardKey = `${seat}:${priv.index}:${priv.itemId}`;
-    if (cardKey !== lastCardKey) {
-      lastCardKey = cardKey;
-      ctx.sound('deal');
-    }
-
-    const pct = priv.total > 0 ? Math.round(((priv.index + 1) / priv.total) * 100) : 0;
-    const progFill = h('div', { class: 'sy-prog-fill' });
-    progFill.style.width = `${pct}%`;
-    const progressBar = h(
+    const atEnd = index >= total;
+    return h(
       'div',
-      { class: 'sy-prog-wrap' },
+      { class: 'sy-prog' },
       h(
         'div',
-        { class: 'sy-prog-meta' },
-        h('span', { text: `${partnerName(seat)}: ${priv.index + 1} of ${priv.total}` }),
-        ctx.mode === 'online'
-          ? h('span', {
-              text: pub.done[otherSeat]
-                ? `${partnerName(otherSeat)}: Done ✓`
-                : `${partnerName(otherSeat)}: ${pub.answered[otherSeat]}/${pub.total}`,
-            })
-          : null,
+        { class: 'sy-prog-top' },
+        h('span', { class: 'sy-prog-env', text: atEnd ? `${env.count} envelope${env.count === 1 ? '' : 's'}` : `Envelope ${env.n} of ${env.count}` }),
+        h('span', { class: 'sy-prog-count', text: atEnd ? `${total} of ${total} sorted` : `${index + 1} of ${total}` }),
       ),
-      h('div', { class: 'sy-prog-track' }, progFill),
-    );
-
-    const heat = item?.heat ?? 1;
-    const meta = HEATS[heat];
-    const card = h(
-      'div',
-      { class: `cu-card heat-${heat}` },
-      h(
-        'div',
-        { class: 'cu-card-top' },
-        h('span', { class: 'cu-card-label', text: cat ? `${cat.emoji} ${cat.label}` : 'Desire' }),
-        heatBadge(heat),
-      ),
-      h('div', { class: 'cu-card-text', text }),
-      h(
-        'div',
-        { class: 'sy-card-meta' },
-        item?.role === 'give'
-          ? h('span', { class: 'sy-pill role', text: `You doing this for ${partnerName(otherSeat)}` })
-          : item?.role === 'receive'
-            ? h('span', { class: 'sy-pill role', text: `${partnerName(otherSeat)} doing this for you` })
-            : null,
-        priv.choice ? h('span', { class: 'sy-pill prev', text: `Saved: ${CHOICE_LABEL[priv.choice]}` }) : null,
-      ),
-    );
-    card.style.setProperty('--heat', meta.color);
-
-    const submitChoice = (choice: Choice) => {
-      ctx.sound(choice === 'yes' ? 'claim' : 'click');
-      ctx.act({ t: 'answer', itemId: priv.itemId!, choice }, seat);
-    };
-
-    const yesBtn = bigButton('Yes 🔥', () => submitChoice('yes'), { variant: 'good', sub: 'I want this' });
-    const maybeBtn = bigButton('Maybe 🤔', () => submitChoice('maybe'), { variant: 'primary', sub: 'Open to it' });
-    const noBtn = bigButton('No 🙅', () => submitChoice('no'), { variant: 'ghost', sub: 'Stays private' });
-    if (priv.choice === 'yes') yesBtn.classList.add('sy-choice-picked');
-    if (priv.choice === 'maybe') maybeBtn.classList.add('sy-choice-picked');
-    if (priv.choice === 'no') noBtn.classList.add('sy-choice-picked');
-
-    scr.setHeader(`${priv.index + 1} / ${priv.total}`, cat ? `${cat.emoji} ${cat.label}` : 'Secret Yes');
-    scr.setPrompt();
-    scr.setBody(progressBar, card);
-    scr.setFooter(
-      buttonRow(yesBtn, maybeBtn),
-      noBtn,
-      priv.index > 0
-        ? h(
-            'div',
-            { class: 'sy-back-row' },
-            h('button', {
-              class: 'btn small ghost',
-              text: '← Back to previous',
-              attrs: { type: 'button' },
-              on: {
-                click: () => {
-                  ctx.sound('click');
-                  ctx.act({ t: 'back' }, seat);
-                },
-              },
-            }),
-          )
-        : null,
+      track,
     );
   }
 
-  function renderMatchRow(m: RevealedMatch, pub: SecretYesPub, newKeys: Set<string>, seat: Seat): HTMLElement {
-    const couple = ctx.settings.couple;
-    const item = DESIRE_BY_ID.get(m.itemId);
-    const cat = item ? CATEGORY_MAP.get(item.category) : undefined;
-    const text = item ? fill(item.matchText ?? item.text, couple, m.giver) : m.key;
-    const starred = pub.tonight.includes(m.key);
-    const isOver = pub.phase === 'over';
-    const giverName = partnerName(m.giver);
-    const recvName = partnerName(m.giver === 0 ? 1 : 0);
+  /** Online only: how far the partner has got (a public count, never their answers). Returns the line and its patch. */
+  function partnerLine(pub: SecretYesPub, other: Seat): [HTMLElement, Patch] {
+    const el = h('p', { class: 'sy-partner', attrs: { 'aria-live': 'polite' } });
+    const set: Patch = (p) => {
+      const text = p.done[other] ? `${partnerName(other)} has locked in ✓` : `${partnerName(other)}: ${p.answered[other]} of ${p.total} sorted`;
+      if (el.textContent !== text) el.textContent = text;
+      el.classList.toggle('done', p.done[other]);
+    };
+    set(pub);
+    return [el, set];
+  }
 
-    const starBtn = h(
-      'button',
-      {
-        class: `sy-star${starred ? ' on' : ''}`,
-        attrs: {
-          type: 'button',
-          'aria-pressed': String(starred),
-          'aria-label': starred ? 'Remove from Tonight shortlist' : 'Add to Tonight shortlist',
-        },
-        on: {
-          click: () => {
-            ctx.sound('chip');
-            ctx.act({ t: 'star', key: m.key }, seat);
-          },
+  function backButton(seat: Seat, label = '← Previous note'): HTMLElement {
+    return h('button', {
+      class: 'btn small ghost sy-back',
+      text: label,
+      attrs: { type: 'button' },
+      on: {
+        click: () => {
+          if (busy) return;
+          sounds.back();
+          ctx.act({ t: 'back' }, seat);
         },
       },
-      h('span', { text: starred ? '⭐' : '☆' }),
-      h('span', { class: 'sy-star-lbl', text: 'Tonight' }),
-    );
-    starBtn.disabled = isOver;
+    });
+  }
 
-    return h(
+  const holdBusy = (key: string) => {
+    if (busyTimer) clearTimeout(busyTimer);
+    // If the move is refused (it should not be), give the screen back.
+    busyTimer = setTimeout(() => {
+      busy = false;
+      if (screenKey === key) rerender();
+    }, 2500);
+  };
+
+  // ---- answering --------------------------------------------------------------------------------
+
+  function renderAnswering(pub: SecretYesPub, priv: SecretYesPriv | null, viewer: Seat | null, canAct: boolean): void {
+    const seat = actSeat(viewer);
+    if (!priv || pub.done[seat]) return renderLocked(pub, seat);
+    if (priv.itemId === null) return renderAllSorted(pub, priv, seat, canAct);
+    if (isBreather(priv.index, priv.total) && !breatherAck[seat === 1 ? 1 : 0].has(priv.index)) {
+      return renderBreather(pub, priv, seat);
+    }
+    renderNote(pub, priv, seat, canAct);
+  }
+
+  function renderNote(pub: SecretYesPub, priv: SecretYesPriv, seat: Seat, canAct: boolean): void {
+    const key = `note:${seat}:${priv.index}:${priv.itemId}:${priv.choice}:${canAct}`;
+    if (key === screenKey) return patch?.(pub);
+    const fresh = !screenKey.startsWith(`note:${seat}:${priv.index}:`);
+    const other: Seat = seat === 0 ? 1 : 0;
+    const itemId = priv.itemId!;
+    const item = DESIRE_BY_ID.get(itemId);
+    const cat = item ? CATEGORY_MAP.get(item.category) : undefined;
+    const text = item ? fill(item.text, ctx.settings.couple, seat === 1 ? 1 : 0) : itemId;
+    const heat = item?.heat ?? 1;
+    const role =
+      item?.role === 'give' ? `You, for ${partnerName(other)}` : item?.role === 'receive' ? `${partnerName(other)}, for you` : null;
+
+    const card = h(
       'div',
-      { class: `sy-match ${m.tier}${starred ? ' starred' : ''}` },
+      {
+        class: `sy-note${fresh ? ' enter' : ''}${canAct ? '' : ' still'}`,
+        attrs: { role: 'group', 'aria-label': `Note ${priv.index + 1} of ${priv.total}`, 'aria-describedby': 'sy-swipe-hint' },
+      },
       h(
         'div',
-        { class: 'sy-match-main' },
+        { class: 'sy-note-top' },
+        h('span', { class: 'sy-note-cat', text: cat?.label ?? 'Desire' }),
+        h(
+          'span',
+          { class: 'sy-note-heat' },
+          h('span', { text: HEATS[heat].label }),
+          h('span', { class: 'sy-dots', text: heatDots(heat), attrs: { 'aria-hidden': 'true' } }),
+        ),
+      ),
+      h('p', { class: 'sy-note-text', text }),
+      role || priv.choice
+        ? h(
+            'div',
+            { class: 'sy-note-meta' },
+            role ? h('span', { class: 'sy-tag role', text: role }) : null,
+            priv.choice ? h('span', { class: 'sy-tag saved', text: `Your answer: ${CHOICE_WORD[priv.choice]}` }) : null,
+          )
+        : null,
+      ...(['yes', 'maybe', 'no'] as const).map((c) => h('span', { class: `sy-stamp ${c}`, text: CHOICE_WORD[c], attrs: { 'aria-hidden': 'true' } })),
+    );
+
+    const commit = (choice: Choice, fromSwipe = false) => {
+      if (busy || !canAct) return;
+      busy = true;
+      sounds.sort(choice);
+      card.style.setProperty(`--${choice}`, '1');
+      const go = () => ctx.act({ t: 'answer', itemId, choice }, seat);
+      if (reduceMotion()) go();
+      else {
+        const w = Math.max(window.innerWidth, 400);
+        const hgt = Math.max(window.innerHeight, 400);
+        card.classList.remove('dragging');
+        card.classList.add('flying');
+        card.style.transform =
+          choice === 'yes'
+            ? `translate(${w}px, 0) rotate(16deg)`
+            : choice === 'no'
+              ? `translate(${-w}px, 0) rotate(-16deg)`
+              : `translate(0, ${-hgt}px) rotate(-3deg)`;
+        card.style.opacity = '0';
+        setTimeout(go, fromSwipe ? 150 : 200);
+      }
+      holdBusy(key);
+    };
+
+    if (canAct) attachSwipe(card, (c) => commit(c, true));
+
+    const sortBtn = (c: Choice, label: string, sub: string) => {
+      const picked = priv.choice === c;
+      const b = h(
+        'button',
+        {
+          class: `btn sy-sort-btn ${c}${picked ? ' picked' : ''}`,
+          attrs: { type: 'button', 'aria-pressed': String(picked) },
+          on: { click: () => commit(c) },
+        },
+        h('span', { class: 'sy-sort-main', text: picked ? `✓ ${label}` : label }),
+        h('span', { class: 'sy-sort-sub', text: sub }),
+      );
+      b.disabled = !canAct;
+      return b;
+    };
+
+    show(key, () => {
+      if (fresh) sounds.note();
+      const [partner, setPartner] = ctx.mode === 'online' ? partnerLine(pub, other) : [null, null];
+      patch = setPartner;
+      scr.setPrompt();
+      scr.setBody(
+        progress(priv.index, priv.total, priv.index),
+        h('div', { class: 'sy-note-stage' }, card),
+        h('p', { class: 'sy-swipe-hint', attrs: { id: 'sy-swipe-hint' }, text: 'Swipe → Yes · ↑ Maybe · ← No' }),
+        partner,
+      );
+      scr.setFooter(
         h(
           'div',
-          { class: 'sy-card-meta' },
-          cat ? h('span', { class: 'sy-pill', text: `${cat.emoji} ${cat.label}` }) : null,
-          item ? heatBadge(item.heat) : null,
-          item?.role ? h('span', { class: 'sy-pill role', text: `${giverName} → ${recvName}` }) : null,
-          newKeys.has(m.key) ? h('span', { class: 'sy-pill new', text: '✨ New' }) : null,
+          { class: 'sy-sort', attrs: { role: 'group', 'aria-label': 'Sort this note' } },
+          sortBtn('no', '← No', 'stays sealed'),
+          sortBtn('maybe', '↑ Maybe', 'open to it'),
+          sortBtn('yes', 'Yes →', 'I want this'),
         ),
-        h('div', { class: 'sy-match-text', text }),
-      ),
-      starBtn,
-    );
+        priv.index > 0 ? backButton(seat) : null,
+      );
+      commitNote = canAct ? (c) => commit(c) : null;
+    });
+  }
+
+  /** Drag the note; past the threshold it is sorted that way. Direct manipulation, transform only, no layout per move. */
+  function attachSwipe(card: HTMLElement, onCommit: (c: Choice) => void): void {
+    let id: number | null = null;
+    let x0 = 0;
+    let y0 = 0;
+    let t0 = 0;
+    let dx = 0;
+    let dy = 0;
+    let thr = SWIPE_MAX;
+
+    const intent = (t: number): Choice | null => {
+      const ax = Math.abs(dx);
+      if (-dy > t * 0.8 && -dy > ax) return 'maybe';
+      if (ax > t && ax > Math.abs(dy)) return dx > 0 ? 'yes' : 'no';
+      return null;
+    };
+    const paint = () => {
+      const ax = Math.abs(dx);
+      const up = Math.max(0, -dy);
+      card.style.transform = `translate(${dx}px, ${Math.min(dy, 24)}px) rotate(${(dx * 0.04).toFixed(2)}deg)`;
+      card.style.setProperty('--yes', dx > 0 && ax >= up ? (Math.min(1, ax / thr)).toFixed(2) : '0');
+      card.style.setProperty('--no', dx < 0 && ax >= up ? (Math.min(1, ax / thr)).toFixed(2) : '0');
+      card.style.setProperty('--maybe', up > ax ? (Math.min(1, up / (thr * 0.8))).toFixed(2) : '0');
+    };
+    const reset = () => {
+      card.classList.remove('dragging');
+      card.style.transform = '';
+      for (const c of ['yes', 'maybe', 'no']) card.style.setProperty(`--${c}`, '0');
+    };
+
+    card.addEventListener('pointerdown', (e) => {
+      if (busy || id !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      id = e.pointerId;
+      x0 = e.clientX;
+      y0 = e.clientY;
+      t0 = e.timeStamp;
+      dx = dy = 0;
+      thr = Math.max(SWIPE_MIN, Math.min(SWIPE_MAX, card.offsetWidth * 0.3)); // one layout read per drag
+      try {
+        card.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      card.classList.add('dragging');
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      dy = e.clientY - y0;
+      paint();
+    });
+    const end = (e: PointerEvent, cancel: boolean) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      let c: Choice | null = null;
+      if (!cancel) {
+        c = intent(thr);
+        const fast = Math.hypot(dx, dy) / Math.max(1, e.timeStamp - t0) > 0.6;
+        if (!c && fast) c = intent(thr / 3);
+      }
+      if (c) onCommit(c);
+      else reset();
+    };
+    card.addEventListener('pointerup', (e) => end(e, false));
+    card.addEventListener('pointercancel', (e) => end(e, true));
+  }
+
+  function renderBreather(pub: SecretYesPub, priv: SecretYesPriv, seat: Seat): void {
+    const key = `breather:${seat}:${priv.index}`;
+    if (key === screenKey) return patch?.(pub);
+    const other: Seat = seat === 0 ? 1 : 0;
+    const done = envelopeAt(priv.index - 1, priv.total);
+    const left = done.count - done.n;
+    show(key, () => {
+      sounds.seal();
+      const [partner, setPartner] = ctx.mode === 'online' ? partnerLine(pub, other) : [null, null];
+      patch = setPartner;
+      scr.setPrompt();
+      scr.setBody(
+        progress(priv.index, priv.total, priv.index),
+        h(
+          'div',
+          { class: 'sy-breather', attrs: { role: 'status' } },
+          envelopeEl('sy-breather-env', 'heart', 'wax'),
+          h('h3', { class: 'sy-breather-title', text: `Envelope ${done.n} sealed` }),
+          h('p', { class: 'sy-breather-count', text: `${priv.index} of ${priv.total} sorted · ${left} envelope${left === 1 ? '' : 's'} to go` }),
+          h('p', { class: 'sy-breather-tip', text: BREATHER_TIPS[(done.n - 1) % BREATHER_TIPS.length]! }),
+        ),
+        partner,
+      );
+      scr.setFooter(
+        h('button', {
+          class: 'btn big primary sy-open-next',
+          text: `Open envelope ${done.n + 1}`,
+          attrs: { type: 'button' },
+          on: {
+            click: () => {
+              breatherAck[seat === 1 ? 1 : 0].add(priv.index);
+              rerender();
+            },
+          },
+        }),
+        backButton(seat),
+      );
+    });
+  }
+
+  function renderAllSorted(pub: SecretYesPub, priv: SecretYesPriv, seat: Seat, canAct: boolean): void {
+    const key = `sorted:${seat}:${canAct}`;
+    if (key === screenKey) return patch?.(pub);
+    const other: Seat = seat === 0 ? 1 : 0;
+    const pass = ctx.mode === 'pass';
+    show(key, () => {
+      sounds.seal();
+      const [partner, setPartner] = !pass ? partnerLine(pub, other) : [null, null];
+      patch = setPartner;
+      const lock = h('button', {
+        class: 'btn big primary sy-lock',
+        text: pass ? `Seal & pass to ${partnerName(other)}` : 'Seal & lock in',
+        attrs: { type: 'button' },
+        on: {
+          click: () => {
+            if (busy || !canAct) return;
+            busy = true;
+            sounds.seal();
+            ctx.act({ t: 'lock' }, seat);
+            holdBusy(key);
+          },
+        },
+      });
+      lock.disabled = !canAct;
+      scr.setPrompt();
+      scr.setBody(
+        progress(priv.total, priv.total, priv.total),
+        h(
+          'div',
+          { class: 'sy-breather' },
+          envelopeEl('sy-breather-env', 'heart', 'wax'),
+          h('h3', { class: 'sy-breather-title', text: `All ${priv.total} notes sorted` }),
+          h('p', {
+            class: 'sy-breather-tip',
+            text: pass
+              ? `Seal them to lock in, then hand the phone to ${partnerName(other)}. Nothing opens until you have both finished.`
+              : 'Seal them to lock in. Nothing opens until you have both finished.',
+          }),
+        ),
+        partner,
+      );
+      scr.setFooter(lock, backButton(seat, '← Review the last note'));
+    });
+  }
+
+  /** "Locked in ✓": what the partner who just finished sees (on one phone, during the shell's linger). */
+  function renderLocked(pub: SecretYesPub, seat: Seat): void {
+    const key = `locked:${seat}`;
+    if (key === screenKey) return patch?.(pub);
+    const other: Seat = seat === 0 ? 1 : 0;
+    const pass = ctx.mode === 'pass';
+    show(key, () => {
+      const [partner, setPartner] = !pass ? partnerLine(pub, other) : [null, null];
+      patch = setPartner;
+      scr.setPrompt();
+      scr.setBody(
+        h(
+          'div',
+          { class: 'sy-locked', attrs: { role: 'status' } },
+          sealEl('check', 'wax', 'sy-locked-seal'),
+          h('h3', { class: 'sy-locked-title', text: 'Locked in ✓' }),
+          h('p', {
+            class: 'sy-locked-sub',
+            text: pass ? `Your notes are sealed. Pass the phone to ${partnerName(other)}.` : `Your notes are sealed. Waiting for ${partnerName(other)}…`,
+          }),
+          partner,
+          h('p', { class: 'sy-locked-foot', text: 'Only the notes you both want will open. Every No stays sealed.' }),
+        ),
+      );
+      scr.setFooter();
+    });
+  }
+
+  // ---- reveal -----------------------------------------------------------------------------------
+
+  function clearRustles(): void {
+    for (const t of rustleTimers) clearTimeout(t);
+    rustleTimers = [];
   }
 
   function renderReveal(pub: SecretYesPub, viewer: Seat | null): void {
+    const seat = actSeat(viewer);
     if (!enteredReveal) {
       enteredReveal = true;
       baselineSaved = loadSavedOverlaps();
-      if (pub.phase === 'reveal') ctx.sound('claim');
+      if (pub.phase === 'reveal') sounds.chime();
     }
 
-    const seat = actSeat(viewer);
-    const isOver = pub.phase === 'over';
-
-    if (pub.endReason === 'empty') {
-      scr.setHeader('No items', 'Empty');
-      scr.setPrompt(
-        promptCard('Secret Yes', 'No matching items', {
-          sub: 'No desires matched your current heat, limit, and category filters.',
-          tone: 'normal',
-        }),
-      );
-      scr.setBody(note('Try raising heat, picking more categories, or relaxing a filter.'));
-      scr.setFooter();
+    if (pub.endReason === 'empty' || (pub.endReason === 'left' && (!pub.done[0] || !pub.done[1]))) {
+      const empty = pub.endReason === 'empty';
+      const key = `end:${pub.endReason}`;
+      if (key === screenKey) return;
+      show(key, () => {
+        scr.setPrompt();
+        scr.setBody(
+          h(
+            'div',
+            { class: 'sy-breather' },
+            envelopeEl('sy-breather-env', 'plain', 'ink'),
+            h('h3', { class: 'sy-breather-title', text: empty ? 'No notes to sort' : 'Ended early' }),
+            h('p', {
+              class: 'sy-breather-tip',
+              text: empty
+                ? 'No desires fit your heat, limits and categories. Try more categories or a higher heat.'
+                : 'A partner left before you both finished. Every answer stayed sealed.',
+            }),
+          ),
+        );
+        scr.setFooter();
+      });
       return;
     }
 
-    if (pub.endReason === 'left' && (!pub.done[0] || !pub.done[1])) {
-      scr.setHeader('Ended early', 'Private');
-      scr.setPrompt(
-        promptCard('Secret Yes', 'Match ended early', {
-          sub: 'A partner disconnected before both finished — all answers stayed private.',
-          tone: 'normal',
-        }),
-      );
-      scr.setBody();
-      scr.setFooter();
-      return;
-    }
+    const key = `reveal:${pub.matches.map((m) => m.key).join(',')}:${savedThisRound}:${baselineSaved ? 1 : 0}`;
+    if (key !== screenKey) buildReveal(pub, seat, key);
+    patch?.(pub);
+  }
 
-    const newKeys = findNewMatches(pub.matches, baselineSaved);
-    const yesMatches = pub.matches.filter((m) => m.tier === 'yes');
-    const maybeMatches = pub.matches.filter((m) => m.tier === 'maybe');
+  function buildReveal(pub: SecretYesPub, seat: Seat, key: string): void {
+    clearRustles();
+    const couple = ctx.settings.couple;
+    const newKeys = baselineSaved ? findNewMatches(pub.matches, baselineSaved) : new Set<string>();
+    const yes = pub.matches.filter((m) => m.tier === 'yes');
+    const maybe = pub.matches.filter((m) => m.tier === 'maybe');
+    const stars = new Map<string, HTMLButtonElement>();
+    const animate = !reduceMotion();
+    let order = 0;
 
-    const shownList = tonightOnly ? pub.matches.filter((m) => pub.tonight.includes(m.key)) : pub.matches;
-    const shownYes = shownList.filter((m) => m.tier === 'yes');
-    const shownMaybe = shownList.filter((m) => m.tier === 'maybe');
-
-    scr.setHeader(
-      isOver ? 'Finished' : 'Reveal',
-      `${pub.matches.length} overlap${pub.matches.length === 1 ? '' : 's'}`,
-    );
-
-    if (pub.matches.length === 0) {
-      scr.setPrompt(
-        promptCard('All done', 'No overlaps this time', {
-          sub: `${pub.privateCount} item${pub.privateCount === 1 ? '' : 's'} stayed private.`,
-          tone: 'normal',
-        }),
-      );
-    } else {
-      scr.setPrompt(
-        promptCard(
-          'Mutual desires',
-          `${pub.matches.length} overlap${pub.matches.length === 1 ? '' : 's'}`,
-          {
-            sub: `${yesMatches.length} both Yes · ${maybeMatches.length} worth talking about · ${pub.privateCount} private`,
-            tone: 'good',
+    const envelope = (m: RevealedMatch): HTMLElement => {
+      const item = DESIRE_BY_ID.get(m.itemId);
+      const cat = item ? CATEGORY_MAP.get(item.category) : undefined;
+      const first = !animated.has(m.key);
+      animated.add(m.key);
+      const i = order++;
+      const glyph = m.tier === 'yes' ? 'heart' : 'talk';
+      const tone = m.tier === 'yes' ? 'wax' : 'gold';
+      const star = h(
+        'button',
+        {
+          class: 'sy-star',
+          attrs: { type: 'button', 'aria-pressed': 'false' },
+          on: {
+            click: () => {
+              sounds.star(star.getAttribute('aria-pressed') !== 'true');
+              ctx.act({ t: 'star', key: m.key }, seat);
+            },
           },
-        ),
+        },
+        h('span', { class: 'sy-star-ico', attrs: { 'aria-hidden': 'true' } }),
+        h('span', { class: 'sy-star-lbl' }),
       );
-    }
-
-    const bodyNodes: (HTMLElement | null)[] = [];
-
-    if (baselineSaved && newKeys.size > 0) {
-      bodyNodes.push(
-        h('div', {
-          class: 'sy-new-banner',
-          text: `✨ ${newKeys.size} new match${newKeys.size === 1 ? '' : 'es'} since last time!`,
-        }),
-      );
-    }
-
-    if (pub.matches.length > 0) {
-      const rerender = () => {
-        if (latestView) render(latestView, latestViewer, !isOver);
-      };
-      bodyNodes.push(
+      stars.set(m.key, star);
+      const el = h(
+        'article',
+        { class: `sy-env ${m.tier}${first && animate ? ' anim' : ''}` },
         h(
           'div',
-          { class: 'sy-tabs', attrs: { role: 'tablist' } },
-          h('button', {
-            class: `sy-tab${!tonightOnly ? ' on' : ''}`,
-            text: `All matches (${pub.matches.length})`,
-            attrs: { type: 'button', role: 'tab', 'aria-selected': String(!tonightOnly) },
-            on: {
-              click: () => {
-                tonightOnly = false;
-                rerender();
-              },
-            },
-          }),
-          h('button', {
-            class: `sy-tab${tonightOnly ? ' on' : ''}`,
-            text: `Tonight ⭐ (${pub.tonight.length})`,
-            attrs: { type: 'button', role: 'tab', 'aria-selected': String(tonightOnly) },
-            on: {
-              click: () => {
-                tonightOnly = true;
-                rerender();
-              },
-            },
-          }),
+          { class: 'sy-env-note' },
+          h(
+            'div',
+            { class: 'sy-env-top' },
+            sealEl(glyph, tone, 'sy-env-seal'),
+            h('span', { class: 'sy-env-tier', text: TIER_WORDS[m.tier] }),
+            cat ? h('span', { class: 'sy-env-cat', text: cat.label }) : null,
+            newKeys.has(m.key) ? h('span', { class: 'sy-tag new', text: 'New' }) : null,
+          ),
+          h('p', { class: 'sy-env-text', text: matchText(m, couple) }),
+          h(
+            'div',
+            { class: 'sy-env-foot' },
+            item?.role ? h('span', { class: 'sy-env-who', text: `${partnerName(m.giver)} → ${partnerName(m.giver === 0 ? 1 : 0)}` }) : h('span'),
+            star,
+          ),
         ),
+        h('div', { class: 'sy-env-flap', attrs: { 'aria-hidden': 'true' } }),
+        sealEl(glyph, tone, 'sy-env-closed-seal'),
       );
+      // One by one: the first eight open slowly with a rustle each, the rest follow quickly.
+      const delay = 250 + (i < 8 ? i * 520 : 8 * 520 + (i - 8) * 90);
+      el.style.setProperty('--d', `${delay}ms`);
+      if (first && animate && i < 8) rustleTimers.push(setTimeout(() => sounds.rustle(), delay));
+      return el;
+    };
 
-      if (tonightOnly && shownList.length === 0) {
-        bodyNodes.push(note('Tap ☆ Tonight on any match to build your shortlist for tonight.'));
-      }
-      if (shownYes.length > 0) {
-        bodyNodes.push(h('div', { class: 'sy-sec-head', text: 'You both want this 🔥' }));
-        bodyNodes.push(
-          h('div', { class: 'sy-match-list' }, ...shownYes.map((m) => renderMatchRow(m, pub, newKeys, seat))),
-        );
-      }
-      if (shownMaybe.length > 0) {
-        bodyNodes.push(h('div', { class: 'sy-sec-head maybe', text: 'Worth talking about' }));
-        bodyNodes.push(
-          h('div', { class: 'sy-match-list' }, ...shownMaybe.map((m) => renderMatchRow(m, pub, newKeys, seat))),
-        );
-      }
-    }
+    const section = (title: string, sub: string, tier: 'yes' | 'maybe', list: RevealedMatch[]) =>
+      list.length
+        ? h(
+            'section',
+            { class: `sy-rev-sec ${tier}` },
+            h('h4', { class: 'sy-rev-h' }, h('span', { text: title }), h('small', { text: sub })),
+            ...list.map(envelope),
+          )
+        : null;
 
-    bodyNodes.push(
-      h('div', {
-        class: 'sy-priv-box',
-        text: `🔒 ${pub.privateCount} other item${pub.privateCount === 1 ? '' : 's'} stayed private`,
-      }),
+    const minis = h('span', { class: 'sy-sealed-minis', attrs: { 'aria-hidden': 'true' } });
+    for (let i = 0; i < Math.min(pub.privateCount, 5); i++) minis.append(envelopeEl('sy-sealed-mini', 'plain', 'ink'));
+    const sealedRow = h(
+      'div',
+      { class: 'sy-sealed' },
+      minis,
+      h('span', { class: 'sy-sealed-text', text: sealedLine(pub.privateCount) }),
     );
 
+    let saveBar: HTMLElement | null = null;
     if (pub.matches.length > 0) {
-      const hasSavedNow = savedThisRound || baselineSaved !== null;
       const saveBtn = h('button', {
-        class: `btn small${savedThisRound ? ' good' : ''}`,
-        text: savedThisRound ? '✓ Saved on this device' : '💾 Save overlaps on this device',
+        class: 'btn small',
+        text: savedThisRound ? '✓ Kept on this device' : 'Keep these matches on this device',
         attrs: { type: 'button' },
         on: {
           click: () => {
             saveOverlaps(pub.matches);
             savedThisRound = true;
-            ctx.sound('claim');
-            if (latestView) render(latestView, latestViewer, !isOver);
+            sounds.seal();
+            rerender();
           },
         },
       });
       saveBtn.disabled = savedThisRound;
-
-      const clearBtn = hasSavedNow
-        ? h('button', {
-            class: 'btn small ghost',
-            text: 'Clear saved',
-            attrs: { type: 'button' },
-            on: {
-              click: () => {
-                clearSavedOverlaps();
-                baselineSaved = null;
-                savedThisRound = false;
-                ctx.sound('click');
-                if (latestView) render(latestView, latestViewer, !isOver);
-              },
-            },
-          })
-        : null;
-
-      bodyNodes.push(
+      saveBar = h(
+        'div',
+        { class: 'sy-save' },
         h(
           'div',
-          { class: 'sy-save-bar' },
-          h('div', { class: 'sy-save-row' }, saveBtn, clearBtn),
-          h('p', {
-            class: 'sy-save-hint',
-            text: 'Optional · Stored only in this browser (overlaps only — never saves No’s).',
-          }),
+          { class: 'sy-save-row' },
+          saveBtn,
+          savedThisRound || baselineSaved
+            ? h('button', {
+                class: 'btn small ghost',
+                text: 'Forget kept matches',
+                attrs: { type: 'button' },
+                on: {
+                  click: () => {
+                    clearSavedOverlaps();
+                    baselineSaved = null;
+                    savedThisRound = false;
+                    sounds.back();
+                    rerender();
+                  },
+                },
+              })
+            : null,
         ),
+        h('p', { class: 'sy-save-hint', text: 'Optional. Only matches are kept, only in this browser, so next time new ones are marked New.' }),
       );
     }
 
-    scr.setBody(...bodyNodes);
+    const n = pub.matches.length;
+    const head = h(
+      'header',
+      { class: 'sy-rev-head' },
+      h('h3', { class: 'sy-rev-title', text: n === 0 ? 'No envelopes opened' : `${n} envelope${n === 1 ? '' : 's'} opened` }),
+      h('p', {
+        class: 'sy-rev-sub',
+        text:
+          n === 0
+            ? 'None of your notes matched this time. Different nights, different answers.'
+            : `${yes.length} both yes · ${maybe.length} worth talking about · ${pub.privateCount} stayed sealed`,
+      }),
+    );
+    const newCount = newKeys.size;
 
-    if (!isOver) {
-      scr.setFooter(
-        bigButton(
-          'Finish & wrap up',
-          () => {
-            ctx.sound('win');
-            ctx.act({ t: 'finish' }, seat);
-          },
-          { variant: 'primary' },
-        ),
+    show(key, () => {
+      scr.setPrompt();
+      scr.setBody(
+        head,
+        newCount > 0 ? h('p', { class: 'sy-new', text: `${newCount} new since last time` }) : null,
+        section('Both yes', 'you both want this', 'yes', yes),
+        section('Worth talking about', 'one yes, one maybe', 'maybe', maybe),
+        sealedRow,
+        saveBar,
       );
-    } else {
-      scr.setFooter();
-    }
+      patch = (p) => {
+        const over = p.phase === 'over';
+        for (const [k, b] of stars) {
+          const on = p.tonight.includes(k);
+          b.setAttribute('aria-pressed', String(on));
+          b.setAttribute('aria-label', on ? 'Starred for tonight. Tap to unstar' : 'Star for tonight');
+          b.classList.toggle('on', on);
+          b.closest('.sy-env')?.classList.toggle('starred', on);
+          b.firstElementChild!.textContent = on ? '★' : '☆';
+          b.lastElementChild!.textContent = on ? 'Tonight' : 'Star';
+          b.disabled = over;
+        }
+        if (over) {
+          scr.setFooter();
+          return;
+        }
+        const t = p.tonight.length;
+        scr.setFooter(
+          n > 0 ? h('p', { class: 'sy-star-hint', text: 'Star the notes you want for tonight.' }) : null,
+          h(
+            'button',
+            {
+              class: 'btn big primary sy-finish',
+              attrs: { type: 'button' },
+              on: {
+                click: () => {
+                  sounds.chime();
+                  ctx.act({ t: 'finish' }, seat);
+                },
+              },
+            },
+            h('span', { class: 'big-main', text: 'Finish' }),
+            h('span', { class: 'big-sub', text: n === 0 ? 'Close the envelopes' : t ? `${t} starred for tonight` : 'Nothing starred yet' }),
+          ),
+        );
+      };
+    });
   }
 
-  function render(view: SecretYesView, viewer: Seat | null, _canAct: boolean): void {
-    latestView = view;
-    latestViewer = viewer;
-    const { pub, priv } = view;
+  // ---- dispatch ---------------------------------------------------------------------------------
 
+  function render(view: SecretYesView, viewer: Seat | null, canAct: boolean): void {
+    latest = { view, viewer, canAct };
+    const { pub, priv } = view;
+    scr.el.dataset.phase = pub.phase;
     if (pub.phase === 'answer') {
-      enteredReveal = false;
-      tonightOnly = false;
-      savedThisRound = false;
-      renderAnswering(pub, priv, viewer);
+      if (enteredReveal) {
+        // Rematch: start fresh.
+        enteredReveal = false;
+        savedThisRound = false;
+        animated.clear();
+        breatherAck[0].clear();
+        breatherAck[1].clear();
+        clearRustles();
+      }
+      const before = screenKey;
+      renderAnswering(pub, priv, viewer, canAct);
+      if (screenKey !== before) {
+        busy = false;
+        if (busyTimer) clearTimeout(busyTimer);
+        busyTimer = null;
+      }
       return;
     }
-
+    busy = false;
     renderReveal(pub, viewer);
   }
+
+  const onKey = (e: KeyboardEvent) => {
+    if (!commitNote || e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+    if (document.documentElement.classList.contains('modal-open') || !scr.el.isConnected || scr.el.closest('[hidden]')) return;
+    const c: Choice | null = e.key === 'ArrowRight' ? 'yes' : e.key === 'ArrowLeft' ? 'no' : e.key === 'ArrowUp' ? 'maybe' : null;
+    if (!c) return;
+    e.preventDefault();
+    commitNote(c);
+  };
+  document.addEventListener('keydown', onKey);
 
   return {
     update(view, viewer, canAct) {
       render(view, viewer, canAct);
     },
     destroy() {
+      document.removeEventListener('keydown', onKey);
+      clearRustles();
+      if (busyTimer) clearTimeout(busyTimer);
       scr.destroy();
     },
   };

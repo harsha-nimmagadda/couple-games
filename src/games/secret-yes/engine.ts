@@ -511,11 +511,11 @@ export function summary(p: SecretYesPub): ViewSummary {
     if (p.endReason === 'empty') {
       text = 'No eligible items matched these filters.';
     } else if (p.endReason === 'left' && (!p.done[0] || !p.done[1])) {
-      text = 'Ended early — all answers stayed private.';
+      text = 'Ended early: every answer stayed sealed.';
     } else {
       const m = p.matches.length;
       const t = p.tonight.length;
-      text = `${m} match${m === 1 ? '' : 'es'}${t > 0 ? ` · ${t} on Tonight's shortlist` : ''} · ${p.privateCount} stayed private`;
+      text = `${m} match${m === 1 ? '' : 'es'}${t > 0 ? ` · ${t} on Tonight's shortlist` : ''} · ${p.privateCount} stayed sealed`;
     }
     const outcome: Outcome = { winners: live, text };
     return { toAct: [], passTo: null, status: 'Done', outcome };
@@ -523,10 +523,12 @@ export function summary(p: SecretYesPub): ViewSummary {
 
   if (p.phase === 'reveal') {
     const m = p.matches.length;
+    // Starring and Finish are housekeeping either partner may do: no "Your turn" banner.
     return {
       toAct: live,
       passTo: null,
-      status: `${m} match${m === 1 ? '' : 'es'} · Pick Tonight's shortlist`,
+      quiet: true,
+      status: `${m} envelope${m === 1 ? '' : 's'} opened · star tonight's`,
       outcome: null,
     };
   }
@@ -540,15 +542,18 @@ export function summary(p: SecretYesPub): ViewSummary {
       passTo: pt,
       lingerMs: LINGER_MS,
       scores,
-      status: `Answering privately (${p.answered[pt ?? 0]}/${p.total})`,
+      status: `Answering privately · ${p.answered[pt ?? 0]} of ${p.total}`,
       outcome: null,
     };
   }
 
+  // Online: both partners answer at their own pace, so when one locks in the other must not get a "Your turn!" banner
+  // in the middle of their notes.
   const toAct = live.filter((s) => !p.done[s]);
   return {
     toAct,
     passTo: null,
+    quiet: true,
     scores,
     status: 'Answer privately on your phone',
     outcome: null,

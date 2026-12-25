@@ -1,22 +1,25 @@
 /** Lightweight shelf data for secret-yes: always loaded (home, lobby). The full game loads on demand (index.ts). */
 import type { GameMeta } from '../types';
 
-/** Home-card icon: overlapping desire cards with a shared heart checkmark. viewBox 0 0 100 100. */
+/** Home-card icon: a cream envelope closed with a red wax heart seal, a note peeking out. viewBox 0 0 100 100. */
 const icon = `
-  <rect x="14" y="20" width="48" height="62" rx="12" transform="rotate(-10 38 51)" fill="#f5c26b" stroke="#1b1035" stroke-width="4"/>
-  <rect x="36" y="18" width="48" height="62" rx="12" transform="rotate(8 60 49)" fill="#ff5c8a" stroke="#1b1035" stroke-width="4"/>
-  <path d="M60 35 c-4 0-7 3-8 6 c-1-3-4-6-8-6 c-6 0-10 5-10 11 c0 10 13 18 18 22 c5-4 18-12 18-22 c0-6-4-11-10-11 z" fill="#fff5f8" stroke="#1b1035" stroke-width="3.5"/>
-  <path d="M24 38 l5 5 l10-10" fill="none" stroke="#1b1035" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  <rect x="26" y="14" width="48" height="40" rx="4" transform="rotate(-6 50 34)" fill="#fffaf2" stroke="#1b1035" stroke-width="4"/>
+  <path d="M34 26 h26 M34 35 h18" transform="rotate(-6 50 34)" stroke="#1b1035" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="12" y="38" width="76" height="50" rx="7" fill="#f3e2c8" stroke="#1b1035" stroke-width="4"/>
+  <path d="M14 41 L50 66 L86 41" fill="#ead3b2" stroke="#1b1035" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="50" cy="66" r="12.5" fill="#d23a52" stroke="#1b1035" stroke-width="3.5"/>
+  <path d="M50 73c-.5-.4-6-4-6-7.7 0-1.9 1.4-3.3 3.2-3.3 1.2 0 2.2.6 2.8 1.6.6-1 1.6-1.6 2.8-1.6 1.8 0 3.2 1.4 3.2 3.3 0 3.7-5.5 7.3-6 7.7z" fill="#fff5f8"/>`;
 
 export const meta: GameMeta = {
   id: 'secret-yes',
   name: 'Secret Yes',
-  blurb: 'Privately answer Yes, Maybe, or No to desires — only mutual matches are revealed.',
+  blurb: 'Sort sealed notes of desires into Yes, Maybe or No. Only the ones you both want ever open.',
   rules: [
-    'Both partners privately answer Yes, Maybe, or No to the same list of desires.',
-    'A "No" is never revealed to your partner — only mutual overlaps appear at the end.',
-    'Both Yes shows "You both want this 🔥"; Yes + Maybe shows "Worth talking about".',
-    'Star favourites from your matches to build a shared "Tonight" shortlist.',
+    'Each of you privately sorts the same desires: swipe right for Yes, up for Maybe, left for No (or tap the buttons).',
+    'Notes come in envelopes of 10 with a short breather between. You can always step back a note.',
+    'When you have both locked in, only matching envelopes open: "Both yes", or "Worth talking about" for a Yes and a Maybe.',
+    'Every No, and every answer that did not match, stays sealed forever. Your partner never sees it.',
+    'Star the matches you want for tonight; they top your stack at the end.',
   ],
   minPlayers: 2,
   maxPlayers: 2,

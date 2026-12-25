@@ -1,0 +1,450 @@
+/*
+ * Secret Yes, "Sealed Notes": the one light world in Just Us. Cream writing paper, ink, red wax and a little gold.
+ * Instrument Serif for notes and titles, Work Sans for the UI. Every rule is scoped to this game.
+ * Motion: the signature is the envelope opening (flap lifts, seal cracks, the note rises), plus notes sliding out and
+ * being sorted away. CSS transform/opacity only; JS adds the opening class only without reduced motion.
+ * Contrast (on cream #f3e9dc): ink 13:1, ink-2 #6b5f73 5:1, wax #b3263b 5.6:1, gold-ink #7a5a12 5.4:1;
+ * white on wax 6.8:1, ink on gold #c9a24a 6.4:1.
+ */
+html[data-game="secret-yes"] {
+  --sy-cream: #f3e9dc;
+  --sy-cream-2: #eadcc8;
+  --sy-paper: #fffaf2;
+  --sy-env: #ecdcc4;
+  --sy-env-dark: #dcc5a3;
+  --sy-line: #d9c8b4;
+  --sy-ink: #2b2233;
+  --sy-ink-2: #6b5f73;
+  --sy-wax: #b3263b;
+  --sy-wax-hi: #c9354c;
+  --sy-wax-dark: #861b2c;
+  --sy-gold: #c9a24a;
+  --sy-gold-ink: #7a5a12;
+  --sy-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --sy-sans: 'Work Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --bg: var(--sy-cream);
+  --bg-2: var(--sy-cream-2);
+  --panel: rgba(255, 250, 242, .82);
+  --panel-2: #fffdf8;
+  --panel-solid: var(--sy-paper);
+  --input-bg: #fffdf8;
+  --border: rgba(43, 34, 51, .26);
+  --border-soft: rgba(43, 34, 51, .13);
+  --text: var(--sy-ink);
+  --dim: var(--sy-ink-2);
+  --accent: var(--sy-wax);
+  --accent-ink: #fff;
+  --gold: var(--sy-gold-ink);
+  --pink: var(--sy-wax);
+  --cyan: var(--sy-wax);
+  --lime: var(--sy-gold);
+  --good: #2e6b47;
+  --danger: var(--sy-wax);
+  --warn: var(--sy-gold-ink);
+  --font: var(--sy-sans);
+  --font-display: var(--sy-serif);
+  --shadow: 0 10px 24px -14px rgba(43, 34, 51, .4);
+  color-scheme: light;
+  font-synthesis-weight: none;
+  background-color: var(--sy-cream);
+}
+html[data-game="secret-yes"] body {
+  background-color: var(--sy-cream);
+  background-image:
+    radial-gradient(ellipse at 18% 0%, rgba(255, 255, 255, .7) 0%, transparent 55%),
+    radial-gradient(ellipse at 90% 100%, rgba(201, 162, 74, .12) 0%, transparent 55%);
+}
+html[data-game="secret-yes"] ::placeholder { color: rgba(107, 95, 115, .75); }
+html[data-game="secret-yes"] :focus-visible { outline-color: var(--sy-wax); }
+
+/* ---- shell: type, bar, strip, buttons, dialogs, curtain, banner, pause ---- */
+html[data-game="secret-yes"] :is(h1, h2, h3, .mbar-title h2, .modal-title, .curtain-big, .pause-title, .game-name, .room-code, .turn-banner) {
+  font-family: var(--sy-serif); font-weight: 400; letter-spacing: .005em;
+}
+html[data-game="secret-yes"] .mbar-title h2 { font-size: 1.6rem; color: var(--sy-ink); }
+html[data-game="secret-yes"] .mbar-status { font-size: .84rem; color: var(--sy-ink-2); font-weight: 500; }
+html[data-game="secret-yes"] .icon-btn { border-width: 1px; background: var(--sy-paper); }
+html[data-game="secret-yes"] .icon-btn:hover { background: #fff; border-color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .badge-count { color: #fff; }
+html[data-game="secret-yes"] .btn {
+  border-width: 1px; border-radius: 14px; font-weight: 600; background: var(--sy-paper); color: var(--sy-ink);
+  box-shadow: 0 2px 0 rgba(43, 34, 51, .12);
+}
+html[data-game="secret-yes"] .btn:hover:not(:disabled) { background: #fff; border-color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .btn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+html[data-game="secret-yes"] .btn.big { border-radius: 16px; }
+html[data-game="secret-yes"] :is(.btn.primary, .btn.good) {
+  background: var(--sy-wax); color: #fff; border-color: transparent; box-shadow: 0 3px 0 var(--sy-wax-dark);
+}
+html[data-game="secret-yes"] :is(.btn.primary, .btn.good):hover:not(:disabled) { background: var(--sy-wax-hi); filter: none; border-color: transparent; }
+html[data-game="secret-yes"] .btn.ghost { background: transparent; box-shadow: none; }
+html[data-game="secret-yes"] .btn.ghost:hover:not(:disabled) { background: rgba(43, 34, 51, .05); }
+html[data-game="secret-yes"] .btn.danger { color: var(--sy-wax-dark); border-color: var(--sy-wax); background: var(--sy-paper); }
+html[data-game="secret-yes"] .btn.danger:hover:not(:disabled) { background: rgba(179, 38, 59, .08); }
+html[data-game="secret-yes"] .btn.bad, html[data-game="secret-yes"] .pk-big.danger { background: var(--sy-wax); color: #fff; box-shadow: 0 3px 0 var(--sy-wax-dark); }
+html[data-game="secret-yes"] .btn.active { color: var(--sy-wax-dark); border-color: var(--sy-wax); background: rgba(179, 38, 59, .07); }
+html[data-game="secret-yes"] .btn.link, html[data-game="secret-yes"] button.link { color: var(--sy-wax); }
+html[data-game="secret-yes"] .big-sub { font-weight: 500; opacity: .9; }
+html[data-game="secret-yes"] .pk-big { box-shadow: 0 2px 0 rgba(43, 34, 51, .12); }
+html[data-game="secret-yes"] .pk-big.primary { box-shadow: 0 3px 0 var(--sy-wax-dark); }
+html[data-game="secret-yes"] .cu-skip { color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .strip .chip { background: var(--sy-paper); border: 1px solid var(--sy-line); color: var(--sy-ink); font-weight: 600; }
+html[data-game="secret-yes"] .strip .chip.me { border-color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .strip .chip.active { border-color: var(--sy-wax); transform: none; box-shadow: inset 0 0 0 1px var(--sy-wax); }
+html[data-game="secret-yes"] .strip .chip .chip-score { color: var(--sy-ink-2); font-weight: 700; }
+html[data-game="secret-yes"] .strip .chip.won { background: var(--sy-paper); color: var(--sy-ink); border-color: var(--sy-wax); }
+html[data-game="secret-yes"] .strip .chip.won .chip-score { color: var(--sy-wax); }
+html[data-game="secret-yes"] .avatar { box-shadow: inset 0 0 0 1px rgba(43, 34, 51, .25); }
+html[data-game="secret-yes"] .backdrop { background: rgba(43, 34, 51, .42); }
+html[data-game="secret-yes"] .modal {
+  background: var(--sy-paper); border: 1px solid var(--sy-line); border-radius: 18px;
+  box-shadow: 0 30px 60px -20px rgba(43, 34, 51, .55), 0 0 0 6px rgba(255, 250, 242, .35);
+}
+html[data-game="secret-yes"] .modal[data-scrolled] .modal-head { box-shadow: 0 6px 12px -10px rgba(43, 34, 51, .4); }
+html[data-game="secret-yes"] .modal-title { color: var(--sy-ink); font-size: 1.85rem; }
+html[data-game="secret-yes"] .modal-close { border-width: 1px; color: var(--sy-ink); }
+html[data-game="secret-yes"] .modal-foot { border-top-color: var(--sy-line); }
+html[data-game="secret-yes"] .result-text { color: var(--sy-ink); }
+html[data-game="secret-yes"] .toast { background: var(--sy-paper); border-width: 1px; border-left: 5px solid var(--sy-wax); }
+html[data-game="secret-yes"] .curtain { background: var(--sy-cream); }
+html[data-game="secret-yes"] .curtain-card { background: var(--sy-paper); border: 1px solid var(--sy-line); border-radius: 18px; }
+html[data-game="secret-yes"] .curtain-big { font-size: 2rem; color: var(--sy-ink); }
+html[data-game="secret-yes"] .turn-banner {
+  --ink: var(--sy-wax);
+  border-width: 1px; border-radius: 16px; background: var(--sy-paper); color: var(--sy-ink); font-size: clamp(1.8rem, 7vw, 2.5rem);
+  box-shadow: 0 16px 36px -14px rgba(43, 34, 51, .5);
+}
+html[data-game="secret-yes"] .pause-overlay { background: rgba(243, 233, 220, .96); }
+html[data-game="secret-yes"] .pause-card { background: var(--sy-paper); border: 1px solid var(--sy-line); }
+html[data-game="secret-yes"] .pause-title { font-size: 1.8rem; }
+html[data-game="secret-yes"] .pause-badge { background: rgba(179, 38, 59, .08); color: var(--sy-wax-dark); border: 1px solid var(--sy-wax); }
+html[data-game="secret-yes"] .safeword-btn { border-color: var(--sy-wax); background: rgba(179, 38, 59, .08); color: var(--sy-wax-dark); font-weight: 700; }
+html[data-game="secret-yes"] .safeword-btn:hover:not(:disabled) { background: rgba(179, 38, 59, .15); border-color: var(--sy-wax); }
+html[data-game="secret-yes"] .banner { background: rgba(179, 38, 59, .08); color: var(--sy-wax-dark); }
+
+/* forms, panels, lobby */
+html[data-game="secret-yes"] .panel { background: rgba(255, 250, 242, .78); border: 1px solid var(--sy-line); box-shadow: 0 8px 20px -16px rgba(43, 34, 51, .4); border-radius: 16px; }
+html[data-game="secret-yes"] .sub { color: var(--sy-ink-2); letter-spacing: .14em; font-weight: 600; }
+html[data-game="secret-yes"] .field-label { color: var(--sy-ink-2); font-weight: 600; }
+html[data-game="secret-yes"] .rules li::marker { color: var(--sy-wax); }
+html[data-game="secret-yes"] :is(.name-input, .code-input, .seat-name, .game-select, .seat-kind, .tiny-select, .chat-input, .pk-input) { border-width: 1px; }
+html[data-game="secret-yes"] :is(.name-input, .code-input, .seat-name, .game-select, .seat-kind, .tiny-select):focus { border-color: var(--sy-wax); box-shadow: 0 0 0 3px rgba(179, 38, 59, .15); }
+html[data-game="secret-yes"] .seg { border-width: 1px; background: var(--sy-paper); }
+html[data-game="secret-yes"] .seg.on, html[data-game="secret-yes"] .us-chip.prop.on { border-color: var(--sy-wax); background: rgba(179, 38, 59, .08); color: var(--sy-wax-dark); box-shadow: inset 0 0 0 1px var(--sy-wax); }
+html[data-game="secret-yes"] .us-chip { border-width: 1px; background: var(--sy-paper); }
+html[data-game="secret-yes"] .us-chip.on { border-color: var(--sy-wax); background: rgba(179, 38, 59, .1); }
+html[data-game="secret-yes"] .us-heat-opt { border-width: 1px; background: var(--sy-paper); }
+html[data-game="secret-yes"] .us-heat-opt.on { background: #fff; }
+html[data-game="secret-yes"] .us-heat-title { color: var(--sy-ink); }
+html[data-game="secret-yes"] .us-consent { color: var(--sy-gold-ink); background: rgba(201, 162, 74, .12); border-color: rgba(201, 162, 74, .45); }
+html[data-game="secret-yes"] .toggle input:checked + .switch { background: var(--sy-wax); border-color: var(--sy-wax); }
+html[data-game="secret-yes"] .switch { border-width: 1px; }
+html[data-game="secret-yes"] :is(.badge, .tag) { background: rgba(43, 34, 51, .07); color: var(--sy-ink); }
+html[data-game="secret-yes"] .tag.ok { background: rgba(46, 107, 71, .12); color: var(--good); }
+html[data-game="secret-yes"] .tag.wait { background: rgba(201, 162, 74, .18); color: var(--sy-gold-ink); }
+html[data-game="secret-yes"] .tag.voice { background: rgba(179, 38, 59, .08); color: var(--sy-wax-dark); }
+html[data-game="secret-yes"] .room-code { color: var(--sy-wax); text-shadow: none; letter-spacing: .1em; }
+html[data-game="secret-yes"] .slot { background: var(--sy-paper); border-width: 1px; border-left-width: 5px; }
+html[data-game="secret-yes"] .lobby-couple { background: rgba(255, 250, 242, .7); border-color: var(--sy-line); }
+html[data-game="secret-yes"] .lobby-couple-sum { color: var(--sy-gold-ink); }
+html[data-game="secret-yes"] .roster-row.me { background: rgba(43, 34, 51, .05); }
+html[data-game="secret-yes"] .chat { background: var(--sy-paper); border-width: 1px; }
+html[data-game="secret-yes"] .chat.in-game { box-shadow: 0 16px 40px -12px rgba(43, 34, 51, .5); }
+html[data-game="secret-yes"] .spinner { border-color: rgba(179, 38, 59, .2); border-top-color: var(--sy-wax); }
+html[data-game="secret-yes"] .cu-heat { background: rgba(43, 34, 51, .05); }
+html[data-game="secret-yes"] .cu-heat.heat-1 { color: #8f4466; border-color: #8f4466; }
+html[data-game="secret-yes"] .cu-heat.heat-2 { color: #a5345a; border-color: #a5345a; }
+html[data-game="secret-yes"] .cu-heat.heat-3 { color: var(--sy-wax); border-color: var(--sy-wax); }
+html[data-game="secret-yes"] .cu-heat.heat-4 { color: #7a1240; border-color: #7a1240; }
+html[data-game="secret-yes"] .bm-zone { stroke: rgba(43, 34, 51, .35); }
+html[data-game="secret-yes"] .bm-outline { fill: rgba(43, 34, 51, .06); }
+html[data-game="secret-yes"] .bm-key { border-color: rgba(43, 34, 51, .35); }
+html[data-game="secret-yes"] .bm-none, html[data-game="secret-yes"] .bm-key.bm-none { fill: #8a7f8f; background: #8a7f8f; }
+
+/* ---- stationery pieces: seals and envelopes ---- */
+html[data-game="secret-yes"] .sy-seal-wrap { display: inline-flex; flex: none; }
+html[data-game="secret-yes"] .sy-seal-wrap > svg { display: block; width: 100%; height: 100%; }
+html[data-game="secret-yes"] .sy-seal .sy-seal-wax { fill: var(--sy-wax); }
+html[data-game="secret-yes"] .sy-seal.gold .sy-seal-wax { fill: var(--sy-gold); }
+html[data-game="secret-yes"] .sy-seal.ink .sy-seal-wax { fill: #8a7f8f; }
+html[data-game="secret-yes"] .sy-seal .sy-seal-ring { fill: none; stroke: rgba(43, 34, 51, .22); stroke-width: 1.4; }
+html[data-game="secret-yes"] .sy-seal .sy-seal-glyph { fill: #fff3f0; }
+html[data-game="secret-yes"] .sy-seal.gold .sy-seal-glyph { fill: var(--sy-ink); }
+html[data-game="secret-yes"] .sy-seal .sy-seal-stroke { fill: none; stroke: #fff3f0; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+html[data-game="secret-yes"] .sy-envelope-wrap { display: inline-flex; flex: none; }
+html[data-game="secret-yes"] .sy-envelope { display: block; width: 100%; height: auto; overflow: visible; }
+html[data-game="secret-yes"] .sy-envelope-body { fill: var(--sy-env); stroke: var(--sy-line); stroke-width: 2; }
+html[data-game="secret-yes"] .sy-envelope-fold { fill: none; stroke: var(--sy-line); stroke-width: 2; }
+html[data-game="secret-yes"] .sy-envelope-flap { fill: var(--sy-env-dark); stroke: #cdb593; stroke-width: 2; stroke-linejoin: round; }
+
+/* ---- game page ---- */
+html[data-game="secret-yes"] .gamepage-hero { gap: 12px; }
+html[data-game="secret-yes"] .gamepage-blurb { font-family: var(--sy-serif); font-style: italic; font-weight: 400; font-size: 1.25rem; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .menu .btn.big { min-height: 64px; }
+html[data-game="secret-yes"] .menu .btn.big .big-main { font-weight: 700; }
+html[data-game="secret-yes"] .sy-hero {
+  width: 100%; max-width: 460px; border-radius: 18px; overflow: hidden; border: 1px solid var(--sy-line);
+  box-shadow: 0 16px 34px -18px rgba(43, 34, 51, .5);
+}
+html[data-game="secret-yes"] .sy-hero svg { display: block; height: auto; }
+html[data-game="secret-yes"] .sy-hero-paper { fill: var(--sy-paper); }
+html[data-game="secret-yes"] .sy-hero-rule { stroke: rgba(179, 38, 59, .07); stroke-width: 1.5; }
+html[data-game="secret-yes"] .sy-hero-title { font-family: var(--sy-serif); font-size: 40px; fill: var(--sy-ink); }
+html[data-game="secret-yes"] .sy-hero-yes { font-style: italic; fill: var(--sy-wax); }
+html[data-game="secret-yes"] .sy-hero-sub { font-family: var(--sy-sans); font-weight: 600; font-size: 9px; letter-spacing: 2.4px; fill: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-hero-env, html[data-game="secret-yes"] .sy-hero-pocket { fill: var(--sy-env); stroke: #cdb593; stroke-width: 2; }
+html[data-game="secret-yes"] .sy-hero-flap { fill: var(--sy-env-dark); stroke: #cdb593; stroke-width: 2; stroke-linejoin: round; }
+html[data-game="secret-yes"] .sy-hero-fold { fill: none; stroke: #cdb593; stroke-width: 2; }
+html[data-game="secret-yes"] .sy-hero-note { fill: #fff; stroke: var(--sy-line); stroke-width: 1.5; }
+html[data-game="secret-yes"] .sy-hero-ink { stroke: rgba(43, 34, 51, .3); stroke-width: 4; stroke-linecap: round; }
+html[data-game="secret-yes"] .sy-hero-peek { animation: sy-peek 5s ease-in-out infinite; }
+html[data-game="secret-yes"] .sy-hero-pile { stroke: rgba(43, 34, 51, .18); stroke-width: 1.5; }
+html[data-game="secret-yes"] .sy-hero-pile.no { fill: #e9ddcc; }
+html[data-game="secret-yes"] .sy-hero-pile.maybe { fill: var(--sy-gold); }
+html[data-game="secret-yes"] .sy-hero-pile.yes { fill: var(--sy-wax); }
+html[data-game="secret-yes"] .sy-hero-pile:not(.top) { opacity: .55; }
+html[data-game="secret-yes"] .sy-hero-lbl { font-family: var(--sy-sans); font-weight: 700; font-size: 12px; text-anchor: middle; fill: var(--sy-ink); }
+html[data-game="secret-yes"] .sy-hero-lbl.light { fill: #fff; }
+
+/* ---- play screen ---- */
+html[data-game="secret-yes"] .sy { gap: 10px; }
+html[data-game="secret-yes"] .sy > .pk-head { display: none; } /* own progress header instead */
+html[data-game="secret-yes"] .sy .pk-body { gap: 10px; }
+html[data-game="secret-yes"] .sy .pk-foot { align-items: center; }
+html[data-game="secret-yes"] .sy .pk-foot > * { width: 100%; max-width: 520px; }
+html[data-game="secret-yes"] .sy .pk-foot > .sy-back { width: auto; }
+
+/* progress: envelope label, count, bar split per envelope */
+html[data-game="secret-yes"] .sy-prog { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 520px; margin: 0 auto; }
+html[data-game="secret-yes"] .sy-prog-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+html[data-game="secret-yes"] .sy-prog-env { font-size: .74rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-prog-count { font-weight: 700; font-size: .95rem; color: var(--sy-ink); font-variant-numeric: tabular-nums; }
+html[data-game="secret-yes"] .sy-prog-track { display: flex; gap: 4px; height: 7px; }
+html[data-game="secret-yes"] .sy-prog-seg { flex: 1 1 0; min-width: 4px; border-radius: 4px; background: rgba(43, 34, 51, .1); overflow: hidden; }
+html[data-game="secret-yes"] .sy-prog-seg.cur { box-shadow: inset 0 0 0 1px rgba(179, 38, 59, .45); }
+html[data-game="secret-yes"] .sy-prog-seg i { display: block; height: 100%; background: var(--sy-wax); transform-origin: left center; transition: transform .25s ease-out; }
+html[data-game="secret-yes"] .sy-prog-seg.full i { background: var(--sy-ink-2); }
+
+/* the note */
+html[data-game="secret-yes"] .sy-note-stage { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; padding: 4px 2px; }
+html[data-game="secret-yes"] .sy-note {
+  --yes: 0; --maybe: 0; --no: 0;
+  position: relative; width: 100%; max-width: 460px; padding: 30px 20px 20px; border-radius: 10px;
+  background: var(--sy-paper); border: 1px solid var(--sy-line);
+  box-shadow: 0 1px 0 rgba(43, 34, 51, .06), 0 14px 28px -16px rgba(43, 34, 51, .45);
+  touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab;
+  transform-origin: 50% 85%; transition: transform .25s cubic-bezier(.2, .9, .3, 1.2);
+}
+/* the envelope flap fold, printed faintly across the top of every note */
+html[data-game="secret-yes"] .sy-note::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22px; pointer-events: none; opacity: .9;
+  background:
+    linear-gradient(to bottom left, transparent calc(50% - 1px), var(--sy-line) 50%, transparent calc(50% + 1px)) left / 50% 100% no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--sy-line) 50%, transparent calc(50% + 1px)) right / 50% 100% no-repeat;
+}
+html[data-game="secret-yes"] .sy-note.still { cursor: default; }
+html[data-game="secret-yes"] .sy-note.enter { animation: sy-note-in .38s cubic-bezier(.2, .9, .3, 1.1) both; }
+html[data-game="secret-yes"] .sy-note.dragging { transition: none; cursor: grabbing; }
+html[data-game="secret-yes"] .sy-note.flying { transition: transform .22s ease-in, opacity .22s ease-in; pointer-events: none; }
+html[data-game="secret-yes"] .sy-note-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+html[data-game="secret-yes"] .sy-note-cat { font-size: .74rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-note-heat { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-dots { color: var(--sy-wax); letter-spacing: .08em; font-size: .7rem; }
+html[data-game="secret-yes"] .sy-note-text {
+  margin: 14px 0 6px; font-family: var(--sy-serif); font-weight: 400; font-size: clamp(1.6rem, 6.6vw, 2.15rem); line-height: 1.16;
+  color: var(--sy-ink); overflow-wrap: anywhere; text-wrap: pretty;
+}
+html[data-game="secret-yes"] .sy-note-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+html[data-game="secret-yes"] .sy-tag {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600;
+  border: 1px solid var(--sy-line); background: rgba(243, 233, 220, .6); color: var(--sy-ink);
+}
+html[data-game="secret-yes"] .sy-tag.role { border-color: rgba(201, 162, 74, .7); background: rgba(201, 162, 74, .14); color: var(--sy-gold-ink); }
+html[data-game="secret-yes"] .sy-tag.saved { border-style: dashed; }
+html[data-game="secret-yes"] .sy-tag.new { background: var(--sy-wax); border-color: var(--sy-wax); color: #fff; }
+/* sort stamps: fade in with the drag */
+html[data-game="secret-yes"] .sy-stamp {
+  position: absolute; z-index: 1; pointer-events: none; padding: 3px 12px; border: 3px solid currentColor; border-radius: 8px;
+  font-weight: 700; font-size: 1.2rem; letter-spacing: .12em; text-transform: uppercase; background: rgba(255, 250, 242, .9);
+}
+html[data-game="secret-yes"] .sy-stamp.yes { top: 26px; left: 16px; color: var(--sy-wax); opacity: var(--yes); transform: rotate(-12deg); }
+html[data-game="secret-yes"] .sy-stamp.no { top: 26px; right: 16px; color: var(--sy-ink-2); opacity: var(--no); transform: rotate(12deg); }
+html[data-game="secret-yes"] .sy-stamp.maybe { bottom: 14px; left: 50%; color: var(--sy-gold-ink); opacity: var(--maybe); transform: translateX(-50%) rotate(-3deg); }
+html[data-game="secret-yes"] .sy-swipe-hint { margin: 0; text-align: center; font-size: .82rem; font-weight: 500; color: var(--sy-ink-2); letter-spacing: .02em; }
+html[data-game="secret-yes"] .sy-partner { margin: 0; text-align: center; font-size: .88rem; font-weight: 600; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-partner.done { color: var(--sy-wax-dark); }
+
+/* sort buttons: No left, Maybe middle, Yes right, like the swipe */
+html[data-game="secret-yes"] .sy-sort { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html[data-game="secret-yes"] .sy-sort-btn {
+  min-height: 64px; padding: 6px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border-radius: 14px; line-height: 1.15;
+}
+html[data-game="secret-yes"] .sy-sort-main { font-size: 1.05rem; font-weight: 700; white-space: nowrap; }
+html[data-game="secret-yes"] .sy-sort-sub { font-size: .72rem; font-weight: 500; opacity: .9; }
+html[data-game="secret-yes"] .sy-sort-btn.no { background: var(--sy-paper); color: var(--sy-ink); }
+html[data-game="secret-yes"] .sy-sort-btn.maybe { background: var(--sy-gold); color: var(--sy-ink); border-color: transparent; box-shadow: 0 3px 0 #9c7a2c; }
+html[data-game="secret-yes"] .sy-sort-btn.maybe:hover:not(:disabled) { background: #d4ae58; border-color: transparent; }
+html[data-game="secret-yes"] .sy-sort-btn.yes { background: var(--sy-wax); color: #fff; border-color: transparent; box-shadow: 0 3px 0 var(--sy-wax-dark); }
+html[data-game="secret-yes"] .sy-sort-btn.yes:hover:not(:disabled) { background: var(--sy-wax-hi); border-color: transparent; }
+html[data-game="secret-yes"] .sy-sort-btn.picked { outline: 3px solid var(--sy-ink); outline-offset: 2px; }
+html[data-game="secret-yes"] .sy-back { align-self: center; min-height: 44px; }
+
+/* breather, all sorted, ended */
+html[data-game="secret-yes"] .sy-breather {
+  margin: auto 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  padding: 20px 16px; border-radius: 14px; background: var(--sy-paper); border: 1px solid var(--sy-line);
+  box-shadow: 0 14px 28px -18px rgba(43, 34, 51, .45); width: 100%; max-width: 460px; align-self: center;
+}
+html[data-game="secret-yes"] .sy-breather-env { width: 132px; margin-bottom: 6px; }
+html[data-game="secret-yes"] .sy-breather-env .sy-seal { transform-box: fill-box; transform-origin: center; animation: sy-press .5s cubic-bezier(.3, 1.5, .5, 1) .15s both; }
+html[data-game="secret-yes"] .sy-breather-title { margin: 0; font-size: 2rem; line-height: 1.1; color: var(--sy-ink); }
+html[data-game="secret-yes"] .sy-breather-count { margin: 0; font-size: .9rem; font-weight: 600; color: var(--sy-ink-2); font-variant-numeric: tabular-nums; }
+html[data-game="secret-yes"] .sy-breather-tip { margin: 4px 0 0; font-family: var(--sy-serif); font-style: italic; font-size: 1.2rem; line-height: 1.3; color: var(--sy-ink-2); max-width: 30ch; }
+
+/* locked in */
+html[data-game="secret-yes"] .sy-locked { margin: auto 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 18px 10px; }
+html[data-game="secret-yes"] .sy-locked-seal { width: 104px; height: 104px; animation: sy-press .55s cubic-bezier(.3, 1.5, .5, 1) both; }
+html[data-game="secret-yes"] .sy-locked-title { margin: 6px 0 0; font-size: 2.6rem; line-height: 1; color: var(--sy-ink); }
+html[data-game="secret-yes"] .sy-locked-sub { margin: 0; font-size: 1.05rem; font-weight: 500; color: var(--sy-ink); max-width: 30ch; }
+html[data-game="secret-yes"] .sy-locked-foot { margin: 8px 0 0; font-family: var(--sy-serif); font-style: italic; font-size: 1.1rem; color: var(--sy-ink-2); max-width: 30ch; }
+
+/* ---- reveal ---- */
+html[data-game="secret-yes"] .sy-rev-head { text-align: center; }
+html[data-game="secret-yes"] .sy-rev-title { margin: 0; font-size: 2.1rem; line-height: 1.1; color: var(--sy-ink); }
+html[data-game="secret-yes"] .sy-rev-sub { margin: 4px 0 0; font-size: .88rem; font-weight: 500; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-new { margin: 0 auto; padding: 4px 12px; border-radius: 999px; background: var(--sy-wax); color: #fff; font-size: .82rem; font-weight: 600; }
+html[data-game="secret-yes"] .sy-rev-sec { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; }
+html[data-game="secret-yes"] .sy-rev-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 6px 2px 0; }
+html[data-game="secret-yes"] .sy-rev-h span { font-family: var(--sy-serif); font-style: italic; font-weight: 400; font-size: 1.45rem; color: var(--sy-wax); }
+html[data-game="secret-yes"] .sy-rev-sec.maybe .sy-rev-h span { color: var(--sy-gold-ink); }
+html[data-game="secret-yes"] .sy-rev-h small { font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-env {
+  position: relative; overflow: hidden; border-radius: 10px; padding: 6px; background: var(--sy-env); border: 1px solid #d3bd9b;
+}
+html[data-game="secret-yes"] .sy-env-note {
+  position: relative; padding: 12px 12px 10px; border-radius: 6px; background: var(--sy-paper);
+  box-shadow: 0 1px 0 rgba(43, 34, 51, .08); transition: box-shadow .15s;
+}
+html[data-game="secret-yes"] .sy-env.starred .sy-env-note { box-shadow: inset 0 0 0 2px var(--sy-wax); }
+html[data-game="secret-yes"] .sy-env.maybe.starred .sy-env-note { box-shadow: inset 0 0 0 2px var(--sy-gold-ink); }
+html[data-game="secret-yes"] .sy-env-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+html[data-game="secret-yes"] .sy-env-seal { width: 28px; height: 28px; }
+html[data-game="secret-yes"] .sy-env-tier { font-size: .76rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sy-wax); }
+html[data-game="secret-yes"] .sy-env.maybe .sy-env-tier { color: var(--sy-gold-ink); }
+html[data-game="secret-yes"] .sy-env-cat { margin-left: auto; font-size: .76rem; font-weight: 500; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-env-text { margin: 8px 0 8px; font-family: var(--sy-serif); font-size: 1.4rem; line-height: 1.2; color: var(--sy-ink); overflow-wrap: anywhere; text-wrap: pretty; }
+html[data-game="secret-yes"] .sy-env-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+html[data-game="secret-yes"] .sy-env-who { font-size: .82rem; font-weight: 600; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-env-flap, html[data-game="secret-yes"] .sy-env-closed-seal { display: none; }
+/* Signature motion: the flap lifts, the seal cracks, the note rises out of the envelope. Only on first open. */
+html[data-game="secret-yes"] .sy-env.anim .sy-env-flap {
+  display: block; position: absolute; left: 0; right: 0; top: 0; height: 58px; z-index: 2; pointer-events: none;
+  background: var(--sy-env-dark); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0;
+  animation: sy-flap .5s ease-in var(--d, 0ms) both;
+}
+html[data-game="secret-yes"] .sy-env.anim .sy-env-closed-seal {
+  display: inline-flex; position: absolute; z-index: 3; top: 38px; left: 50%; width: 40px; height: 40px; margin-left: -20px; pointer-events: none;
+  animation: sy-crack .42s ease-in var(--d, 0ms) both;
+}
+html[data-game="secret-yes"] .sy-env.anim .sy-env-note { animation: sy-rise .5s cubic-bezier(.2, .9, .3, 1) calc(var(--d, 0ms) + 280ms) both; }
+html[data-game="secret-yes"] .sy-star {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 104px; padding: 6px 14px;
+  border-radius: 999px; border: 1px solid var(--sy-line); background: #fff; color: var(--sy-ink); font-weight: 600; font-size: .92rem;
+  transition: background .15s, border-color .15s, color .15s;
+}
+html[data-game="secret-yes"] .sy-star:hover:not(:disabled) { border-color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-star-ico { font-size: 1.15rem; line-height: 1; }
+html[data-game="secret-yes"] .sy-star.on { background: var(--sy-wax); border-color: var(--sy-wax); color: #fff; }
+html[data-game="secret-yes"] .sy-star.on .sy-star-ico { animation: sy-pop .3s cubic-bezier(.3, 1.6, .5, 1); }
+html[data-game="secret-yes"] .sy-star:disabled { cursor: default; opacity: .75; }
+html[data-game="secret-yes"] .sy-sealed {
+  display: flex; align-items: center; gap: 12px; width: 100%; max-width: 560px; margin: 4px auto 0; padding: 12px 14px;
+  border-radius: 10px; border: 1px dashed #c9b597; background: rgba(255, 250, 242, .55);
+}
+html[data-game="secret-yes"] .sy-sealed-minis { display: inline-flex; flex: none; padding-left: 10px; }
+html[data-game="secret-yes"] .sy-sealed-minis:empty { display: none; }
+html[data-game="secret-yes"] .sy-sealed-mini { width: 30px; margin-left: -10px; transform: rotate(-4deg); }
+html[data-game="secret-yes"] .sy-sealed-mini:nth-child(2n) { transform: rotate(5deg); }
+html[data-game="secret-yes"] .sy-sealed-text { font-size: .88rem; font-weight: 500; line-height: 1.35; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-star-hint { margin: 0; text-align: center; font-family: var(--sy-serif); font-style: italic; font-size: 1.1rem; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-save { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 560px; margin: 0 auto; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-soft); }
+html[data-game="secret-yes"] .sy-save-row { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-game="secret-yes"] .sy-save-row > .btn { flex: 1 1 180px; }
+html[data-game="secret-yes"] .sy-save-hint { margin: 0; text-align: center; font-size: .78rem; color: var(--sy-ink-2); }
+
+/* ---- results dialog: tonight's stack ---- */
+html[data-game="secret-yes"] .sy-results { display: flex; flex-direction: column; gap: 14px; }
+html[data-game="secret-yes"] .sy-res-lede { margin: 0; text-align: center; font-family: var(--sy-serif); font-style: italic; font-size: 1.25rem; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-res-small { margin: 0; text-align: center; font-size: .86rem; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-res-env { width: 120px; align-self: center; }
+html[data-game="secret-yes"] .sy-res-h { margin: 0 0 8px; font-family: var(--sy-sans); font-size: .74rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-res-stack { list-style: none; margin: 0; padding: 4px 6px; display: flex; flex-direction: column; gap: 8px; }
+html[data-game="secret-yes"] .sy-res-note {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 8px; background: #fff; border: 1px solid var(--sy-line);
+  box-shadow: 0 8px 16px -12px rgba(43, 34, 51, .55); transform: rotate(var(--tilt, 0deg));
+  animation: sy-deal .4s cubic-bezier(.2, .9, .3, 1) var(--d, 0ms) both;
+}
+html[data-game="secret-yes"] .sy-res-seal { width: 34px; height: 34px; }
+html[data-game="secret-yes"] .sy-res-note-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html[data-game="secret-yes"] .sy-res-tier { font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sy-wax); }
+html[data-game="secret-yes"] .sy-res-note.maybe .sy-res-tier { color: var(--sy-gold-ink); }
+html[data-game="secret-yes"] .sy-res-text { margin: 0; font-family: var(--sy-serif); font-size: 1.25rem; line-height: 1.2; color: var(--sy-ink); overflow-wrap: anywhere; }
+html[data-game="secret-yes"] .sy-res-who { font-size: .78rem; font-weight: 600; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-res-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+html[data-game="secret-yes"] .sy-res-line { display: flex; align-items: baseline; gap: 10px; padding: 8px 2px; border-bottom: 1px dashed var(--sy-line); }
+html[data-game="secret-yes"] .sy-res-line:last-child { border-bottom: 0; }
+html[data-game="secret-yes"] .sy-res-line-tier { flex: none; min-width: 6.6em; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sy-wax); }
+html[data-game="secret-yes"] .sy-res-line.maybe .sy-res-line-tier { color: var(--sy-gold-ink); }
+html[data-game="secret-yes"] .sy-res-line-text { min-width: 0; font-size: .95rem; line-height: 1.35; color: var(--sy-ink); overflow-wrap: anywhere; }
+html[data-game="secret-yes"] .sy-res-sealed { display: flex; align-items: center; gap: 10px; margin: 0; padding-top: 10px; border-top: 1px solid var(--sy-line); font-size: .86rem; color: var(--sy-ink-2); }
+html[data-game="secret-yes"] .sy-res-mini { width: 34px; }
+
+/* ---- narrow phones ---- */
+@media (max-width: 380px) {
+  html[data-game="secret-yes"] .sy-note { padding: 28px 16px 16px; }
+  html[data-game="secret-yes"] .sy-sort { gap: 6px; }
+  html[data-game="secret-yes"] .sy-sort-main { font-size: .98rem; }
+  html[data-game="secret-yes"] .sy-sort-sub { font-size: .68rem; }
+}
+
+/* ---- short landscape phones: card left (scrolls), actions right ---- */
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-game="secret-yes"] .mbar-title h2 { font-size: 1.35rem; }
+  html[data-game="secret-yes"] .sy .pk-foot { align-items: stretch; }
+  html[data-game="secret-yes"] .sy .pk-foot > * { max-width: none; }
+  html[data-game="secret-yes"] .sy .pk-foot > .sy-back { align-self: center; }
+  html[data-game="secret-yes"] .sy-sort { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  html[data-game="secret-yes"] .sy-sort-btn { min-height: 50px; flex-direction: row; gap: 8px; }
+  html[data-game="secret-yes"] .sy-sort-btn.yes { order: 1; }
+  html[data-game="secret-yes"] .sy-sort-btn.maybe { order: 2; }
+  html[data-game="secret-yes"] .sy-sort-btn.no { order: 3; }
+  html[data-game="secret-yes"] .sy-note-stage { align-items: flex-start; padding-top: 2px; }
+  html[data-game="secret-yes"] .sy-note { padding: 24px 16px 14px; }
+  html[data-game="secret-yes"] .sy-note-text { margin-top: 8px; font-size: clamp(1.35rem, 3.6vw, 1.75rem); }
+  html[data-game="secret-yes"] .sy-prog { max-width: none; }
+  html[data-game="secret-yes"] .sy-breather { padding: 12px; gap: 4px; }
+  html[data-game="secret-yes"] .sy-breather-env { width: 84px; margin-bottom: 2px; }
+  html[data-game="secret-yes"] .sy-breather-title { font-size: 1.6rem; }
+  html[data-game="secret-yes"] .sy-breather-tip { font-size: 1.05rem; }
+  html[data-game="secret-yes"] .sy-locked { padding: 6px; gap: 4px; }
+  html[data-game="secret-yes"] .sy-locked-seal { width: 64px; height: 64px; }
+  html[data-game="secret-yes"] .sy-locked-title { font-size: 2rem; }
+  html[data-game="secret-yes"] .sy-rev-title { font-size: 1.7rem; }
+  html[data-game="secret-yes"] .sy-star-hint { font-size: 1rem; }
+}
+
+/* ---- motion ---- */
+@keyframes sy-note-in { from { opacity: 0; transform: translateY(28px) scale(.97); } }
+@keyframes sy-press { 0% { opacity: 0; transform: scale(1.7); } 60% { opacity: 1; transform: scale(.94); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes sy-flap { 0% { opacity: 1; transform: scaleY(1); } 75% { opacity: 1; transform: scaleY(.06); } 100% { opacity: 0; transform: scaleY(0); } }
+@keyframes sy-crack { 0% { opacity: 1; transform: scale(1); } 35% { opacity: 1; transform: scale(1.12) rotate(-6deg); } 100% { opacity: 0; transform: scale(1.4) rotate(8deg); } }
+@keyframes sy-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes sy-deal { from { opacity: 0; transform: translateY(10px) rotate(0deg); } }
+@keyframes sy-pop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+@keyframes sy-peek { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-game="secret-yes"] :is(.sy, .sy-results) * { animation-delay: 0s !important; }
+  html[data-game="secret-yes"] .sy-hero-peek { animation: none; }
+}
