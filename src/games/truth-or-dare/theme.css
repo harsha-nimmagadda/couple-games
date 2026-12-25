@@ -1,0 +1,374 @@
+/*
+ * Truth or Dare: "Velvet Booth". A late-night lounge booth: thick foil-edged cards on deep velvet, silver for Truth,
+ * ember red for Dare, brass tickets for Partner's choice, candle-gold light. Every rule is scoped to this game.
+ * Static backgrounds only; motion is transform/opacity (the global reduced-motion rule switches it off).
+ */
+html[data-game="truth-or-dare"] {
+  --tod-velvet: #2b0b1f;
+  --tod-velvet-2: #3d1030;
+  --tod-velvet-deep: #160610;
+  --tod-ember: #d9472b;
+  --tod-ember-hi: #f07048;
+  --tod-ember-deep: #8e1d12;
+  --tod-silver: #c9cdd8;
+  --tod-silver-hi: #eef0f6;
+  --tod-silver-deep: #7f8495;
+  --tod-gold: #e8b45a;
+  --tod-brass: #e0ad55;
+  --tod-brass-deep: #6e4512;
+  --tod-stock: #f4ead9;
+  --tod-ink: #2a1420;
+  --tod-ink-dim: #6b4a58;
+  --tod-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --tod-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --tod-foil-truth: linear-gradient(135deg, var(--tod-silver-hi) 0%, #a9aebd 40%, #e4e7ef 62%, var(--tod-silver-deep) 100%);
+  --tod-foil-dare: linear-gradient(135deg, #ff8a5c 0%, #c7361f 40%, var(--tod-ember-hi) 62%, var(--tod-ember-deep) 100%);
+
+  --bg: #1a0712;
+  --bg-2: var(--tod-velvet);
+  --panel: rgba(61, 16, 48, .82);
+  --panel-2: rgba(82, 24, 62, .92);
+  --panel-solid: #2e0c22;
+  --input-bg: rgba(22, 6, 16, .8);
+  --border: rgba(232, 180, 90, .42);
+  --border-soft: rgba(232, 180, 90, .18);
+  --text: #fbf1ea;
+  --dim: #d3b8c0;
+  --accent: var(--tod-ember);
+  --accent-ink: #fff4ee;
+  --gold: var(--tod-gold);
+  --pink: var(--tod-ember);
+  --cyan: var(--tod-gold);
+  --font: var(--tod-sans);
+  --font-display: var(--tod-serif);
+  --radius: 18px;
+  color-scheme: dark;
+}
+html[data-game="truth-or-dare"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% -5%, rgba(232, 180, 90, .16) 0%, transparent 70%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .18) 0 14px, rgba(255, 190, 210, .025) 14px 18px, transparent 18px 34px),
+    linear-gradient(180deg, #3a0f2b 0%, var(--tod-velvet) 45%, #14050e 100%);
+  background-attachment: fixed;
+}
+
+/* ---- shell chrome ------------------------------------------------------------------------------------------ */
+html[data-game="truth-or-dare"] :is(.mbar-title h2, .modal-title, .curtain-big, .game-name) {
+  font-family: var(--tod-serif);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+html[data-game="truth-or-dare"] .mbar { border-bottom: 1px solid rgba(232, 180, 90, .22); }
+html[data-game="truth-or-dare"] .mbar-title h2 { color: var(--tod-gold); }
+html[data-game="truth-or-dare"] .mbar-status { font-size: .86rem; }
+html[data-game="truth-or-dare"] .icon-btn { border-color: rgba(232, 180, 90, .4); background: rgba(22, 6, 16, .5); }
+html[data-game="truth-or-dare"] .btn { font-family: var(--tod-sans); font-weight: 700; border-radius: 14px; border-width: 1.5px; box-shadow: 0 3px 0 rgba(10, 2, 7, .6); }
+html[data-game="truth-or-dare"] .btn.big { border-radius: 16px; font-size: 1.08rem; }
+html[data-game="truth-or-dare"] .btn.primary { background: linear-gradient(180deg, var(--tod-ember-hi), var(--tod-ember)); color: var(--accent-ink); box-shadow: 0 4px 0 var(--tod-ember-deep); }
+html[data-game="truth-or-dare"] .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ff8058, var(--tod-ember-hi)); }
+html[data-game="truth-or-dare"] .btn.good { background: linear-gradient(180deg, #f4c873, var(--tod-gold)); color: var(--tod-ink); box-shadow: 0 4px 0 var(--tod-brass-deep); }
+html[data-game="truth-or-dare"] .btn.ghost { background: transparent; box-shadow: none; }
+html[data-game="truth-or-dare"] .big-sub { font-weight: 500; }
+html[data-game="truth-or-dare"] .panel { background: rgba(46, 12, 34, .86); border: 1px solid var(--border-soft); }
+html[data-game="truth-or-dare"] .seg.on { border-color: var(--tod-gold); background: rgba(232, 180, 90, .16); color: var(--tod-gold); }
+html[data-game="truth-or-dare"] .toggle input:checked + .switch { background: var(--tod-ember); border-color: var(--tod-ember); }
+html[data-game="truth-or-dare"] .rules li::marker { color: var(--tod-gold); }
+
+html[data-game="truth-or-dare"] .strip .chip { background: rgba(22, 6, 16, .6); border: 1.5px solid rgba(232, 180, 90, .25); font-family: var(--tod-sans); }
+html[data-game="truth-or-dare"] .strip .chip.active { border-color: var(--tod-gold); box-shadow: 0 0 0 1px var(--tod-gold); }
+html[data-game="truth-or-dare"] .strip .chip-score { color: var(--tod-gold); }
+
+html[data-game="truth-or-dare"] .modal {
+  background: linear-gradient(180deg, #3a0f2b, #230818);
+  border: 1px solid var(--tod-gold);
+  border-radius: 20px;
+  box-shadow: 0 0 0 4px #1a0712, 0 0 0 5px rgba(232, 180, 90, .4), 0 24px 60px rgba(0, 0, 0, .6);
+}
+html[data-game="truth-or-dare"] .modal-title { color: var(--tod-gold); }
+html[data-game="truth-or-dare"] .modal-foot { border-top-color: rgba(232, 180, 90, .2); }
+/* The results dialog: our own "Tonight" heading replaces the shell's "X & Y win!" (kept for screen readers). */
+html[data-game="truth-or-dare"] .modal.results:has(.tod-results) .modal-title {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+html[data-game="truth-or-dare"] .modal.results:has(.tod-results) .modal-head { justify-content: flex-end; padding-bottom: 0; }
+
+html[data-game="truth-or-dare"] .curtain { background: var(--tod-velvet-deep); }
+html[data-game="truth-or-dare"] .curtain-card { background: var(--panel-solid); border: 1px solid var(--tod-gold); }
+html[data-game="truth-or-dare"] .turn-banner {
+  border: 2px solid var(--tod-gold); border-radius: 14px;
+  background-color: #2e0c22; background-image: linear-gradient(180deg, #4a1534, #2a0b1f); opacity: 1;
+  font-family: var(--tod-serif); font-style: italic; font-weight: 700; color: #f6cf7e; text-shadow: 0 1px 0 #12040c;
+  font-size: clamp(1.3rem, 6.4vw, 2.1rem); white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
+  padding: 10px 22px;
+  animation: tod-banner 1.5s ease-out forwards;
+  box-shadow: 0 0 0 4px rgba(26, 7, 18, .9), 0 0 0 5px rgba(232, 180, 90, .35), 0 14px 30px rgba(0, 0, 0, .5);
+}
+/* Fully opaque almost the whole time (only a quick fade in and out), so the words never mix with the cards behind. */
+@keyframes tod-banner {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.85); }
+  10% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  18% { transform: translate(-50%, -50%) scale(1); }
+  88% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -56%) scale(1); }
+}
+html[data-game="truth-or-dare"] .pause-overlay { background: rgba(22, 6, 16, .94); }
+
+/* ---- game page hero ------------------------------------------------------------------------------------------ */
+html[data-game="truth-or-dare"] .tod-hero { width: 100%; max-width: 460px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+html[data-game="truth-or-dare"] .tod-hero-svg {
+  display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid rgba(232, 180, 90, .45);
+  box-shadow: 0 0 0 4px rgba(22, 6, 16, .8), 0 18px 40px -16px rgba(0, 0, 0, .8);
+}
+html[data-game="truth-or-dare"] .tod-hero-title {
+  margin: 8px 0 0; font-family: var(--tod-serif); font-style: italic; font-weight: 700;
+  font-size: clamp(2rem, 9vw, 2.8rem); line-height: 1.05; color: var(--tod-gold);
+}
+html[data-game="truth-or-dare"] .tod-hero-ticket {
+  margin: 0; display: inline-flex; align-items: center; gap: 8px; max-width: 36ch; text-align: left;
+  font-size: .9rem; color: var(--dim); line-height: 1.35;
+}
+html[data-game="truth-or-dare"] .tod-hero-ticket .tod-ticket-ico { width: 34px; height: 20px; }
+html[data-game="truth-or-dare"] .gamepage-blurb { font-weight: 500; }
+
+/* ---- shared bits ----------------------------------------------------------------------------------------------- */
+html[data-game="truth-or-dare"] .tod-ticket-ico { flex: none; width: 1.7em; height: 1em; vertical-align: -.15em; }
+html[data-game="truth-or-dare"] .tod .pk-round { font-family: var(--tod-sans); font-weight: 700; color: var(--tod-gold); letter-spacing: .04em; }
+html[data-game="truth-or-dare"] .tod .pk-phase { background: transparent; border: 1px solid rgba(232, 180, 90, .4); color: var(--text); font-weight: 700; }
+html[data-game="truth-or-dare"] .tod .pk-note { font-weight: 500; }
+
+/* Whose turn: a brass nameplate on the booth. */
+html[data-game="truth-or-dare"] .tod-turn {
+  display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(232, 180, 90, .14), rgba(232, 180, 90, .04));
+  border: 1px solid rgba(232, 180, 90, .45);
+}
+html[data-game="truth-or-dare"] .tod-turn-text { display: flex; flex-direction: column; min-width: 0; }
+html[data-game="truth-or-dare"] .tod-turn-name { font-family: var(--tod-serif); font-style: italic; font-weight: 700; font-size: 1.3rem; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
+html[data-game="truth-or-dare"] .tod-turn-sub { font-size: .88rem; color: var(--dim); font-weight: 500; }
+
+/* ---- the table and its two decks ---------------------------------------------------------------------------- */
+html[data-game="truth-or-dare"] .tod-table {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; padding: 16px 18px 18px;
+  border-radius: 18px; background: radial-gradient(ellipse at 50% 0%, #4a1534 0%, #2a0b1f 75%);
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, .45); border-bottom: 3px solid rgba(232, 180, 90, .55);
+  perspective: 1000px;
+}
+html[data-game="truth-or-dare"] .tod-deck {
+  position: relative; width: 100%; height: clamp(128px, 27dvh, 220px); padding: 0; border: 0; background: none;
+  border-radius: 14px; color: var(--tod-ink);
+}
+html[data-game="truth-or-dare"] .tod-deck:focus-visible { outline: 3px solid var(--tod-gold); outline-offset: 4px; }
+html[data-game="truth-or-dare"] .tod-deck-card {
+  position: absolute; inset: 0 8px 8px 0; border-radius: 14px; padding: 6px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .45);
+  transition: transform .18s ease-out;
+}
+html[data-game="truth-or-dare"] .tod-deck.truth .tod-deck-card { background: var(--tod-foil-truth); }
+html[data-game="truth-or-dare"] .tod-deck.dare .tod-deck-card { background: var(--tod-foil-dare); }
+html[data-game="truth-or-dare"] .tod-deck-card.back::after {
+  content: ''; position: absolute; inset: 6px; border-radius: 9px; background: #2a0d1f;
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 9px);
+}
+html[data-game="truth-or-dare"] .tod-deck-card.b2 { transform: translate(8px, 8px) rotate(3deg); }
+html[data-game="truth-or-dare"] .tod-deck-card.b1 { transform: translate(4px, 4px) rotate(1.5deg); }
+html[data-game="truth-or-dare"] .tod-deck-card.top { display: flex; }
+html[data-game="truth-or-dare"] .tod-deck-card.top::before {
+  content: ''; position: absolute; inset: 6px; border-radius: 9px; background: var(--tod-stock);
+}
+html[data-game="truth-or-dare"] .tod-deck-word, html[data-game="truth-or-dare"] .tod-deck-hint { position: relative; }
+html[data-game="truth-or-dare"] .tod-deck-card.top { flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+html[data-game="truth-or-dare"] .tod-deck-word { font-family: var(--tod-serif); font-style: italic; font-weight: 700; font-size: clamp(1.6rem, 7vw, 2.3rem); line-height: 1; }
+html[data-game="truth-or-dare"] .tod-deck-hint { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tod-ink-dim); }
+html[data-game="truth-or-dare"] .tod-deck.truth .tod-deck-word { color: #3b3f52; }
+html[data-game="truth-or-dare"] .tod-deck.dare .tod-deck-word { color: var(--tod-ember-deep); }
+html[data-game="truth-or-dare"] .tod-deck:not(:disabled):hover .tod-deck-card.top { transform: translateY(-6px) rotate(-1deg); }
+html[data-game="truth-or-dare"] .tod-deck.lift .tod-deck-card.top { animation: tod-lift .3s ease-out forwards; }
+html[data-game="truth-or-dare"] .tod-deck:disabled { cursor: default; opacity: .62; }
+@keyframes tod-lift {
+  to { transform: translateY(-26px) rotateX(35deg) scale(1.04); opacity: .4; }
+}
+
+/* ---- the drawn card --------------------------------------------------------------------------------------- */
+html[data-game="truth-or-dare"] .tod-table.play { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px; }
+html[data-game="truth-or-dare"] .tod-card {
+  position: relative; padding: 7px; border-radius: 20px; color: var(--tod-ink);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .5);
+  transform-origin: 50% 0;
+}
+html[data-game="truth-or-dare"] .tod-card.truth { background: var(--tod-foil-truth); }
+html[data-game="truth-or-dare"] .tod-card.dare { background: var(--tod-foil-dare); }
+html[data-game="truth-or-dare"] .tod-card.drawn { animation: tod-draw .55s cubic-bezier(.2, .9, .3, 1.05) both; }
+@keyframes tod-draw {
+  0% { opacity: 0; transform: translateY(-40px) rotateX(75deg) scale(.88); }
+  55% { opacity: 1; transform: translateY(4px) rotateX(-5deg) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+html[data-game="truth-or-dare"] .tod-card-face {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 14px; border-radius: 14px; background: var(--tod-stock);
+}
+html[data-game="truth-or-dare"] .tod-card:has(.tod-card-stub) .tod-card-face { padding-bottom: 28px; }
+html[data-game="truth-or-dare"] .tod-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+html[data-game="truth-or-dare"] .tod-card-kind { font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+html[data-game="truth-or-dare"] .tod-card.truth .tod-card-kind { color: #4d5266; }
+html[data-game="truth-or-dare"] .tod-card.dare .tod-card-kind { color: var(--tod-ember-deep); }
+html[data-game="truth-or-dare"] .tod-card .cu-heat { background: var(--tod-ink); color: var(--tod-stock); border-color: var(--tod-ink); }
+html[data-game="truth-or-dare"] .tod-card-text {
+  margin: 0; font-family: var(--tod-serif); font-style: italic; font-weight: 700;
+  font-size: clamp(1.3rem, 5.4vw, 1.9rem); line-height: 1.3; color: var(--tod-ink); overflow-wrap: anywhere;
+  -webkit-user-select: text; user-select: text;
+}
+html[data-game="truth-or-dare"] .tod-card-sub { margin: 0; font-size: .88rem; font-weight: 500; color: var(--tod-ink-dim); line-height: 1.35; }
+html[data-game="truth-or-dare"] .tod-card-stub {
+  position: absolute; right: 16px; bottom: -8px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px 4px 8px; border-radius: 6px; background: var(--tod-brass); color: var(--tod-brass-deep);
+  font-size: .8rem; font-weight: 700; border: 1px solid var(--tod-brass-deep); transform: rotate(-3deg);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .4);
+}
+html[data-game="truth-or-dare"] .tod-card-stub .tod-ticket-ico { --tod-brass: #f6d595; }
+
+/* Timer: a small candle-gold ring on the nameplate, always in view above the card. */
+html[data-game="truth-or-dare"] .tod .cu-timer { width: 60px; height: 60px; margin: -2px 0 -2px auto; flex: none; }
+html[data-game="truth-or-dare"] .tod .cu-timer-bg { stroke: rgba(232, 180, 90, .16); }
+html[data-game="truth-or-dare"] .tod .cu-timer-ring { stroke: var(--tod-gold); }
+html[data-game="truth-or-dare"] .tod .cu-timer.low .cu-timer-ring { stroke: var(--tod-ember-hi); }
+html[data-game="truth-or-dare"] .tod .cu-timer.done .cu-timer-ring { stroke: #8fd9a8; }
+html[data-game="truth-or-dare"] .tod .cu-timer-bg, html[data-game="truth-or-dare"] .tod .cu-timer-ring { stroke-width: 12; }
+html[data-game="truth-or-dare"] .tod .cu-timer-text { font-family: var(--tod-sans); font-weight: 700; font-size: 1.05rem; }
+html[data-game="truth-or-dare"] .tod .cu-timer.low .cu-timer-text { color: var(--tod-ember-hi); }
+
+/* ---- heat strip: a glowing rail along the table edge --------------------------------------------------------- */
+html[data-game="truth-or-dare"] .tod-heat {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 14px; background: rgba(22, 6, 16, .5); border-top: 1px solid rgba(232, 180, 90, .35);
+}
+html[data-game="truth-or-dare"] .tod-heat-btn { min-height: 44px; padding: 6px 12px; font-size: .88rem; }
+html[data-game="truth-or-dare"] .tod-heat-btn.hot { border-color: rgba(240, 112, 72, .7); }
+html[data-game="truth-or-dare"] .tod-heat-mid { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+html[data-game="truth-or-dare"] .tod-heat-label { font-size: .8rem; color: var(--dim); text-align: center; }
+html[data-game="truth-or-dare"] .tod-heat-word { font-family: var(--tod-serif); font-style: italic; font-size: 1.05rem; color: var(--text); }
+html[data-game="truth-or-dare"] .tod-heat-track {
+  position: relative; display: grid; grid-template-columns: repeat(4, 1fr); height: 12px; border-radius: 6px;
+  background: rgba(255, 255, 255, .08); overflow: hidden;
+}
+html[data-game="truth-or-dare"] .tod-heat-fill {
+  position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(.25);
+  background: linear-gradient(90deg, #f7a8c4, #ff7aa2 35%, #ff4d5e 65%, #c2185b);
+  box-shadow: 0 0 10px rgba(255, 110, 90, .7);
+  transition: transform .55s cubic-bezier(.3, .8, .3, 1);
+}
+html[data-game="truth-or-dare"] .tod-heat-seg { position: relative; border-right: 2px solid rgba(22, 6, 16, .9); }
+html[data-game="truth-or-dare"] .tod-heat-seg:last-child { border-right: 0; }
+html[data-game="truth-or-dare"] .tod-heat-seg.locked { background: repeating-linear-gradient(-45deg, rgba(22, 6, 16, .85) 0 3px, rgba(255, 255, 255, .08) 3px 6px); }
+
+/* ---- brass tickets ------------------------------------------------------------------------------------------ */
+html[data-game="truth-or-dare"] .tod-tickets { padding: 8px 10px; border-radius: 14px; border: 1px dashed rgba(232, 180, 90, .4); background: rgba(232, 180, 90, .06); }
+html[data-game="truth-or-dare"] .tod-tk-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+html[data-game="truth-or-dare"] .tod-tk-title { display: inline-flex; align-items: center; gap: 6px; font-size: .86rem; font-weight: 700; color: var(--tod-gold); }
+html[data-game="truth-or-dare"] .tod-tk-holder {
+  padding: 3px 10px; border-radius: 6px; font-size: .84rem; font-weight: 700; color: var(--dim);
+  border: 1px solid rgba(232, 180, 90, .25); max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html[data-game="truth-or-dare"] .tod-tk-holder.has { background: var(--tod-brass); border-color: var(--tod-brass-deep); color: var(--tod-ink); }
+html[data-game="truth-or-dare"] .tod-tk-help {
+  margin-left: auto; min-height: 36px; padding: 4px 6px; border: 0; background: none; color: var(--tod-gold);
+  font-size: .84rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+}
+html[data-game="truth-or-dare"] .tod-tk-explain {
+  margin-top: 8px; padding: 12px 14px; border-radius: 10px; background: var(--tod-stock); color: var(--tod-ink);
+  border-left: 6px solid var(--tod-brass);
+}
+html[data-game="truth-or-dare"] .tod-tk-explain-title { margin: 0 0 6px; font-family: var(--tod-serif); font-style: italic; font-weight: 700; font-size: 1.05rem; }
+html[data-game="truth-or-dare"] .tod-tk-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 5px; font-size: .9rem; line-height: 1.35; }
+html[data-game="truth-or-dare"] .tod-tk-steps li::marker { color: var(--tod-brass-deep); font-weight: 700; }
+html[data-game="truth-or-dare"] .btn.big.tod-spend { border: 1.5px dashed var(--tod-gold); color: var(--text); }
+html[data-game="truth-or-dare"] .tod-spend .big-main { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---- Partner's choice: three dares dealt to the chooser ------------------------------------------------------ */
+html[data-game="truth-or-dare"] .tod-choose-note { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--tod-gold); font-weight: 700; }
+html[data-game="truth-or-dare"] .tod-options { display: grid; gap: 10px; }
+html[data-game="truth-or-dare"] .tod-option {
+  display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; padding: 12px 14px 14px;
+  border: 0; border-left: 8px solid var(--tod-ember); border-radius: 14px; background: var(--tod-stock); color: var(--tod-ink);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .4); min-height: 56px;
+  animation: tod-deal .35s ease-out both; animation-delay: calc(var(--i, 0) * 70ms);
+  transition: transform .15s;
+}
+html[data-game="truth-or-dare"] .tod-option:hover { transform: translateY(-2px); }
+html[data-game="truth-or-dare"] .tod-option:focus-visible { outline: 3px solid var(--tod-gold); outline-offset: 2px; }
+html[data-game="truth-or-dare"] .tod-option-meta { display: flex; align-items: center; gap: 8px; font-size: .74rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--tod-ember-deep); }
+html[data-game="truth-or-dare"] .tod-option .cu-heat { background: var(--tod-ink); color: var(--tod-stock); border-color: var(--tod-ink); }
+html[data-game="truth-or-dare"] .tod-option-text { font-family: var(--tod-serif); font-style: italic; font-weight: 600; font-size: 1.08rem; line-height: 1.3; }
+@keyframes tod-deal { from { opacity: 0; transform: translateX(-18px) rotate(-2deg); } }
+html[data-game="truth-or-dare"] .tod-torn { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; text-align: center; }
+html[data-game="truth-or-dare"] .tod-torn p { margin: 0; color: var(--dim); font-weight: 500; max-width: 34ch; line-height: 1.4; }
+html[data-game="truth-or-dare"] .tod-torn .tod-ticket-ico { width: 84px; height: 49px; animation: tod-tear .7s ease-out both; }
+@keyframes tod-tear {
+  0% { transform: rotate(0) translateY(0); }
+  35% { transform: rotate(-8deg) translateY(-4px); }
+  100% { transform: rotate(4deg) translateY(2px); }
+}
+
+/* ---- results: "Tonight" --------------------------------------------------------------------------------------- */
+html[data-game="truth-or-dare"] .tod-results { display: flex; flex-direction: column; gap: 10px; }
+html[data-game="truth-or-dare"] .tod-res-title { margin: 0; text-align: center; font-family: var(--tod-serif); font-style: italic; font-weight: 700; font-size: 2.1rem; color: var(--tod-gold); line-height: 1; }
+html[data-game="truth-or-dare"] .tod-res-why { margin: 0; text-align: center; color: var(--dim); font-size: .92rem; }
+html[data-game="truth-or-dare"] .tod-res-tally { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html[data-game="truth-or-dare"] .tod-res-who { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: rgba(22, 6, 16, .5); border: 1px solid rgba(232, 180, 90, .2); min-width: 0; }
+html[data-game="truth-or-dare"] .tod-res-who b { font-family: var(--tod-serif); font-style: italic; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-game="truth-or-dare"] .tod-res-who span { font-size: .8rem; color: var(--dim); }
+html[data-game="truth-or-dare"] .tod-res-sub { margin: 6px 0 0; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--tod-gold); }
+html[data-game="truth-or-dare"] .tod-res-spread {
+  list-style: none; margin: 0; padding: 6px 2px 4px; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+}
+html[data-game="truth-or-dare"] .tod-res-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 9px 10px 10px; border-radius: 10px; background: var(--tod-stock); color: var(--tod-ink);
+  border-top: 6px solid var(--tod-silver); box-shadow: 0 6px 14px rgba(0, 0, 0, .45); transform: rotate(var(--tilt, 0deg));
+}
+html[data-game="truth-or-dare"] .tod-res-card.dare { border-top-color: var(--tod-ember); }
+html[data-game="truth-or-dare"] .tod-res-card-head { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--tod-ink-dim); }
+html[data-game="truth-or-dare"] .tod-res-card-text { font-family: var(--tod-serif); font-style: italic; font-weight: 600; font-size: .92rem; line-height: 1.3; overflow-wrap: anywhere; }
+html[data-game="truth-or-dare"] .tod-res-card-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; font-size: .7rem; font-weight: 700; }
+html[data-game="truth-or-dare"] .tod-res-heat { padding: 1px 7px; border-radius: 999px; background: var(--tod-ink); color: var(--tod-stock); }
+html[data-game="truth-or-dare"] .tod-res-pick { padding: 1px 7px; border-radius: 4px; background: var(--tod-brass); color: var(--tod-ink); }
+html[data-game="truth-or-dare"] .tod-res-empty { margin: 0; text-align: center; color: var(--dim); }
+html[data-game="truth-or-dare"] .tod-res-favours { display: flex; flex-direction: column; gap: 8px; }
+html[data-game="truth-or-dare"] .tod-res-ticket {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px;
+  background: var(--tod-brass); color: var(--tod-ink); font-weight: 700; font-size: .92rem; line-height: 1.3;
+  border: 1px solid var(--tod-brass-deep); border-left: 3px dashed var(--tod-brass-deep);
+}
+html[data-game="truth-or-dare"] .tod-res-ticket-ico { flex: none; width: 36px; height: 21px; --tod-brass: #f6d595; }
+html[data-game="truth-or-dare"] .tod-res-ticket-n { font-family: var(--tod-serif); font-style: italic; font-size: 1.3rem; }
+html[data-game="truth-or-dare"] .tod-over { padding: 4px 0 12px; }
+
+/* ---- desktop: a little more room for the card ----------------------------------------------------------------- */
+@media (min-width: 900px) and (min-height: 700px) {
+  html[data-game="truth-or-dare"] .tod-card-face { padding: 22px 24px 18px; }
+  html[data-game="truth-or-dare"] .tod .cu-timer { width: 72px; height: 72px; }
+}
+
+/* ---- short landscape phones: the shell's grid puts this column on the left and the actions on the right ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-game="truth-or-dare"] .tod .pk-head { display: none; }
+  html[data-game="truth-or-dare"] .pk-screen.tod { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "prompt foot" "body foot"; }
+  html[data-game="truth-or-dare"] .pk-screen.tod:has(> .pk-foot[hidden]) { grid-template-areas: "prompt" "body"; }
+  html[data-game="truth-or-dare"] .tod-turn { padding: 4px 10px; gap: 8px; }
+  html[data-game="truth-or-dare"] .tod-turn .avatar { width: 28px; height: 28px; font-size: .72rem; }
+  html[data-game="truth-or-dare"] .tod-turn-text { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
+  html[data-game="truth-or-dare"] .tod-turn-name { font-size: 1.08rem; }
+  html[data-game="truth-or-dare"] .tod-turn-sub { font-size: .82rem; }
+  html[data-game="truth-or-dare"] .tod .cu-timer { width: 46px; height: 46px; margin: -2px 0 -2px auto; }
+  html[data-game="truth-or-dare"] .tod .cu-timer-text { font-size: .88rem; }
+  html[data-game="truth-or-dare"] .tod-table { padding: 10px 14px 12px; gap: 14px; }
+  html[data-game="truth-or-dare"] .tod-deck { height: clamp(104px, 34dvh, 150px); }
+  html[data-game="truth-or-dare"] .tod-table.play { padding: 8px; }
+  html[data-game="truth-or-dare"] .tod-card-face { padding: 10px 14px; gap: 6px; }
+  html[data-game="truth-or-dare"] .tod-card-text { font-size: clamp(1.1rem, 3.4vw, 1.4rem); line-height: 1.28; }
+  html[data-game="truth-or-dare"] .tod-card-sub { font-size: .8rem; }
+  html[data-game="truth-or-dare"] .tod-heat { padding: 4px 8px; }
+  html[data-game="truth-or-dare"] .tod-heat-btn { min-height: 40px; }
+  html[data-game="truth-or-dare"] .tod .pk-foot .btn.big { min-height: 52px; }
+}
