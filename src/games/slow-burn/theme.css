@@ -169,6 +169,22 @@ html[data-game="slow-burn"] .sb-stage-candle {
   html[data-game="slow-burn"] .sb-candle { --wax-w: 38px; --wax-h: 104px; --flame-w: 18px; --flame-h: 30px; }
   html[data-game="slow-burn"] .sb-candle-time { font-size: 2.1rem; }
 }
+/* Short landscape phones: card and candle side by side even when the card column is under 430 px. */
+@media (orientation: landscape) and (max-height: 520px) {
+  @container sbbody (min-width: 340px) {
+    html[data-game="slow-burn"] .sb-stage {
+      grid-template-columns: minmax(136px, 30%) minmax(0, 1fr); grid-template-rows: auto 1fr;
+      grid-template-areas: "candle card" "candle side"; align-items: start;
+    }
+    html[data-game="slow-burn"] .sb-stage.no-side { grid-template-columns: minmax(136px, 30%) minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "candle card"; }
+    html[data-game="slow-burn"] .sb-stage.no-candle { grid-template-columns: minmax(0, 1fr); grid-template-areas: "card"; }
+    html[data-game="slow-burn"] .sb-stage-candle { align-self: stretch; padding: 12px 8px; }
+    html[data-game="slow-burn"] .sb-stage-side { align-self: start; }
+    html[data-game="slow-burn"] .sb-candle { --wax-w: 38px; --wax-h: 104px; --flame-w: 18px; --flame-h: 30px; }
+    html[data-game="slow-burn"] .sb-candle-time { font-size: 2.1rem; }
+  }
+}
+
 
 /* the candle */
 html[data-game="slow-burn"] .sb-candle {
@@ -322,7 +338,7 @@ html[data-game="slow-burn"] .sb-option-text { font-family: var(--sb-serif); font
   html[data-game="slow-burn"] .sb-stage-candle { padding: 6px; }
   html[data-game="slow-burn"] .sb .pk-foot .btn.big { min-height: 52px; }
 }
-@container sbbody (min-width: 430px) {
+@container sbbody (min-width: 340px) {
   @media (orientation: landscape) and (max-height: 520px) {
     html[data-game="slow-burn"] .sb-candle { --wax-h: 70px; --wax-w: 32px; --flame-h: 26px; --flame-w: 16px; }
     html[data-game="slow-burn"] .sb-candle-time { font-size: 1.7rem; }
