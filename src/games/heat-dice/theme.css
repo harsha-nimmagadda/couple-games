@@ -1,0 +1,419 @@
+/*
+ * Heat Dice "Ember Dice": three chunky resin dice lit from inside like coals, on a dark smoky table; wheel mode is a
+ * brass ring with pegs. Char, ember, amber, ash, brass. Bebas Neue for dice faces and titles, Inter for the UI.
+ * Every rule is scoped under html[data-game="heat-dice"]. Motion is transform/opacity only; the global stylesheet
+ * turns animations off for reduced motion (the JS spin checks it too). Backgrounds and glows are static.
+ */
+html[data-game="heat-dice"] {
+  --hd-char: #0f0a08;
+  --hd-ember: #ff6a2b;
+  --hd-amber: #ffb347;
+  --hd-ash: #8a7f78;
+  --hd-brass: #c8963c;
+  --hd-ink: #2a0e04;
+  --hd-display: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+  --bg: #0f0a08;
+  --bg-2: #1b110c;
+  --panel: rgba(38, 24, 17, .9);
+  --panel-2: rgba(56, 34, 23, .95);
+  --panel-solid: #1d130e;
+  --input-bg: rgba(10, 6, 4, .85);
+  --border: rgba(255, 179, 71, .34);
+  --border-soft: rgba(255, 179, 71, .15);
+  --text: #fff1e2;
+  --dim: #c4b4a8;
+  --accent: #ff6a2b;
+  --accent-ink: #1a0802;
+  --gold: #ffb347;
+  --pink: #ff6a2b;
+  --cyan: #ffb347;
+  --lime: #ffd28a;
+  --good: #ffc061;
+  --danger: #ff4d3a;
+  --warn: #ffb347;
+  --heat-1: #ffd28a;
+  --heat-2: #ffb347;
+  --heat-3: #ff7a2b;
+  --heat-4: #ff3d1f;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--hd-display);
+  --radius: 16px;
+  --shadow: 0 10px 28px rgba(0, 0, 0, .55);
+  color-scheme: dark;
+  background-color: #0f0a08;
+}
+html[data-game="heat-dice"] body {
+  background-color: #0f0a08;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% 58%, rgba(255, 106, 43, .13) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 15% 0%, rgba(200, 150, 60, .1) 0%, transparent 70%),
+    radial-gradient(ellipse at 50% 40%, #2a1a12 0%, #160e0a 55%, #0f0a08 100%);
+  background-attachment: fixed;
+}
+
+/* ---- type: Bebas has one weight, so headings use 400 with tracking ---- */
+html[data-game="heat-dice"] :is(.mbar-title h2, .modal-title, .curtain-big, .turn-banner, .pk-prompt-main, .gamepage .mbar-title h2) {
+  font-family: var(--hd-display);
+  font-weight: 400;
+  letter-spacing: .06em;
+}
+html[data-game="heat-dice"] .mbar-title h2 { font-size: 1.6rem; color: var(--hd-amber); }
+html[data-game="heat-dice"] .mbar-status { color: var(--dim); font-size: .84rem; }
+html[data-game="heat-dice"] .mbar { border-bottom: 1px solid rgba(200, 150, 60, .22); }
+html[data-game="heat-dice"] .modal-title { font-size: 1.8rem; color: var(--hd-amber); }
+html[data-game="heat-dice"] .sub { color: var(--hd-brass); letter-spacing: .14em; }
+
+/* ---- buttons: ember primary, amber "good", brass outlines ---- */
+html[data-game="heat-dice"] :is(.btn, .icon-btn, .modal-close) { border-color: rgba(200, 150, 60, .45); box-shadow: 0 3px 0 rgba(0, 0, 0, .55); }
+html[data-game="heat-dice"] :is(.btn, .icon-btn):hover:not(:disabled) { border-color: var(--hd-amber); background: var(--panel-2); }
+html[data-game="heat-dice"] .btn.primary {
+  background: linear-gradient(180deg, #ff8a45, #ff6a2b 55%, #e2521a);
+  color: #1a0802; border-color: transparent; box-shadow: 0 5px 0 #8a2a08, 0 0 22px -6px rgba(255, 106, 43, .7);
+}
+html[data-game="heat-dice"] .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ff9a5a, #ff7638 55%, #e85d22); }
+html[data-game="heat-dice"] .btn.good { background: linear-gradient(180deg, #ffd07e, #ffb347); color: #2a1404; border-color: transparent; box-shadow: 0 5px 0 #8f5a12; }
+html[data-game="heat-dice"] .btn.big .big-main { font-family: var(--hd-display); font-weight: 400; font-size: 1.55rem; letter-spacing: .07em; line-height: 1; }
+html[data-game="heat-dice"] .btn.big .big-sub { font-family: var(--font); font-weight: 600; letter-spacing: 0; }
+html[data-game="heat-dice"] .pk-big.primary { box-shadow: 0 5px 0 #8a2a08, 0 0 22px -6px rgba(255, 106, 43, .7); }
+html[data-game="heat-dice"] .pk-big.good { box-shadow: 0 5px 0 #8f5a12; }
+html[data-game="heat-dice"] .cu-skip { border-style: dashed; color: var(--dim); }
+html[data-game="heat-dice"] .seg.on { border-color: var(--hd-amber); background: rgba(255, 179, 71, .14); color: var(--hd-amber); }
+html[data-game="heat-dice"] .toggle input:checked + .switch { background: var(--hd-ember); border-color: var(--hd-ember); }
+html[data-game="heat-dice"] .panel { background: var(--panel); border-color: rgba(200, 150, 60, .2); }
+
+/* ---- shell pieces: strip, banner, curtain, modal ---- */
+html[data-game="heat-dice"] .chip { background: rgba(38, 24, 17, .92); border-color: rgba(200, 150, 60, .2); }
+html[data-game="heat-dice"] .chip.active { border-color: var(--hd-amber); box-shadow: 0 0 14px -4px rgba(255, 179, 71, .7); }
+html[data-game="heat-dice"] .chip-score { color: var(--hd-amber); }
+html[data-game="heat-dice"] .turn-banner {
+  --ink: var(--hd-ember);
+  background: linear-gradient(180deg, #2a1810, #170e0a); color: var(--hd-amber);
+  font-size: clamp(2rem, 9vw, 3rem); border-radius: 14px; border-width: 2px; padding: 8px 26px 4px;
+}
+html[data-game="heat-dice"] .curtain { background: radial-gradient(ellipse at 50% 55%, #2a1a12, #0f0a08 75%); }
+html[data-game="heat-dice"] :is(.curtain-card, .modal, .pause-card) { background: #1d130e; border-color: rgba(200, 150, 60, .4); }
+html[data-game="heat-dice"] .modal { border-radius: 20px; }
+
+/* ---- game page hero ---- */
+html[data-game="heat-dice"] .hd-hero { width: min(100%, 440px); margin: 0 auto; border-radius: 18px; overflow: hidden; border: 1px solid rgba(200, 150, 60, .35); box-shadow: 0 14px 34px rgba(0, 0, 0, .6); }
+html[data-game="heat-dice"] .hd-hero-svg { display: block; width: 100%; height: auto; }
+html[data-game="heat-dice"] .gamepage-blurb { color: var(--dim); }
+html[data-game="heat-dice"] .menu .btn.big:not(.primary) { border-color: rgba(200, 150, 60, .5); }
+html[data-game="heat-dice"] .gamepage-rules .rules li::marker { color: var(--hd-ember); }
+
+/* ---- shared heat badge in the ember ramp (text label, not colour alone) ---- */
+html[data-game="heat-dice"] .cu-heat { font-family: var(--font); font-size: .7rem; letter-spacing: .08em; background: rgba(0, 0, 0, .3); }
+html[data-game="heat-dice"] .cu-heat.heat-1 { --heat: var(--heat-1) !important; }
+html[data-game="heat-dice"] .cu-heat.heat-2 { --heat: var(--heat-2) !important; }
+html[data-game="heat-dice"] .cu-heat.heat-3 { --heat: var(--heat-3) !important; }
+html[data-game="heat-dice"] .cu-heat.heat-4 { --heat: var(--heat-4) !important; }
+/* Each die glows brighter as the heat rises. */
+html[data-game="heat-dice"] .hd-h1 { --glow: var(--heat-1); --glow-c: color-mix(in srgb, var(--heat-1) 22%, transparent); }
+html[data-game="heat-dice"] .hd-h2 { --glow: var(--heat-2); --glow-c: color-mix(in srgb, var(--heat-2) 36%, transparent); }
+html[data-game="heat-dice"] .hd-h3 { --glow: var(--heat-3); --glow-c: color-mix(in srgb, var(--heat-3) 52%, transparent); }
+html[data-game="heat-dice"] .hd-h4 { --glow: var(--heat-4); --glow-c: color-mix(in srgb, var(--heat-4) 70%, transparent); }
+
+/* =============================================================================================
+ * Play screen
+ * ============================================================================================= */
+html[data-game="heat-dice"] .hd { gap: 10px; }
+html[data-game="heat-dice"] .hd .pk-round { font-family: var(--hd-display); font-weight: 400; font-size: 1.25rem; letter-spacing: .08em; color: var(--hd-amber); }
+html[data-game="heat-dice"] .hd .pk-phase { background: rgba(200, 150, 60, .16); border: 1px solid rgba(200, 150, 60, .4); color: var(--text); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Turn plate */
+html[data-game="heat-dice"] .hd-plate {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(56, 34, 23, .9), rgba(29, 19, 14, .9));
+  border: 1px solid rgba(200, 150, 60, .35);
+}
+html[data-game="heat-dice"] .hd-plate-av { flex: none; display: inline-flex; color: var(--hd-amber); }
+html[data-game="heat-dice"] .hd-plate-av .hd-ico { width: 34px; height: 34px; }
+html[data-game="heat-dice"] .hd-plate-text { display: flex; flex-direction: column; min-width: 0; }
+html[data-game="heat-dice"] .hd-plate-name { font-family: var(--hd-display); font-size: 1.55rem; line-height: 1; letter-spacing: .05em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-game="heat-dice"] .hd-plate-sub { font-size: .84rem; font-weight: 600; color: var(--dim); line-height: 1.25; }
+
+html[data-game="heat-dice"] .hd .pk-body { gap: 10px; }
+html[data-game="heat-dice"] .hd :is(.hd-card-slot, .hd-extra, .hd-heat-slot, .hd-token-slot):empty { display: none; }
+html[data-game="heat-dice"] .hd-ico { width: 1em; height: 1em; display: block; flex: none; }
+
+/* ---- the table and the dice ---- */
+html[data-game="heat-dice"] .hd-stage { flex: none; }
+html[data-game="heat-dice"] .hd-tray-table {
+  display: flex; justify-content: center; gap: clamp(10px, 4vw, 22px); padding: 14px 8px 18px;
+  border-radius: 18px; touch-action: manipulation;
+  background: radial-gradient(ellipse 70% 80% at 50% 60%, rgba(255, 106, 43, .16), transparent 75%);
+}
+html[data-game="heat-dice"] .hd-tray-table.throwable { cursor: pointer; }
+html[data-game="heat-dice"] .hd-die { flex: 0 1 108px; min-width: 0; perspective: 600px; }
+html[data-game="heat-dice"] .hd-die-body {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  aspect-ratio: 1; width: 100%; padding: 8px 6px; border-radius: 22%;
+  color: var(--hd-ink); text-align: center;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .08) 38%, transparent 40%),
+    linear-gradient(145deg, #ffd08a 0%, #ff9a45 45%, #e2541c 100%);
+  box-shadow:
+    inset 0 -6px 10px rgba(122, 32, 4, .45),
+    inset 0 2px 0 rgba(255, 255, 255, .55),
+    0 7px 0 #7a2a0a,
+    0 12px 18px rgba(0, 0, 0, .55),
+    0 0 30px 2px var(--glow-c, rgba(255, 179, 71, .3));
+  transform: rotate(var(--rest, 0deg));
+}
+html[data-game="heat-dice"] .hd-die:nth-child(1) { --rest: -5deg; }
+html[data-game="heat-dice"] .hd-die:nth-child(2) { --rest: 2deg; }
+html[data-game="heat-dice"] .hd-die:nth-child(3) { --rest: 6deg; }
+html[data-game="heat-dice"] .hd-h4 .hd-die-body { background: linear-gradient(180deg, rgba(255, 255, 255, .32) 0%, rgba(255, 255, 255, .06) 38%, transparent 40%), linear-gradient(145deg, #ffc477 0%, #ff7a2b 45%, #c9300e 100%); }
+html[data-game="heat-dice"] .hd-h1 .hd-die-body { background: linear-gradient(180deg, rgba(255, 255, 255, .36) 0%, rgba(255, 255, 255, .1) 38%, transparent 40%), linear-gradient(145deg, #ffe0a8 0%, #ffb860 50%, #e07a2a 100%); }
+html[data-game="heat-dice"] .hd-die.idle .hd-die-body { filter: saturate(.75) brightness(.86); }
+/* Once a card shows, the dice step back a little so the sentence has the room. */
+html[data-game="heat-dice"] .hd[data-phase="result"] .hd-die { flex-basis: 90px; }
+html[data-game="heat-dice"] .hd[data-phase="result"] .hd-tray-table { padding-top: 8px; padding-bottom: 14px; }
+html[data-game="heat-dice"] .hd-die-tag { font-size: .62rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .72; line-height: 1; }
+html[data-game="heat-dice"] .hd-die-ico { font-size: clamp(20px, 7vw, 28px); line-height: 0; }
+html[data-game="heat-dice"] .hd-die-word {
+  font-family: var(--hd-display); font-size: clamp(1.05rem, 5.2vw, 1.5rem); line-height: .95; letter-spacing: .03em;
+  max-width: 100%; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+html[data-game="heat-dice"] .hd-die-word.long { font-size: clamp(.86rem, 3.9vw, 1.15rem); -webkit-line-clamp: 3; }
+html[data-game="heat-dice"] .hd-tray-table.throwable .hd-die-body { animation: hd-idle 2.4s ease-in-out infinite; }
+html[data-game="heat-dice"] .hd-tray-table.throwable .hd-die:nth-child(2) .hd-die-body { animation-delay: .3s; }
+html[data-game="heat-dice"] .hd-tray-table.throwable .hd-die:nth-child(3) .hd-die-body { animation-delay: .6s; }
+@keyframes hd-idle {
+  0%, 100% { transform: rotate(var(--rest, 0deg)) translateY(0); }
+  50% { transform: rotate(var(--rest, 0deg)) translateY(-3px); }
+}
+
+/* Signature motion: thrown from the hand, tumbling, two bounces, settle. */
+html[data-game="heat-dice"] .hd-die-body.tumble { animation: hd-tumble .78s cubic-bezier(.2, .7, .3, 1) both; }
+html[data-game="heat-dice"] .hd-die:nth-child(2) .hd-die-body.tumble { animation-delay: .08s; }
+html[data-game="heat-dice"] .hd-die:nth-child(3) .hd-die-body.tumble { animation-delay: .16s; }
+html[data-game="heat-dice"] .hd-die-body.tumble :is(.hd-die-word, .hd-die-ico) { animation: hd-face-in .78s ease-out both; animation-delay: inherit; }
+@keyframes hd-tumble {
+  0%   { transform: translate(-30px, 70px) rotateX(70deg) rotateZ(-200deg) scale(.6); opacity: 0; }
+  14%  { opacity: 1; }
+  38%  { transform: translate(6px, -26px) rotateX(-40deg) rotateZ(-40deg) scale(1.08); }
+  58%  { transform: translate(0, 4px) rotateX(18deg) rotateZ(20deg) scale(.97); }
+  74%  { transform: translate(0, -9px) rotateX(-6deg) rotateZ(-6deg) scale(1.02); }
+  88%  { transform: translate(0, 1px) rotateZ(calc(var(--rest, 0deg) + 2deg)) scale(1); }
+  100% { transform: rotate(var(--rest, 0deg)); opacity: 1; }
+}
+@keyframes hd-face-in {
+  0%, 60% { opacity: 0; }
+  100% { opacity: 1; }
+}
+/* A Partner's-choice swap: the dice flip once to the new faces. */
+html[data-game="heat-dice"] .hd-die-body.swap { animation: hd-swap .42s cubic-bezier(.3, 1.3, .5, 1) both; }
+html[data-game="heat-dice"] .hd-die:nth-child(2) .hd-die-body.swap { animation-delay: .04s; }
+html[data-game="heat-dice"] .hd-die:nth-child(3) .hd-die-body.swap { animation-delay: .08s; }
+@keyframes hd-swap {
+  0% { transform: rotate(var(--rest, 0deg)) rotateY(0); }
+  50% { transform: rotate(var(--rest, 0deg)) rotateY(90deg) scale(.92); }
+  100% { transform: rotate(var(--rest, 0deg)) rotateY(0); }
+}
+
+/* ---- wheel: brass ring, pegs, flapper ---- */
+html[data-game="heat-dice"] .hd-wheel-wrap { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 4px auto 0; padding-top: 12px; }
+html[data-game="heat-dice"] .hd[data-phase="result"] .hd-wheel-wrap,
+html[data-game="heat-dice"] .hd[data-phase="choosing"] .hd-wheel-wrap { width: min(100%, 224px); }
+html[data-game="heat-dice"] .hd-wheel-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+html[data-game="heat-dice"] .hd-wheel-rotor { transform-box: view-box; transform-origin: 170px 170px; }
+html[data-game="heat-dice"] .hd-wedge.a { fill: #2c1b12; stroke: rgba(200, 150, 60, .35); stroke-width: 1; }
+html[data-game="heat-dice"] .hd-wedge.b { fill: #3c2518; stroke: rgba(200, 150, 60, .35); stroke-width: 1; }
+html[data-game="heat-dice"] .hd-wedge.win { fill: #ff7a2b; stroke: #ffe0a8; stroke-width: 2.5; }
+html[data-game="heat-dice"] .hd-wpip { fill: var(--hd-amber); }
+html[data-game="heat-dice"] .hd-wpip.win { fill: var(--hd-ink); }
+html[data-game="heat-dice"] .hd-wlabel { fill: #ffe9d2; font-family: var(--font); font-size: 12.5px; font-weight: 700; }
+html[data-game="heat-dice"] .hd-wlabel.win { fill: var(--hd-ink); font-weight: 800; }
+html[data-game="heat-dice"] .hd-peg { fill: #e9c070; stroke: #6e4b1c; stroke-width: 1.2; }
+html[data-game="heat-dice"] .hd-wheel-pointer {
+  position: absolute; top: 0; left: calc(50% - 14px); width: 28px; height: 36px; z-index: 2;
+  transform-origin: 50% 20%;
+}
+
+/* ---- the sentence card ---- */
+html[data-game="heat-dice"] .hd-card {
+  position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; border-radius: 16px;
+  background: linear-gradient(180deg, rgba(48, 30, 21, .96), rgba(24, 15, 11, .97));
+  border: 1.5px solid var(--glow, var(--heat-2));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .5), 0 0 30px -8px var(--glow-c, rgba(255, 179, 71, .35));
+}
+html[data-game="heat-dice"] .hd-card.chosen { border-style: dashed; }
+html[data-game="heat-dice"] .hd-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+html[data-game="heat-dice"] .hd-card-label { font-family: var(--hd-display); font-size: 1.1rem; letter-spacing: .08em; color: var(--glow, var(--hd-amber)); min-width: 0; overflow-wrap: anywhere; }
+html[data-game="heat-dice"] .hd-sentence { margin: 0; font-size: clamp(1.15rem, 4.8vw, 1.5rem); font-weight: 800; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
+html[data-game="heat-dice"] .hd-w { display: inline-block; }
+html[data-game="heat-dice"] .hd-card.assemble .hd-w { animation: hd-word .38s cubic-bezier(.2, 1.2, .4, 1) both; animation-delay: var(--d, 0ms); }
+html[data-game="heat-dice"] .hd-card.assemble { animation: hd-card-in .3s ease-out both; }
+@keyframes hd-word {
+  from { opacity: 0; transform: translateY(10px) scale(.9); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hd-card-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+html[data-game="heat-dice"] .hd-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: .84rem; font-weight: 600; color: var(--dim); }
+html[data-game="heat-dice"] .hd-meta-time { display: inline-flex; align-items: center; gap: 5px; }
+html[data-game="heat-dice"] .hd-meta-time .hd-ico { color: var(--hd-amber); }
+html[data-game="heat-dice"] .hd-meta-pick { padding: 2px 10px; border-radius: 999px; border: 1px dashed var(--hd-brass); color: var(--hd-amber); }
+
+/* ---- timer ---- */
+html[data-game="heat-dice"] .hd-timer-wrap { display: flex; justify-content: center; }
+html[data-game="heat-dice"] .hd .cu-timer { width: 112px; height: 112px; margin: 0 auto; }
+html[data-game="heat-dice"] .hd .cu-timer-ring { stroke: var(--hd-ember); }
+html[data-game="heat-dice"] .hd .cu-timer-bg { stroke: rgba(200, 150, 60, .18); }
+html[data-game="heat-dice"] .hd .cu-timer.low .cu-timer-ring { stroke: #ff3d1f; }
+html[data-game="heat-dice"] .hd .cu-timer.done .cu-timer-ring { stroke: var(--hd-amber); }
+html[data-game="heat-dice"] .hd .cu-timer-text { font-family: var(--hd-display); font-weight: 400; font-size: 2rem; letter-spacing: .04em; }
+html[data-game="heat-dice"] .hd .cu-timer.low .cu-timer-text { color: #ff7a5a; }
+html[data-game="heat-dice"] .hd .cu-timer.done .cu-timer-text { color: var(--hd-amber); }
+
+/* ---- Partner's choice ticket ---- */
+html[data-game="heat-dice"] .hd-ticket {
+  display: flex; align-items: stretch; width: 100%; min-height: 56px; padding: 0; text-align: left;
+  border: 0; border-radius: 12px; overflow: hidden; color: #2a1404;
+  background: linear-gradient(180deg, #f3d488, #d7a649);
+  box-shadow: 0 4px 0 #6e4b1c, 0 8px 16px rgba(0, 0, 0, .4);
+  transition: transform .08s;
+}
+html[data-game="heat-dice"] .hd-ticket:active { transform: translateY(2px); }
+html[data-game="heat-dice"] .hd-ticket:focus-visible { outline: 3px solid var(--hd-ember); outline-offset: 2px; }
+html[data-game="heat-dice"] .hd-ticket-stub { flex: none; display: flex; align-items: center; justify-content: center; width: 52px; font-size: 1.4rem; border-right: 2px dashed rgba(42, 20, 4, .45); }
+html[data-game="heat-dice"] .hd-ticket-body { display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 8px 12px; min-width: 0; }
+html[data-game="heat-dice"] .hd-ticket-body b { font-family: var(--hd-display); font-weight: 400; font-size: 1.25rem; letter-spacing: .05em; line-height: 1.05; }
+html[data-game="heat-dice"] .hd-ticket-body span { font-size: .8rem; font-weight: 600; line-height: 1.25; }
+
+/* ---- heat control and token stubs ---- */
+html[data-game="heat-dice"] .hd-heat {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 6px 8px 6px 12px; border-radius: 12px; background: rgba(0, 0, 0, .28); border: 1px solid rgba(200, 150, 60, .2);
+}
+html[data-game="heat-dice"] .hd-heat-label { display: inline-flex; align-items: center; gap: 8px; }
+html[data-game="heat-dice"] .hd-meter { display: inline-flex; gap: 3px; align-items: flex-end; }
+html[data-game="heat-dice"] .hd-meter i { width: 5px; border-radius: 2px; background: rgba(200, 150, 60, .3); }
+html[data-game="heat-dice"] .hd-meter i:nth-child(1) { height: 7px; }
+html[data-game="heat-dice"] .hd-meter i:nth-child(2) { height: 10px; }
+html[data-game="heat-dice"] .hd-meter i:nth-child(3) { height: 13px; }
+html[data-game="heat-dice"] .hd-meter i:nth-child(4) { height: 16px; }
+html[data-game="heat-dice"] .hd-meter i.on { background: var(--hd-ember); }
+html[data-game="heat-dice"] .hd-meter i.off { background: transparent; border: 1px dashed rgba(200, 150, 60, .3); }
+html[data-game="heat-dice"] .hd-heat-btns { display: inline-flex; gap: 6px; }
+html[data-game="heat-dice"] .hd-heat-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 4px 12px; font-size: .82rem; font-weight: 700; }
+html[data-game="heat-dice"] .hd-heat-btn .hd-ico { width: 15px; height: 15px; color: var(--hd-amber); }
+html[data-game="heat-dice"] .hd-tokens { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; font-size: .84rem; }
+html[data-game="heat-dice"] .hd-tokens-title { color: var(--dim); font-weight: 700; }
+html[data-game="heat-dice"] .hd-stub {
+  padding: 3px 10px; border-radius: 6px; color: #2a1404; font-weight: 700;
+  background: linear-gradient(180deg, #f3d488, #d7a649); border-left: 2px dashed rgba(42, 20, 4, .4);
+}
+html[data-game="heat-dice"] .hd-stub.none { background: transparent; color: var(--dim); border: 1px dashed rgba(200, 150, 60, .35); }
+
+/* ---- Partner's choice: the options ---- */
+html[data-game="heat-dice"] .hd-choose-head { margin: 0; font-family: var(--hd-display); font-size: 1.35rem; letter-spacing: .05em; color: var(--hd-amber); text-align: center; }
+html[data-game="heat-dice"] .hd-options { display: grid; gap: 10px; }
+html[data-game="heat-dice"] .hd-option {
+  display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 12px 14px; text-align: left;
+  border-radius: 14px; border: 1.5px solid rgba(200, 150, 60, .35); color: var(--text);
+  background: linear-gradient(180deg, rgba(48, 30, 21, .96), rgba(24, 15, 11, .97));
+}
+html[data-game="heat-dice"] .hd-option:hover, html[data-game="heat-dice"] .hd-option:focus-visible { border-color: var(--glow, var(--hd-amber)); outline: none; box-shadow: 0 0 20px -8px var(--glow, var(--hd-amber)); }
+html[data-game="heat-dice"] .hd-option:active { transform: scale(.985); }
+html[data-game="heat-dice"] .hd-opt-dice { display: flex; gap: 6px; }
+html[data-game="heat-dice"] .hd-opt-title { font-family: var(--hd-display); font-size: 1.2rem; letter-spacing: .05em; color: var(--glow, var(--hd-amber)); }
+html[data-game="heat-dice"] .hd-opt-text { font-weight: 700; line-height: 1.35; }
+html[data-game="heat-dice"] .hd-opt-meta { display: flex; align-items: center; gap: 10px; font-size: .8rem; color: var(--dim); font-weight: 600; }
+html[data-game="heat-dice"] .hd-wait-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 16px; border-radius: 16px; border: 1.5px dashed var(--hd-brass); text-align: center; color: var(--dim); font-weight: 600; }
+html[data-game="heat-dice"] .hd-wait-card .hd-ico { width: 30px; height: 30px; color: var(--hd-amber); animation: pulse 1.6s ease-in-out infinite; }
+html[data-game="heat-dice"] .hd-wait-card p { margin: 0; line-height: 1.4; }
+
+/* ---- mini dice (options, results) ---- */
+html[data-game="heat-dice"] .hd-mini {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: 58px; min-height: 58px; padding: 5px 3px; border-radius: 13px; color: var(--hd-ink); text-align: center;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .3) 0%, transparent 42%), linear-gradient(145deg, #ffd08a 0%, #ff9a45 50%, #e2541c 100%);
+  box-shadow: 0 3px 0 #7a2a0a, 0 0 14px -4px var(--glow, #ffb347);
+}
+html[data-game="heat-dice"] .hd-mini .hd-ico { width: 18px; height: 18px; }
+html[data-game="heat-dice"] .hd-mini-word { font-family: var(--hd-display); font-size: .86rem; line-height: .95; letter-spacing: .02em; overflow-wrap: anywhere; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html[data-game="heat-dice"] .hd-medal { width: auto; min-width: 58px; max-width: 120px; padding: 6px 10px; border-radius: 999px; background: linear-gradient(145deg, #f3d488, #c8963c 60%, #8a5a20); box-shadow: 0 3px 0 #4a3010; }
+
+/* ---- results: tonight's tray ---- */
+html[data-game="heat-dice"] .hd-results { display: flex; flex-direction: column; gap: 12px; }
+html[data-game="heat-dice"] .hd-res-title { margin: 0; font-family: var(--hd-display); font-weight: 400; font-size: 1.9rem; letter-spacing: .07em; color: var(--hd-amber); text-align: center; line-height: 1; }
+html[data-game="heat-dice"] .hd-res-why { margin: 0; text-align: center; color: var(--dim); font-weight: 600; line-height: 1.4; }
+html[data-game="heat-dice"] .hd-res-people { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html[data-game="heat-dice"] .hd-res-person { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; border-radius: 14px; background: rgba(0, 0, 0, .28); border: 1px solid rgba(200, 150, 60, .25); min-width: 0; }
+html[data-game="heat-dice"] .hd-res-name { font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-game="heat-dice"] .hd-res-num { font-family: var(--hd-display); font-size: 2.4rem; line-height: 1; color: var(--hd-ember); }
+html[data-game="heat-dice"] .hd-res-unit, html[data-game="heat-dice"] .hd-res-skip { font-size: .78rem; color: var(--dim); font-weight: 600; }
+html[data-game="heat-dice"] .hd-favours { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+html[data-game="heat-dice"] .hd-favour { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; color: #2a1404; font-weight: 700; line-height: 1.3; background: linear-gradient(180deg, #f3d488, #d7a649); }
+html[data-game="heat-dice"] .hd-favour-ticket { flex: none; padding-right: 10px; border-right: 2px dashed rgba(42, 20, 4, .4); }
+html[data-game="heat-dice"] .hd-res-sub { margin: 4px 0 0; font-family: var(--hd-display); font-weight: 400; font-size: 1.2rem; letter-spacing: .1em; color: var(--hd-brass); }
+html[data-game="heat-dice"] .hd-tray { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+html[data-game="heat-dice"] .hd-tray-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: rgba(0, 0, 0, .26); border: 1px solid rgba(200, 150, 60, .18); animation: slide-in .35s ease-out both; }
+html[data-game="heat-dice"] .hd-tray-row:nth-child(2) { animation-delay: 60ms; }
+html[data-game="heat-dice"] .hd-tray-row:nth-child(3) { animation-delay: 120ms; }
+html[data-game="heat-dice"] .hd-tray-row:nth-child(4) { animation-delay: 180ms; }
+html[data-game="heat-dice"] .hd-tray-row:nth-child(5) { animation-delay: 240ms; }
+html[data-game="heat-dice"] .hd-tray-row:nth-child(6) { animation-delay: 300ms; }
+html[data-game="heat-dice"] .hd-tray-dice { display: flex; gap: 6px; flex-wrap: wrap; }
+html[data-game="heat-dice"] .hd-tray-text { margin: 0; font-weight: 600; line-height: 1.35; font-size: .92rem; }
+html[data-game="heat-dice"] .hd-tray-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .78rem; color: var(--dim); font-weight: 600; }
+html[data-game="heat-dice"] .hd-tray-by { font-weight: 800; color: var(--text); }
+html[data-game="heat-dice"] .hd-tray-pick { color: var(--hd-amber); }
+html[data-game="heat-dice"] .hd-res-empty { margin: 0; text-align: center; color: var(--dim); }
+
+/* ---- footer ---- */
+html[data-game="heat-dice"] .hd .pk-foot .pk-row > .btn.big { min-height: 58px; }
+html[data-game="heat-dice"] .hd .pk-foot .hd-done.ghost { border-color: rgba(200, 150, 60, .5); }
+
+/* =============================================================================================
+ * Narrow phones
+ * ============================================================================================= */
+@media (max-width: 380px) {
+  html[data-game="heat-dice"] .hd-tray-table { padding: 10px 2px 14px; gap: 9px; }
+  html[data-game="heat-dice"] .hd-die-body { padding: 6px 4px; }
+  html[data-game="heat-dice"] .hd-heat-btn span { display: none; }
+  html[data-game="heat-dice"] .hd-heat-btn { min-width: 44px; justify-content: center; }
+  html[data-game="heat-dice"] .hd-heat-btn .hd-ico { width: 18px; height: 18px; }
+}
+
+/* =============================================================================================
+ * Short landscape: compact dice and wheel so the sentence card stays in view on the left.
+ * ============================================================================================= */
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-game="heat-dice"] .hd-plate { padding: 4px 10px; }
+  html[data-game="heat-dice"] .hd-plate-name { font-size: 1.25rem; }
+  html[data-game="heat-dice"] .hd-plate-sub { font-size: .78rem; }
+  html[data-game="heat-dice"] .hd-plate .avatar { width: 30px; height: 30px; font-size: .8rem; }
+  html[data-game="heat-dice"] .hd-tray-table { justify-content: flex-start; gap: 10px; padding: 6px 4px 10px; }
+  html[data-game="heat-dice"] .hd-die { flex: 0 0 74px; }
+  html[data-game="heat-dice"] .hd-die-body { padding: 4px 3px; gap: 2px; border-radius: 16px; box-shadow: inset 0 -4px 8px rgba(122, 32, 4, .45), inset 0 2px 0 rgba(255, 255, 255, .5), 0 5px 0 #7a2a0a, 0 0 18px 0 var(--glow-c, rgba(255, 179, 71, .3)); }
+  html[data-game="heat-dice"] .hd-die-tag { font-size: .52rem; }
+  html[data-game="heat-dice"] .hd-die-ico { font-size: 17px; }
+  html[data-game="heat-dice"] .hd-die-word, html[data-game="heat-dice"] .hd-die-word.long { font-size: .82rem; -webkit-line-clamp: 2; }
+  html[data-game="heat-dice"] .hd[data-phase="result"] .hd-die { flex-basis: 62px; }
+  html[data-game="heat-dice"] .hd-wheel-wrap,
+  html[data-game="heat-dice"] .hd[data-phase="result"] .hd-wheel-wrap,
+  html[data-game="heat-dice"] .hd[data-phase="choosing"] .hd-wheel-wrap { width: min(100%, 46vh, 190px); margin-left: 0; padding-top: 8px; }
+  html[data-game="heat-dice"] .hd[data-phase="result"] .hd-wheel-wrap { width: min(100%, 34vh, 140px); }
+  html[data-game="heat-dice"] .hd-card { padding: 10px 12px; gap: 6px; }
+  html[data-game="heat-dice"] .hd-sentence { font-size: 1.08rem; }
+  html[data-game="heat-dice"] .hd .cu-timer { width: 84px; height: 84px; }
+  html[data-game="heat-dice"] .hd .cu-timer-text { font-size: 1.5rem; }
+  html[data-game="heat-dice"] .hd .pk-foot .btn.big { min-height: 50px; }
+  html[data-game="heat-dice"] .btn.big .big-main { font-size: 1.3rem; }
+  html[data-game="heat-dice"] .hd-ticket { min-height: 48px; }
+}
+
+/* Desktop: a little more table. */
+@media (min-width: 900px) and (min-height: 700px) {
+  html[data-game="heat-dice"] .hd-die { flex-basis: 128px; }
+  html[data-game="heat-dice"] .hd[data-phase="result"] .hd-die { flex-basis: 112px; }
+  html[data-game="heat-dice"] .hd-wheel-wrap { width: 340px; }
+  html[data-game="heat-dice"] .hd[data-phase="result"] .hd-wheel-wrap,
+  html[data-game="heat-dice"] .hd[data-phase="choosing"] .hd-wheel-wrap { width: 260px; }
+}

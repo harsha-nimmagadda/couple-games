@@ -1,3 +1,8 @@
+import '@fontsource/bebas-neue/400.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/800.css';
+import './theme.css';
 import { parseCouple } from '../../couple/setup';
 import { h } from '../../ui/dom';
 import { segmented, toggle } from '../../ui/widgets';
@@ -14,9 +19,10 @@ import {
   type HeatDiceState,
   type RoundsOpt,
 } from './engine';
-import { createUI } from './ui';
+import { renderHero } from './art';
 import { meta } from './meta';
-
+import { renderResults } from './results';
+import { createUI } from './ui';
 
 const game: GameDef<HeatDiceState, HeatDiceAction, HeatDicePub, HeatDicePriv, HeatDiceSettings> = {
   ...meta,
@@ -61,6 +67,8 @@ const game: GameDef<HeatDiceState, HeatDiceAction, HeatDicePub, HeatDicePriv, He
   },
   engine,
   createUI,
+  renderHero,
+  renderResults,
 };
 
 export default game;
