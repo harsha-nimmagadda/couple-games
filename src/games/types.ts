@@ -200,6 +200,11 @@ export interface GameDef<S = any, A = any, P = any, Q = any, St = any> {
   renderHero?(): HTMLElement;
   /** Optional results panel for the end-of-game dialog (tonight's summary, matches, favours...), replacing the scoreboard. */
   renderResults?(ctx: ResultsCtx<P>): HTMLElement;
+  /**
+   * Optional title for the results dialog ("Alex wins 6–4", "A tie, 5–5"). Without it, a game with renderResults gets
+   * a neutral "Tonight" (most Just Us games are co-op), and other games get the winners line.
+   */
+  resultsTitle?(ctx: ResultsCtx<P>): string;
 }
 
 /** The always-loaded part of a game (src/games/<id>/meta.ts): enough for the home shelf and the lobby picker. */

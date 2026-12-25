@@ -348,6 +348,15 @@ export class MatchScreen {
       title = localSeats.length === 1 && localSeats[0] === w.seat ? 'You win!' : `${w.name} wins!`;
     }
     const custom = this.customResults(outcome);
+    const g = this.opts.game;
+    if (g.renderResults) {
+      try {
+        title = g.resultsTitle?.({ pub: this.opts.source.view(null).pub, outcome, players, localSeats }) ?? 'Tonight';
+      } catch (e) {
+        console.error(e);
+        title = 'Tonight';
+      }
+    }
     const board = custom ?? (scores ? scoreboard(players, scores, outcome.winners, localSeats) : null);
     const buttons = this.opts.resultButtons();
     this.results = openModal({
