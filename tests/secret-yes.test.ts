@@ -784,3 +784,84 @@ describe('secret-yes physical access', () => {
     console.log(report.join('\n'));
   });
 });
+
+describe('secret-yes polish: envelopes, quiet turns, Locked in, privacy of the reveal', () => {
+  it('splits notes into envelopes of 10 and puts a breather only between full envelopes', async () => {
+    const { envelopeAt, isBreather, ENVELOPE_SIZE } = await import('../src/games/secret-yes/envelopes');
+    expect(ENVELOPE_SIZE).toBe(10);
+    expect(envelopeAt(0, 40)).toEqual({ n: 1, count: 4, pos: 1, size: 10 });
+    expect(envelopeAt(11, 40)).toEqual({ n: 2, count: 4, pos: 2, size: 10 });
+    expect(envelopeAt(39, 40)).toEqual({ n: 4, count: 4, pos: 10, size: 10 });
+    // A short last envelope.
+    expect(envelopeAt(84, 87)).toEqual({ n: 9, count: 9, pos: 5, size: 7 });
+    expect(envelopeAt(3, 5)).toEqual({ n: 1, count: 1, pos: 4, size: 5 });
+    // Out-of-range indexes clamp (the "all sorted" screen asks for index === total).
+    expect(envelopeAt(40, 40).n).toBe(4);
+    const breathers = Array.from({ length: 41 }, (_, i) => i).filter((i) => isBreather(i, 40));
+    expect(breathers).toEqual([10, 20, 30]);
+    expect([0, 5, 20].filter((i) => isBreather(i, 20))).toEqual([]);
+    expect(isBreather(10, 20)).toBe(true);
+  });
+
+  it('marks answering and the reveal as quiet so no "Your turn!" banner fires mid-notes', () => {
+    let s = init(players, makeSettings({ count: 20 }, { heat: 4 }), 8, T0, 'online');
+    expect(summary(publicView(s)).quiet).toBe(true);
+    s = answerSeatAll(s, 0, () => 'yes');
+    // Only seat 1 is left to act: that alone must not raise a turn banner on their phone.
+    const mid = summary(publicView(s));
+    expect(mid.toAct).toEqual([1]);
+    expect(mid.quiet).toBe(true);
+    s = answerSeatAll(s, 1, () => 'yes');
+    expect(s.phase).toBe('reveal');
+    expect(summary(publicView(s)).quiet).toBe(true);
+  });
+
+  it('one phone: keeps the partner who locked in on their Locked in view before the hand-over (lingerMs)', () => {
+    let s = init(players, makeSettings({ count: 20 }, { heat: 4 }), 9, T0, 'pass');
+    expect(summary(publicView(s)).lingerMs).toBeGreaterThanOrEqual(1000);
+    s = answerSeatAll(s, 0, () => 'maybe');
+    const sum = summary(publicView(s));
+    expect(sum.passTo).toBe(1);
+    expect(sum.lingerMs).toBeGreaterThanOrEqual(1000);
+    // What partner 0 sees during the linger: no private view (the UI shows "Locked in"), done flag set.
+    expect(privateView(s, 0)).toBeNull();
+    expect(publicView(s).done).toEqual([true, false]);
+  });
+
+  it("never shows one partner's answer to the other, before or after the reveal", () => {
+    let s = init(players, makeSettings({ count: 20 }, { heat: 4 }), 21, T0, 'online');
+    // Seat 0 answers No to everything; seat 1 then sees none of it on the same entries.
+    s = answerSeatAll(s, 0, () => 'no');
+    for (let i = 0; i < s.entries.length; i++) {
+      const q = privateView(s, 1)!;
+      expect(q.choice).toBeNull();
+      const pubJson = JSON.stringify(publicView(s));
+      expect(pubJson).not.toMatch(/"(yes|maybe|no)"/);
+      s = must(s, 1, { t: 'answer', itemId: q.itemId!, choice: 'yes' });
+    }
+    s = must(s, 1, { t: 'lock' });
+    expect(s.phase).toBe('reveal');
+    const pub = publicView(s);
+    expect(pub.matches).toEqual([]);
+    expect(pub.privateCount).toBe(s.entries.length);
+    // The answers are purged from state once the reveal is computed, and no view carries a choice.
+    expect(s.answers).toEqual([[], []]);
+    expect(privateView(s, 0)).toBeNull();
+    expect(privateView(s, 1)).toBeNull();
+    expect(Object.keys(pub).sort()).toEqual(
+      ['answered', 'done', 'endReason', 'gone', 'matches', 'mode', 'passTurn', 'phase', 'privateCount', 'tonight', 'total'].sort(),
+    );
+  });
+
+  it('results helpers: sealed count line and filled match text', async () => {
+    const { sealedLine, matchText } = await import('../src/games/secret-yes/results');
+    expect(sealedLine(0)).toMatch(/nothing stayed sealed/i);
+    expect(sealedLine(1)).toMatch(/^1 note stayed sealed/);
+    expect(sealedLine(7)).toMatch(/^7 notes stayed sealed/);
+    const pair = [...PAIRS_BY_ID.values()][0]!;
+    const couple = { ...DEFAULT_COUPLE, partners: [{ ...DEFAULT_COUPLE.partners[0], name: 'Rae' }, { ...DEFAULT_COUPLE.partners[1], name: 'Kit' }] as CoupleSetup['partners'] };
+    const text = matchText({ key: `${pair.pairId}:1`, tier: 'yes', itemId: pair.give.id, giver: 1 }, couple);
+    expect(text).not.toMatch(/[{}]/);
+    expect(text.length).toBeGreaterThan(5);
+  });
+});
