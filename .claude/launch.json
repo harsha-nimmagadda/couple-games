@@ -59,6 +59,54 @@
         "--strictPort"
       ],
       "port": 5214
+    },
+    {
+      "name": "pol-secret-yes",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "/home/harsha/work/games/cpl-worktrees/pol-secret-yes",
+        "--port",
+        "5221",
+        "--strictPort"
+      ],
+      "port": 5221
+    },
+    {
+      "name": "pol-know-me",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "/home/harsha/work/games/cpl-worktrees/pol-know-me",
+        "--port",
+        "5222",
+        "--strictPort"
+      ],
+      "port": 5222
+    },
+    {
+      "name": "pol-closer",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "/home/harsha/work/games/cpl-worktrees/pol-closer",
+        "--port",
+        "5223",
+        "--strictPort"
+      ],
+      "port": 5223
+    },
+    {
+      "name": "pol-scene-maker",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "/home/harsha/work/games/cpl-worktrees/pol-scene-maker",
+        "--port",
+        "5224",
+        "--strictPort"
+      ],
+      "port": 5224
     }
   ]
 }
