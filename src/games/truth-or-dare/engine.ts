@@ -512,8 +512,9 @@ export function summary(p: ToDPub): ViewSummary {
   const status = `${roundText} · ${heatLabel}`;
   const toAct = p.phase === 'pick' ? [p.actor] : p.phase === 'choosing' && p.chooser !== null ? [p.chooser] : live;
 
-  // Done / Answered is housekeeping either partner may tap: no "X's turn!" banner for it.
-  return { toAct, passTo: null, status, scores, outcome: null, quiet: p.phase === 'card' };
+  // Done / Answered is housekeeping either partner may tap, and in 'choosing' the chooser has just acted (spent a
+  // ticket): no "X's turn!" banner for either.
+  return { toAct, passTo: null, status, scores, outcome: null, quiet: p.phase === 'card' || p.phase === 'choosing' };
 }
 
 export const engine: GameEngine<ToDState, ToDAction, ToDPub, ToDPriv, ToDSettings> = {

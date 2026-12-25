@@ -560,6 +560,7 @@ describe("Partner's choice tokens", () => {
     const view = JSON.parse(JSON.stringify({ pub: publicView(on), priv: privateView(on, 1) }));
     expect(parseView(view)).toEqual(view);
     expect(summary(publicView(on)).toAct).toEqual([1]);
+    expect(summary(publicView(on)).quiet).toBe(true); // the chooser just spent: no turn banner over the dares
 
     const pass = must(withToken('pass'), 1, { t: 'spend' });
     expect(publicView(pass).options).toEqual(pass.options);

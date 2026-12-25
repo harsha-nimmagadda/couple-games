@@ -98,9 +98,20 @@ html[data-game="truth-or-dare"] .curtain { background: var(--tod-velvet-deep); }
 html[data-game="truth-or-dare"] .curtain-card { background: var(--panel-solid); border: 1px solid var(--tod-gold); }
 html[data-game="truth-or-dare"] .turn-banner {
   border: 2px solid var(--tod-gold); border-radius: 14px;
-  background: linear-gradient(180deg, #4a1534, #2a0b1f);
-  font-family: var(--tod-serif); font-style: italic; font-weight: 700; color: var(--tod-gold);
+  background-color: #2e0c22; background-image: linear-gradient(180deg, #4a1534, #2a0b1f); opacity: 1;
+  font-family: var(--tod-serif); font-style: italic; font-weight: 700; color: #f6cf7e; text-shadow: 0 1px 0 #12040c;
+  font-size: clamp(1.3rem, 6.4vw, 2.1rem); white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
+  padding: 10px 22px;
+  animation: tod-banner 1.5s ease-out forwards;
   box-shadow: 0 0 0 4px rgba(26, 7, 18, .9), 0 0 0 5px rgba(232, 180, 90, .35), 0 14px 30px rgba(0, 0, 0, .5);
+}
+/* Fully opaque almost the whole time (only a quick fade in and out), so the words never mix with the cards behind. */
+@keyframes tod-banner {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.85); }
+  10% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  18% { transform: translate(-50%, -50%) scale(1); }
+  88% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -56%) scale(1); }
 }
 html[data-game="truth-or-dare"] .pause-overlay { background: rgba(22, 6, 16, .94); }
 
