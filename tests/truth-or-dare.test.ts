@@ -35,6 +35,8 @@ import {
   publicView,
   scheduledHeat,
   summary,
+  TONIGHT_PICKS,
+  tonightOf,
   type ToDAction,
   type ToDSettings,
   type ToDState,
@@ -598,5 +600,92 @@ describe("Partner's choice tokens", () => {
     expect(parseView(v)).toBeNull(); // options must be dares
     const w = JSON.parse(JSON.stringify({ pub: { ...publicView(on), chooser: null }, priv: null }));
     expect(parseView(w)).toBeNull(); // choosing needs a chooser
+  });
+});
+
+describe('truth-or-dare polish: quiet turns and the "Tonight" results', () => {
+  it('marks Done / Answered as quiet housekeeping, but not picking or choosing', () => {
+    let s = init(players, makeSettings(), 4, T0);
+    expect(summary(publicView(s)).quiet).toBeFalsy();
+    s = must(s, 0, { t: 'choose', kind: 'truth' });
+    const sum = summary(publicView(s));
+    expect(sum.quiet).toBe(true);
+    expect(sum.toAct).toEqual([0, 1]);
+    s = must(s, 1, { t: 'done' });
+    expect(summary(publicView(s)).quiet).toBeFalsy();
+  });
+
+  it('records completed cards (with Partner\'s choice picks) and reveals the night only when it is over', () => {
+    let s = init(players, makeSettings({ rounds: 10 }, { heat: 4 }), 9, T0);
+    s = must(s, 0, { t: 'choose', kind: 'dare' });
+    s = must(s, 0, { t: 'skip' }); // seat 1 earns a ticket
+    s = must(s, 1, { t: 'choose', kind: 'truth' });
+    const truthId = s.card!.id;
+    s = must(s, 0, { t: 'done' });
+    s = must(s, 1, { t: 'spend' });
+    const pick = s.options[0]!;
+    s = must(s, 1, { t: 'pickFor', id: pick });
+    s = must(s, 1, { t: 'done' });
+    expect(s.history).toEqual([
+      { id: truthId, actor: 1 },
+      { id: pick, actor: 0, chosenBy: 1 },
+    ]);
+    expect(publicView(s).tonight).toBeNull();
+    // a skipped card is not in the history
+    s = must(s, 1, { t: 'choose', kind: 'dare' });
+    s = must(s, 1, { t: 'skip' });
+    expect(s.history).toHaveLength(2);
+    s = must(s, 0, { t: 'end' });
+    const t = publicView(s).tonight!;
+    expect(t.truths).toEqual([0, 1]);
+    expect(t.dares).toEqual([1, 0]);
+    expect(t.picks.map((p) => p.id)).toEqual([truthId, pick]);
+    expect(t.picks[1]!.chosenBy).toBe(1);
+    const v = JSON.parse(JSON.stringify({ pub: publicView(s), priv: null }));
+    expect(parseView(v)).toEqual(v);
+  });
+
+  it('picks the hottest cards for the spread, dares first, shown in play order, and keeps the view small', () => {
+    const hot = DARES.filter((c) => c.heat === 4).slice(0, 3);
+    const mild = TRUTHS.filter((c) => c.heat === 1).slice(0, 6);
+    const history = [...mild.slice(0, 3), hot[0]!, ...mild.slice(3), hot[1]!, hot[2]!].map((c, i) => ({ id: c.id, actor: (i % 2) as 0 | 1 }));
+    const t = tonightOf(history);
+    expect(t.picks).toHaveLength(TONIGHT_PICKS);
+    const ids = t.picks.map((p) => p.id);
+    for (const c of hot) expect(ids).toContain(c.id);
+    // play order preserved
+    const order = ids.map((id) => history.findIndex((d) => d.id === id));
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(t.truths[0] + t.truths[1]).toBe(6);
+    expect(t.dares[0] + t.dares[1]).toBe(3);
+
+    // a long endless night still ends with a small view
+    let s = init(players, makeSettings({ rounds: 'endless' }, { heat: 4 }), 11, T0);
+    for (let i = 0; i < 120 && s.phase !== 'over'; i++) {
+      s = must(s, s.actor, { t: 'choose', kind: i % 2 ? 'dare' : 'truth' });
+      s = must(s, s.actor, { t: 'done' });
+    }
+    s = must(s, 0, { t: 'end' });
+    expect(publicView(s).tonight!.picks.length).toBeLessThanOrEqual(TONIGHT_PICKS);
+    expect(jsonSize(publicView(s))).toBeLessThan(2048);
+  });
+
+  it('rejects a malformed or premature "tonight" in views', () => {
+    let s = init(players, makeSettings(), 2, T0);
+    const live = JSON.parse(JSON.stringify({ pub: { ...publicView(s), tonight: { picks: [], truths: [0, 0], dares: [0, 0] } }, priv: null }));
+    expect(parseView(live)).toBeNull(); // only once the match is over
+    s = must(s, 0, { t: 'end' });
+    const good = JSON.parse(JSON.stringify({ pub: publicView(s), priv: null }));
+    expect(parseView(good)).toEqual(good);
+    const bad = (mut: (t: any) => void) => {
+      const v = structuredClone(good);
+      mut(v.pub.tonight);
+      expect(parseView(v)).toBeNull();
+    };
+    bad((t) => (t.picks = [{ id: 'nope', actor: 0 }]));
+    bad((t) => (t.picks = [{ id: 'd1-01', actor: 3 }]));
+    bad((t) => (t.picks = [{ id: 'd1-01', actor: 0, chosenBy: 7 }]));
+    bad((t) => (t.truths = [1]));
+    bad((t) => (t.picks = Array.from({ length: TONIGHT_PICKS + 1 }, () => ({ id: 'd1-01', actor: 0 }))));
   });
 });

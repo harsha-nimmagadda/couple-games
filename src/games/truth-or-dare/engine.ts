@@ -77,7 +77,29 @@ export interface ToDState {
   chooser: 0 | 1 | null;
   options: string[];
   mode: PlayMode;
+  /** Every card completed this match, in order (feeds the "Tonight" results). */
+  history: DoneCard[];
 }
+
+/** A completed card: which one, whose turn it was, and who picked it with a Partner's choice ticket. */
+export interface DoneCard {
+  id: string;
+  actor: 0 | 1;
+  chosenBy?: 0 | 1;
+}
+
+/** End-of-match summary for the results panel: the night's highlights and per-partner tallies. */
+export interface Tonight {
+  /** Up to TONIGHT_PICKS highlight cards, in the order they were played. */
+  picks: DoneCard[];
+  truths: [number, number];
+  dares: [number, number];
+}
+
+/** How many highlight cards the "Tonight" spread shows. */
+export const TONIGHT_PICKS = 5;
+/** Cap on remembered history (endless matches): only the most recent cards are kept. */
+const HISTORY_CAP = 200;
 
 export type ToDAction =
   | { t: 'choose'; kind: 'truth' | 'dare' | 'random' }
@@ -129,6 +151,8 @@ export interface ToDPub {
   chooser: 0 | 1 | null;
   /** The dares on offer: public only on one shared phone; online they are in the chooser's private view. */
   options: string[] | null;
+  /** Only once the match is over: the night's summary. */
+  tonight: Tonight | null;
 }
 
 /** Online: the token spender's private list of dares on offer. */
@@ -152,7 +176,42 @@ export function publicView(s: ToDState): ToDPub {
     endReason: s.endReason,
     chooser: s.phase === 'choosing' ? s.chooser : null,
     options: s.phase === 'choosing' && s.mode === 'pass' ? [...s.options] : null,
+    tonight: s.phase === 'over' ? tonightOf(s.history ?? []) : null,
   };
+}
+
+/**
+ * The night's highlights: the hottest cards completed, dares before truths and Partner's-choice picks first among
+ * equals, later cards before earlier ones; shown back in the order they were played.
+ */
+export function tonightOf(history: readonly DoneCard[]): Tonight {
+  const truths: [number, number] = [0, 0];
+  const dares: [number, number] = [0, 0];
+  const scored = history.map((d, i) => {
+    const c = CARD_BY_ID.get(d.id);
+    if (c?.kind === 'truth') truths[d.actor]++;
+    else dares[d.actor]++;
+    const score = (c?.heat ?? 1) * 4 + (c?.kind === 'dare' ? 2 : 0) + (d.chosenBy !== undefined ? 1 : 0);
+    return { d, i, score };
+  });
+  const best = [...scored].sort((x, y) => y.score - x.score || y.i - x.i).slice(0, TONIGHT_PICKS);
+  best.sort((x, y) => x.i - y.i);
+  return { picks: best.map(({ d }) => ({ ...d })), truths, dares };
+}
+
+function parseTonight(x: unknown): Tonight | null {
+  if (!isObj(x) || !Array.isArray(x.picks) || x.picks.length > TONIGHT_PICKS) return null;
+  if (!isIntArray(x.truths, 2, 0, 100_000) || !isIntArray(x.dares, 2, 0, 100_000)) return null;
+  const picks: DoneCard[] = [];
+  for (const p of x.picks) {
+    if (!isObj(p) || typeof p.id !== 'string' || !CARD_BY_ID.has(p.id)) return null;
+    if (p.actor !== 0 && p.actor !== 1) return null;
+    if (!(p.chosenBy === undefined || p.chosenBy === 0 || p.chosenBy === 1)) return null;
+    const d: DoneCard = { id: p.id, actor: p.actor };
+    if (p.chosenBy !== undefined) d.chosenBy = p.chosenBy as 0 | 1;
+    picks.push(d);
+  }
+  return { picks, truths: [x.truths[0]!, x.truths[1]!], dares: [x.dares[0]!, x.dares[1]!] };
 }
 
 export function privateView(s: ToDState, seat: Seat): ToDPriv {
@@ -208,6 +267,12 @@ export function parseView(x: unknown): ToDView | null {
   if ((p.phase === 'choosing') !== (chooser !== null)) return null;
   const options = p.options === undefined ? null : p.options;
   if (!(options === null || validIds(options))) return null;
+  let tonight: Tonight | null = null;
+  if (p.tonight !== undefined && p.tonight !== null) {
+    if (p.phase !== 'over') return null;
+    tonight = parseTonight(p.tonight);
+    if (!tonight) return null;
+  }
 
   return {
     pub: {
@@ -226,6 +291,7 @@ export function parseView(x: unknown): ToDView | null {
       endReason: p.endReason as EndReason | null,
       chooser: chooser as 0 | 1 | null,
       options: options ? [...(options as string[])] : null,
+      tonight,
     },
     priv,
   };
@@ -316,6 +382,7 @@ export function init(_players: PlayerInfo[], rawSettings: ToDSettings, seed: num
     chooser: null,
     options: [],
     mode,
+    history: [],
   };
 }
 
@@ -359,7 +426,10 @@ export function apply(s: ToDState, seat: Seat, a: ToDAction, _now: number): ToDS
       if (s.phase !== 'card') return null;
       const completed: [number, number] = [s.completed[0], s.completed[1]];
       completed[s.actor]++;
-      return advanceTurn({ ...s, completed });
+      const done: DoneCard = { id: s.card!.id, actor: s.actor };
+      if (s.card!.chosenBy !== undefined) done.chosenBy = s.card!.chosenBy;
+      const history = [...(s.history ?? []), done].slice(-HISTORY_CAP);
+      return advanceTurn({ ...s, completed, history });
     }
 
     case 'skip': {
@@ -434,7 +504,7 @@ export function summary(p: ToDPub): ViewSummary {
       winners: live,
       text: `${totalDone} card${totalDone === 1 ? '' : 's'} completed${p.forfeits[0] + p.forfeits[1] ? ' · leftover tokens become favours to claim tonight' : ''}`,
     };
-    return { toAct: [], passTo: null, status: 'Game over', scores, outcome };
+    return { toAct: [], passTo: null, status: 'Game over', scores, outcome, quiet: true };
   }
 
   const roundText = p.rounds === 'endless' ? `Round ${p.round}` : `Round ${p.round} / ${p.rounds}`;
@@ -442,7 +512,8 @@ export function summary(p: ToDPub): ViewSummary {
   const status = `${roundText} · ${heatLabel}`;
   const toAct = p.phase === 'pick' ? [p.actor] : p.phase === 'choosing' && p.chooser !== null ? [p.chooser] : live;
 
-  return { toAct, passTo: null, status, scores, outcome: null };
+  // Done / Answered is housekeeping either partner may tap: no "X's turn!" banner for it.
+  return { toAct, passTo: null, status, scores, outcome: null, quiet: p.phase === 'card' };
 }
 
 export const engine: GameEngine<ToDState, ToDAction, ToDPub, ToDPriv, ToDSettings> = {

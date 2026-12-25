@@ -1,3 +1,8 @@
+import '@fontsource/playfair-display/latin-700-italic.css';
+import '@fontsource/playfair-display/latin-600-italic.css';
+import '@fontsource/dm-sans/latin-500.css';
+import '@fontsource/dm-sans/latin-700.css';
+import './theme.css';
 import { parseCouple } from '../../couple/setup';
 import { h } from '../../ui/dom';
 import { segmented, toggle } from '../../ui/widgets';
@@ -5,6 +10,18 @@ import type { GameDef } from '../types';
 import { createUI } from './ui';
 import { DEFAULT_SETTINGS, engine, parseSettings, type RoundsOpt, type ToDAction, type ToDPriv, type ToDPub, type ToDSettings, type ToDState } from './engine';
 import { meta } from './meta';
+import { heroSvg, ticketSvg } from './art';
+import { renderResults } from './results';
+
+/** Start screen: the two decks fanned on velvet, and a one-line explainer of the brass tickets. */
+function renderHero(): HTMLElement {
+  const el = h('div', { class: 'tod-hero' });
+  el.innerHTML = heroSvg(); // static, code-drawn markup (no player text)
+  const tk = h('p', { class: 'tod-hero-ticket', text: "Skip a card and your partner gets a ticket to choose your next dare." });
+  tk.insertAdjacentHTML('afterbegin', ticketSvg());
+  el.append(h('h1', { class: 'tod-hero-title', text: 'Truth or Dare' }), tk);
+  return el;
+}
 
 
 const game: GameDef<ToDState, ToDAction, ToDPub, ToDPriv, ToDSettings> = {
@@ -40,6 +57,8 @@ const game: GameDef<ToDState, ToDAction, ToDPub, ToDPriv, ToDSettings> = {
   },
   engine,
   createUI,
+  renderHero,
+  renderResults,
 };
 
 export default game;
