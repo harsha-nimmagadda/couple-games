@@ -202,6 +202,11 @@ paper-racing).
   "Tonight" results (engine keeps a capped `history`; final view carries `tonight`), synth sounds, `quiet` on card and
   choosing phases. Checked at 360x640, 740x360, desktop; one phone to results; online in two tabs (ticket options
   private). Note: the preview pane's animation clock can stall, so screenshots may catch banners at frame 0.
+- **Slow Burn: done 2026-12-25** ("Candle"): candle timer beside the card (portrait: small candle by the card), wax-drop
+  willpower, steps fade in, snuff on "I broke!", "Tonight by candlelight" results with `resultsTitle` (win/tie),
+  one-phone Skip asks who is stopping (fixes the resister earning their own token). Checked 360x640, 740x360,
+  desktop, one phone to results (tie), online two tabs (token options private).
+- **Shell:** `GameDef.resultsTitle?` added; games with `renderResults` default to "Tonight".
 - **Then:** Secret Yes, Know Me, Closer, Scene Maker.
 - **Step 2 per game:** shell fixes first, then one game at a time in the order in the doc. Claude only
   (not agy). Each game: check start, play and results at 360x640, 740x360 and desktop; pass & play and two-tab online;
