@@ -1,118 +1,52 @@
+/**
+ * Closer play screen, "Morning Light": each question is a ruled journal page that turns softly; one label only (the
+ * arc stage) with the deck as a small icon; kept pages get a sage ribbon; the finale dims to one breathing circle.
+ * Styles live in theme.css (scoped to html[data-game="closer"]). All motion is CSS and off with reduced motion.
+ */
 import { fill } from '../../couple/content';
-import { CardView, skipButton, Timer } from '../../couple/ui';
-import { avatar, bigButton, buttonRow, injectStyle, note, PartyScreen, promptCard } from '../../party/kit';
+import { HEATS } from '../../couple/setup';
+import { Timer } from '../../couple/ui';
+import { bigButton, buttonRow, PartyScreen } from '../../party/kit';
 import { h } from '../../ui/dom';
 import type { GameUI, Seat, UICtx } from '../types';
-import { CARD_BY_ID, DECK_BY_ID, type ArcStage } from './decks';
+import { deckIconSvg, ribbonSvg } from './art';
+import { ARC_LABEL, CARD_BY_ID, DECK_BY_ID } from './decks';
 import type { CloserAction, CloserPriv, CloserPub, CloserSettings, CloserView } from './engine';
+import { pageItem, rememberCouple, savedPages } from './results';
 import { loadSavedCards, removeSavedCard, saveCardLocally } from './saved';
+import { sounds } from './sounds';
 
-const ARC_LABEL: Record<ArcStage, string> = {
-  light: 'Warm-up · Light',
-  deep: 'Heart · Going deeper',
-  warm: 'Closing · Appreciation',
-};
-
-const CSS = `
-.closer .cl-progress {
-  height: 6px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden;
-}
-.closer .cl-progress-fill {
-  height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, var(--heat-1), var(--accent), var(--gold));
-  transition: width .35s ease;
-}
-.closer .cl-turn {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 10px 14px; border-radius: 20px;
-  background: rgba(51, 18, 39, .75); border: 1px solid var(--border-soft);
-}
-.closer .cl-turn-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.closer .cl-turn-name { font-family: var(--font-display); font-size: 1.08rem; font-weight: 900; color: var(--text); }
-.closer .cl-turn-sub { font-size: .86rem; color: var(--dim); font-weight: 600; }
-.closer .cu-card {
-  animation: cl-soft-in .35s ease-out;
-  padding: 24px 20px;
-  box-shadow: 0 12px 32px rgba(12, 2, 8, .45), 0 0 38px -16px var(--heat);
-}
-.closer .cu-card-text {
-  font-size: clamp(1.26rem, 5vw, 1.75rem);
-  line-height: 1.38;
-  font-weight: 800;
-}
-@keyframes cl-soft-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.closer .cl-save-btn {
-  border-color: var(--border);
-  transition: background .2s, border-color .2s, color .2s;
-}
-.closer .cl-save-btn.saved {
-  border-color: var(--accent);
-  background: rgba(255, 92, 138, .18);
-  color: var(--text);
-}
-.closer .cl-finale-card {
-  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
-  padding: 24px 18px; border-radius: 26px;
-  background: var(--panel-solid); border: 2px solid var(--border);
-  box-shadow: 0 12px 32px rgba(12, 2, 8, .45);
-  animation: cl-soft-in .4s ease-out;
-}
-.closer .cl-finale-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 900; color: var(--gold); }
-.closer .cl-finale-text { margin: 0; font-size: 1.1rem; line-height: 1.48; color: var(--text); max-width: 34ch; }
-.closer .cl-saved-section { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
-.closer .cl-saved-heading {
-  font-size: .82rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--gold);
-  margin: 4px 0 0;
-}
-.closer .cl-saved-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.closer .cl-saved-item {
-  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 18px;
-  background: var(--panel); border: 1px solid var(--border-soft);
-  animation: cl-soft-in .3s ease-out;
-}
-.closer .cl-saved-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.closer .cl-saved-deck { font-size: .76rem; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
-.closer .cl-saved-text { font-size: .96rem; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
-.closer .cl-remove-btn {
-  min-height: 36px; padding: 4px 10px; font-size: .78rem; flex: none;
-}
-@media (max-width: 400px) {
-  .closer .cu-card { padding: 18px 16px; }
-}
-`;
+const ARC_CLASS = { l: 'light', d: 'deep', w: 'warm' } as const;
 
 export function createUI(ctx: UICtx<CloserAction, CloserSettings>): GameUI<CloserPub, CloserPriv> {
-  injectStyle('closer', CSS);
+  const couple = ctx.settings.couple;
+  rememberCouple(couple);
   const scr = new PartyScreen(ctx.mount, { className: 'closer' });
-  const cardView = new CardView();
-  const timer = new Timer({ onDone: () => ctx.sound('claim') });
+  const timer = new Timer({ onDone: () => sounds.bell() });
   const sessionSynced = new Set<string>();
-  const filledCache = new Map<string, string>();
   let lastCardId: string | null = null;
+  let lastKept = false;
+  let lastPhase: CloserPub['phase'] | null = null;
   let lastPub: CloserPub | null = null;
+
+  const nameOf = (s: Seat) => ctx.players[s]?.name ?? couple.partners[s === 1 ? 1 : 0].name;
+  const canActLocal = () => ctx.localSeats.length > 0;
 
   const actSeat = (viewer: Seat | null): Seat | null => {
     if (viewer !== null && ctx.localSeats.includes(viewer)) return viewer;
     return ctx.localSeats[0] ?? null;
   };
-
   const act = (a: CloserAction, viewer: Seat | null) => {
     const s = actSeat(viewer);
     if (s !== null) ctx.act(a, s);
   };
 
+  /** Mirror this session's kept pages into the device's keepsake journal (localStorage), filled for whoever saw each. */
   function syncSavedStore(pub: CloserPub): void {
-    const couple = ctx.settings.couple;
-    for (const id of pub.savedIds) {
-      if (sessionSynced.has(id)) continue;
-      const raw = CARD_BY_ID.get(id);
-      if (!raw) continue;
-      const text = filledCache.get(id) ?? fill(raw.text, couple, pub.firstActor);
-      saveCardLocally({ id, deck: raw.deck, text });
-      sessionSynced.add(id);
+    for (const page of savedPages(pub, couple)) {
+      if (sessionSynced.has(page.id)) continue;
+      saveCardLocally({ id: page.id, deck: page.deck, text: page.text });
+      sessionSynced.add(page.id);
     }
     for (const id of [...sessionSynced]) {
       if (!pub.savedIds.includes(id)) {
@@ -122,204 +56,212 @@ export function createUI(ctx: UICtx<CloserAction, CloserSettings>): GameUI<Close
     }
   }
 
-  function renderOver(pub: CloserPub): void {
-    timer.sync(null, 0);
-    scr.setHeader('Session complete', 'Closer');
-
-    const empty = pub.endReason === 'empty';
-    scr.setPrompt(
-      promptCard(
-        'Closer',
-        empty ? 'No cards matched your filters' : 'Thank you for slowing down together',
-        {
-          tone: empty ? 'normal' : 'good',
-          sub: empty
-            ? 'Try enabling more decks or adjusting your limits in Us.'
-            : `${pub.completedCount} card${pub.completedCount === 1 ? '' : 's'} shared · ${pub.savedIds.length} saved`,
-        },
-      ),
-    );
-
-    const couple = ctx.settings.couple;
-    const savedThisMatch = pub.savedIds
-      .map((id) => {
-        const raw = CARD_BY_ID.get(id);
-        if (!raw) return null;
-        return {
-          id,
-          deck: raw.deck,
-          text: filledCache.get(id) ?? fill(raw.text, couple, 0),
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
-
-    const sessionIdSet = new Set(savedThisMatch.map((x) => x.id));
-    const storedAll = loadSavedCards().filter((x) => !sessionIdSet.has(x.id));
-
-    const buildList = (entries: { id: string; deck: typeof savedThisMatch[number]['deck']; text: string }[], removable: boolean) =>
-      h(
-        'ul',
-        { class: 'cl-saved-list' },
-        ...entries.map((item) => {
-          const deckMeta = DECK_BY_ID.get(item.deck);
-          return h(
-            'li',
-            { class: 'cl-saved-item' },
-            h(
-              'div',
-              { class: 'cl-saved-body' },
-              h('span', { class: 'cl-saved-deck', text: `${deckMeta?.emoji ?? ''} ${deckMeta?.name ?? item.deck}`.trim() }),
-              h('span', { class: 'cl-saved-text', text: item.text }),
-            ),
-            removable
-              ? h('button', {
-                  class: 'btn ghost cl-remove-btn',
-                  text: 'Remove',
-                  attrs: { type: 'button', 'aria-label': 'Remove saved card' },
-                  on: {
-                    click: () => {
-                      removeSavedCard(item.id);
-                      if (lastPub) renderOver(lastPub);
-                    },
-                  },
-                })
-              : null,
-          );
-        }),
-      );
-
-    const sections: HTMLElement[] = [];
-    if (savedThisMatch.length > 0) {
-      sections.push(
-        h('div', { class: 'cl-saved-section' }, h('h3', { class: 'cl-saved-heading', text: '♥ Saved this session' }), buildList(savedThisMatch, false)),
-      );
-    }
-    if (storedAll.length > 0) {
-      sections.push(
-        h('div', { class: 'cl-saved-section' }, h('h3', { class: 'cl-saved-heading', text: 'Saved from past sessions' }), buildList(storedAll, true)),
-      );
-    }
-    if (sections.length === 0 && !empty) {
-      sections.push(note('Tap ♥ Save on any card during a session to keep your favourite prompts here.'));
-    }
-
-    scr.setBody(...sections);
-    scr.setFooter();
+  function setMood(mood: string): void {
+    scr.el.classList.remove('arc-light', 'arc-deep', 'arc-warm', 'finale', 'over');
+    scr.el.classList.add(mood);
   }
 
-  function renderFinale(pub: CloserPub, viewer: Seat | null): void {
-    const couple = ctx.settings.couple;
-    const p0 = ctx.players[0]?.name ?? couple.partners[0].name;
-    const p1 = ctx.players[1]?.name ?? couple.partners[1].name;
-    const canActLocal = ctx.localSeats.length > 0;
-
-    scr.setHeader('Final moment', '4 min');
-    scr.setPrompt();
-    timer.sync(pub.timer ? pub.timer.n : null, pub.timer?.limitMs ?? 0);
-
-    const finaleCard = h(
+  /** The session's arc as a row of small ticks (light, deep, warm); the current page is the tall one. */
+  function arcBar(pub: CloserPub): HTMLElement {
+    const ticks = h('div', { class: 'cl-ticks', attrs: { 'aria-hidden': 'true' } });
+    for (let i = 0; i < pub.arcs.length; i++) {
+      const stage = ARC_CLASS[pub.arcs[i] as keyof typeof ARC_CLASS] ?? 'deep';
+      ticks.append(h('i', { class: `cl-tick ${stage}${i < pub.index ? ' done' : ''}${i === pub.index ? ' now' : ''}` }));
+    }
+    const kept = pub.savedIds.length;
+    return h(
       'div',
-      { class: 'cl-finale-card' },
-      h('div', { class: 'cl-finale-title', text: 'Eye Contact Finale' }),
-      h('p', {
-        class: 'cl-finale-text',
-        text: couple.apart
-          ? `${p0} and ${p1}, hold each other's gaze on camera without speaking for 4 quiet minutes.`
-          : `${p0} and ${p1}, set the phone down, sit close, and look gently into each other's eyes for 4 minutes without speaking.`,
-      }),
-      timer.el,
-    );
-
-    scr.setBody(finaleCard);
-    scr.setFooter(
-      bigButton('Complete session', () => (ctx.sound('claim'), act({ t: 'finishFinale' }, viewer)), {
-        variant: 'primary',
-        disabled: !canActLocal,
-        sub: 'Tap whenever you are both ready',
-      }),
+      { class: 'cl-arcbar' },
+      h(
+        'div',
+        { class: 'cl-arcbar-row' },
+        h('span', { class: 'cl-pageno', text: `Page ${pub.index + 1} of ${pub.total}` }),
+        h('span', { class: `cl-keptno${kept ? '' : ' none'}`, text: kept ? `♥ ${kept} kept` : 'Nothing kept yet' }),
+      ),
+      ticks,
     );
   }
 
   function renderCard(pub: CloserPub, viewer: Seat | null): void {
     const active = pub.card!;
-    const rawCard = CARD_BY_ID.get(active.id);
-    const couple = ctx.settings.couple;
-    const filledText = rawCard ? fill(rawCard.text, couple, pub.firstActor) : active.id;
-    filledCache.set(active.id, filledText);
+    const raw = CARD_BY_ID.get(active.id);
+    const text = raw ? fill(raw.text, couple, pub.firstActor) : active.id;
+    const turned = active.id !== lastCardId;
+    const kept = pub.savedIds.includes(active.id);
+    const ribbonNew = kept && !turned && !lastKept;
+    if (turned && lastCardId !== null) sounds.page();
+    else if (!turned && kept !== lastKept) (kept ? sounds.keep : sounds.unkeep)();
+    lastCardId = active.id;
+    lastKept = kept;
 
-    if (active.id !== lastCardId) {
-      lastCardId = active.id;
-      ctx.sound('deal');
-    }
+    setMood(`arc-${active.arc}`);
 
-    const firstSeat = pub.firstActor;
-    const secondSeat: Seat = firstSeat === 0 ? 1 : 0;
-    const firstName = ctx.players[firstSeat]?.name ?? couple.partners[firstSeat].name;
-    const secondName = ctx.players[secondSeat]?.name ?? couple.partners[secondSeat].name;
-    const deckMeta = DECK_BY_ID.get(active.deck);
-    const deckLabel = deckMeta ? `${deckMeta.emoji} ${deckMeta.name}` : active.deck;
+    const first: Seat = pub.firstActor;
+    const second: Seat = first === 0 ? 1 : 0;
     const isTinyAct = active.deck === 'tiny-acts';
-    const isSaved = pub.savedIds.includes(active.id);
-    const isLast = pub.index + 1 >= pub.total;
-    const canActLocal = ctx.localSeats.length > 0;
+    const deckName = DECK_BY_ID.get(active.deck)?.name ?? active.deck;
 
-    const progressPct = pub.total > 0 ? Math.round(((pub.index + 1) / pub.total) * 100) : 100;
-    const progressFill = h('div', { class: 'cl-progress-fill' });
-    progressFill.style.width = `${progressPct}%`;
-    const progressBar = h('div', { class: 'cl-progress', attrs: { 'aria-hidden': 'true' } }, progressFill);
-
-    const turnBanner = h(
-      'div',
-      { class: 'cl-turn' },
-      avatar(firstName, firstSeat, 'md'),
-      h(
-        'div',
-        { class: 'cl-turn-copy' },
-        h('span', { class: 'cl-turn-name', text: isTinyAct ? `${firstName} leads this moment` : `${firstName} goes first` }),
-        h('span', {
-          class: 'cl-turn-sub',
-          text: isTinyAct ? `Do this together with ${secondName}` : `Both answer — ${secondName} shares next`,
-        }),
-      ),
+    const icon = h('span', { class: 'cl-page-ico', attrs: { role: 'img', 'aria-label': `${deckName} deck`, title: `${deckName} deck` } });
+    icon.innerHTML = deckIconSvg(active.deck);
+    const who = h(
+      'p',
+      { class: 'cl-page-who' },
+      h('b', { text: nameOf(first) }),
+      isTinyAct ? ' leads · together with ' : ' first · then ',
+      h('b', { text: nameOf(second) }),
     );
-
-    cardView.set({
-      id: active.id,
-      heat: active.heat,
-      label: deckLabel,
-      text: filledText,
-      sub: active.secs ? `${active.secs >= 60 ? `${Math.round(active.secs / 60)} min` : `${active.secs}s`} timer` : undefined,
-    });
-
+    const page = h(
+      'article',
+      { class: `cl-page${turned ? ' turn' : ''}${kept ? ' kept' : ''}` },
+      h(
+        'header',
+        { class: 'cl-page-head' },
+        icon,
+        h('span', { class: 'cl-stage', text: ARC_LABEL[active.arc] }),
+        active.heat > 1 ? h('span', { class: 'cl-heat', text: HEATS[active.heat].label }) : null,
+      ),
+      h('p', { class: 'cl-page-q', text }),
+      who,
+      active.secs
+        ? h('p', { class: 'cl-page-sub', text: `A quiet ${active.secs >= 60 ? `${Math.round(active.secs / 60)}-minute` : `${active.secs}-second`} moment` })
+        : null,
+      timer.el,
+    );
+    if (kept) page.insertAdjacentHTML('afterbegin', ribbonSvg(`cl-ribbon cl-page-ribbon${ribbonNew ? ' new' : ''}`));
     timer.sync(pub.timer ? pub.timer.n : null, pub.timer?.limitMs ?? 0);
 
-    scr.setHeader(`Card ${pub.index + 1} of ${pub.total}`, ARC_LABEL[active.arc]);
-    scr.setPrompt(turnBanner);
-    scr.setBody(progressBar, cardView.el, timer.el);
+    scr.setHeader(`Page ${pub.index + 1} of ${pub.total}`, ARC_LABEL[active.arc]);
+    scr.setPrompt();
+    scr.setBody(arcBar(pub), h('div', { class: 'cl-desk' }, h('div', { class: 'cl-stack', attrs: { 'aria-hidden': 'true' } }), page));
 
-    const saveBtn = bigButton(isSaved ? '♥ Saved' : '♥ Save', () => (ctx.sound('click'), act({ t: 'save' }, viewer)), {
-      disabled: !canActLocal,
-      sub: isSaved ? 'Kept in favourites' : 'Keep for later',
+    const isLast = pub.index + 1 >= pub.total;
+    const nextLabel = isLast ? (pub.eyeContactFinale ? 'To the last moment' : 'Close the journal') : 'Next page';
+    const keepBtn = bigButton(kept ? '♥ Kept' : '♡ Keep', () => act({ t: 'save' }, viewer), {
+      disabled: !canActLocal(),
+      sub: kept ? 'In your journal' : 'Tuck it in the journal',
     });
-    saveBtn.classList.add('cl-save-btn');
-    if (isSaved) saveBtn.classList.add('saved');
-    saveBtn.setAttribute('aria-pressed', String(isSaved));
-
-    const skipBtn = skipButton(() => (ctx.sound('click'), act({ t: 'skip' }, viewer)), {
-      label: 'Skip',
-      sub: 'Move on gently',
-      disabled: !canActLocal,
+    keepBtn.classList.add('cl-keep');
+    keepBtn.classList.toggle('on', kept);
+    keepBtn.setAttribute('aria-pressed', String(kept));
+    const skipBtn = bigButton('Skip', () => (sounds.skip(), act({ t: 'skip' }, viewer)), {
+      variant: 'ghost',
+      disabled: !canActLocal(),
+      sub: 'No answer needed',
     });
-
-    const nextLabel = isLast ? (pub.eyeContactFinale ? 'Continue to finale' : 'Finish') : 'Next';
+    skipBtn.classList.add('cu-skip', 'cl-skip');
 
     scr.setFooter(
-      bigButton(nextLabel, () => (ctx.sound('click'), act({ t: 'next' }, viewer)), {
+      bigButton(nextLabel, () => act({ t: 'next' }, viewer), {
         variant: 'primary',
-        disabled: !canActLocal,
+        disabled: !canActLocal(),
+        sub: 'Either of you can turn the page',
       }),
-      buttonRow(saveBtn, skipBtn),
+      buttonRow(keepBtn, skipBtn),
     );
+  }
+
+  function renderFinale(pub: CloserPub, viewer: Seat | null): void {
+    if (lastPhase !== 'finale') sounds.dim();
+    setMood('finale');
+    lastCardId = null;
+    scr.setHeader('Last moment', 'Eye contact');
+    scr.setPrompt();
+    timer.sync(pub.timer ? pub.timer.n : null, pub.timer?.limitMs ?? 0);
+
+    const breath = h(
+      'div',
+      { class: 'cl-breath', attrs: { 'aria-hidden': 'true' } },
+      h('i', { class: 'cl-breath-halo' }),
+      h('i', { class: 'cl-breath-core' }),
+      h('span', { class: 'cl-breath-in', text: 'breathe in' }),
+      h('span', { class: 'cl-breath-out', text: 'breathe out' }),
+    );
+    scr.setBody(
+      h(
+        'div',
+        { class: 'cl-finale' },
+        breath,
+        h('p', {
+          class: 'cl-finale-text',
+          text: couple.apart
+            ? `${nameOf(0)} and ${nameOf(1)}: hold each other's gaze on camera, without words, for four quiet minutes.`
+            : `${nameOf(0)} and ${nameOf(1)}: set the phone down, sit close, and look into each other's eyes, without words, for four quiet minutes.`,
+        }),
+        h('div', { class: 'cl-finale-clock' }, timer.el),
+      ),
+    );
+    scr.setFooter(
+      bigButton("We're done", () => act({ t: 'finishFinale' }, viewer), {
+        variant: 'primary',
+        disabled: !canActLocal(),
+        sub: 'Whenever you are both ready',
+      }),
+    );
+  }
+
+  function renderOver(pub: CloserPub): void {
+    setMood('over');
+    timer.sync(null, 0);
+    lastCardId = null;
+    scr.setHeader('Your keepsake journal');
+    scr.setPrompt();
+
+    const tonight = savedPages(pub, couple);
+    const tonightIds = new Set(tonight.map((p) => p.id));
+    const past = loadSavedCards().filter((x) => !tonightIds.has(x.id));
+
+    const journal = (label: string, items: HTMLElement[], cls = '') => {
+      const el = h('section', { class: `cl-journal ${cls}`.trim() }, h('h4', { class: 'cl-journal-lbl', text: label }), h('ol', { class: 'cl-kept-list' }, ...items));
+      el.insertAdjacentHTML('afterbegin', ribbonSvg('cl-ribbon cl-journal-ribbon'));
+      return el;
+    };
+
+    const sections: HTMLElement[] = [
+      h(
+        'header',
+        { class: 'cl-over-head' },
+        h('h3', { class: 'cl-over-title', text: pub.endReason === 'empty' ? 'No pages tonight' : 'Your keepsake journal' }),
+        h('p', {
+          class: 'cl-over-sub',
+          text:
+            pub.endReason === 'empty'
+              ? 'No questions matched your decks and limits. Try more decks, or check Us.'
+              : `${pub.completedCount} page${pub.completedCount === 1 ? '' : 's'} shared · ${tonight.length} kept tonight`,
+        }),
+      ),
+    ];
+    if (tonight.length > 0) {
+      sections.push(journal('Tonight', tonight.map((p) => pageItem({ ...p, who: `${nameOf(p.seat)}'s turn` }))));
+    }
+    if (past.length > 0) {
+      sections.push(
+        journal(
+          'Kept from other nights',
+          past.map((item) =>
+            pageItem(
+              item,
+              h('button', {
+                class: 'btn tiny ghost cl-remove',
+                text: 'Remove',
+                attrs: { type: 'button', 'aria-label': 'Remove this page from the journal' },
+                on: {
+                  click: () => {
+                    removeSavedCard(item.id);
+                    if (lastPub) renderOver(lastPub);
+                  },
+                },
+              }),
+            ),
+          ),
+          'past',
+        ),
+      );
+    }
+    if (tonight.length === 0 && past.length === 0 && pub.endReason !== 'empty') {
+      sections.push(h('p', { class: 'cl-journal-empty', text: 'Tap ♡ Keep on any question to tuck it into this journal.' }));
+    }
+    scr.setBody(...sections);
+    scr.setFooter();
   }
 
   function render(view: CloserView, viewer: Seat | null): void {
@@ -329,18 +271,14 @@ export function createUI(ctx: UICtx<CloserAction, CloserSettings>): GameUI<Close
       sessionSynced.clear();
     }
     syncSavedStore(pub);
-
-    if (pub.phase === 'over') {
-      renderOver(pub);
-    } else if (pub.phase === 'finale') {
-      renderFinale(pub, viewer);
-    } else {
-      renderCard(pub, viewer);
-    }
+    if (pub.phase === 'over') renderOver(pub);
+    else if (pub.phase === 'finale') renderFinale(pub, viewer);
+    else renderCard(pub, viewer);
+    lastPhase = pub.phase;
   }
 
   return {
-    update(view, viewer, _canAct) {
+    update(view, viewer) {
       render(view, viewer);
     },
     destroy() {

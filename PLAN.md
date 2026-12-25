@@ -213,6 +213,11 @@ paper-racing).
   cards (tokens only before Start; tests), "Their pick" as a teal diamond, "Tonight's walk" results with both routes
   along the lane and a race `resultsTitle`. Checked 360x640, 740x360, one phone to results, online two tabs.
 - **Dare family done.** The token code is still per game (four copies); a shared Dare-games kit is optional follow-up.
+- **In progress (2026-12-25):** Secret Yes, Know Me, Scene Maker, in parallel worktrees (same method).
+- **Closer: done 2026-12-25** ("Morning Light", light theme): journal pages, one arc-stage label, keepsake journal,
+  breathing eye-contact finale, "Your journal tonight" results, `quietEnd` (no fanfare). Fixed saved-card pronouns
+  (`savedBy`, tests). Checked 360x640, 740x360, one phone to results, online two tabs.
+- **Shell:** `GameDef.quietEnd?` for calm co-op endings.
 - **Shell:** `GameDef.resultsTitle?` added; games with `renderResults` default to "Tonight".
 - **Then:** Secret Yes, Know Me, Closer, Scene Maker.
 - **Step 2 per game:** shell fixes first, then one game at a time in the order in the doc. Claude only
