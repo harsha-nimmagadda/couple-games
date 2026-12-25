@@ -65,8 +65,11 @@ export class Candle {
    * unlit: full candle, wick only, shows the round length. burning: counts down `limitMs` from when `key` first
    * arrives. snuffed: the flame goes out where it stands, with smoke. spent: burned to a stub. glow: lit, no clock.
    */
-  sync(mode: CandleMode, opts: { key?: number; limitMs?: number; secs?: number; label?: string } = {}): void {
+  sync(mode: CandleMode, opts: { key?: number; limitMs?: number; secs?: number; label?: string; burn?: number } = {}): void {
     const prev = this.mode;
+    const key = opts.key ?? 0;
+    const limit = opts.limitMs ?? 0;
+    if (mode === 'burning' && prev === 'burning' && key === this.key && limit === this.limit && (this.interval || this.doneFired)) return;
     this.mode = mode;
     this.el.classList.remove('unlit', 'burning', 'snuffed', 'spent', 'glow', 'low');
     this.el.classList.add(mode);
@@ -74,9 +77,6 @@ export class Candle {
     this.labelEl.hidden = !opts.label;
 
     if (mode === 'burning') {
-      const key = opts.key ?? 0;
-      const limit = opts.limitMs ?? 0;
-      if (prev === 'burning' && key === this.key && limit === this.limit && (this.interval || this.doneFired)) return;
       this.key = key;
       this.limit = limit;
       this.startedAt = performance.now();
@@ -102,7 +102,8 @@ export class Candle {
       this.timeEl.hidden = false;
     } else {
       // snuffed: keep the wax where the flame went out (a fresh screen shows it half burned).
-      if (prev !== 'burning' && prev !== 'snuffed') this.setBurn(0.5);
+      if (opts.burn !== undefined) this.setBurn(opts.burn);
+      else if (prev !== 'burning' && prev !== 'snuffed') this.setBurn(0.5);
       this.timeEl.hidden = opts.secs === undefined;
       if (opts.secs !== undefined) this.timeEl.textContent = clock(opts.secs);
     }

@@ -351,7 +351,7 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
     const last = pub.log[pub.log.length - 1];
     const heldFor = last && last.o === (held ? 'held' : 'broke') ? last.s : null;
     if (held) candle.sync('spent', { label: 'Burned down' });
-    else candle.sync('snuffed', { secs: heldFor ?? undefined, label: 'Snuffed' });
+    else candle.sync('snuffed', { secs: heldFor ?? undefined, label: 'Snuffed', burn: heldFor !== null ? heldFor / Math.max(1, active.secs) : undefined });
     const followUp = raw?.followUp ? fill(raw.followUp, couple, pub.actor) : null;
     const outcome = card({
       heat: active.heat,
