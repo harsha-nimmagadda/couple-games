@@ -20,7 +20,7 @@ import {
   type LoversLaneState,
 } from './engine';
 import { HERO_SVG } from './art';
-import { renderResults } from './results';
+import { renderResults, resultsTitle } from './results';
 import { createUI } from './ui';
 import { meta } from './meta';
 
@@ -76,6 +76,7 @@ const game: GameDef<LoversLaneState, LoversLaneAction, LoversLanePub, LoversLane
   createUI,
   renderHero,
   renderResults,
+  resultsTitle,
 };
 
 export default game;

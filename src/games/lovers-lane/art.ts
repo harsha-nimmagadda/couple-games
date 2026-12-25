@@ -7,7 +7,7 @@
 import { HEATS, type Heat } from '../../couple/setup';
 import { seatColor } from '../../party/kit';
 import { svgEl } from '../../ui/dom';
-import { buildBoard, squareZoneMaxHeat, type BoardLen, type BoardSquare, type SquareKind } from './engine';
+import { buildBoard, squareZoneMaxHeat, trailSquare, type BoardLen, type BoardSquare, type SquareKind } from './engine';
 
 // ---- geometry ---------------------------------------------------------------------------------
 
@@ -282,6 +282,20 @@ function sign(sq: BoardSquare, len: BoardLen): SVGGElement {
   return g;
 }
 
+/** Where a shortcut or slide square sends you (same clamp as the engine). */
+function alleyEnd(sq: BoardSquare, len: BoardLen): number {
+  return Math.max(1, Math.min(len - 1, sq.index + (sq.delta ?? 0)));
+}
+
+/** Arc of a glowing alley (over the rooftops) or steps down (under the street), clear of the signs. */
+function alleyPath(from: number, to: number, kind: SquareKind, len: BoardLen): string {
+  const a = squareXY(from, len);
+  const b = squareXY(to, len);
+  const mx = (a.x + b.x) / 2 + (a.x === b.x ? (a.x > 170 ? 40 : -40) : 0);
+  const my = (a.y + b.y) / 2 + (kind === 'shortcut' ? -1 : 1) * (a.y === b.y ? 60 : 30);
+  return `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
+}
+
 function ring(cls: string): SVGGElement {
   return svgEl('g', { class: cls, 'aria-hidden': 'true' }, svgEl('circle', { cx: 0, cy: 0, r: 27, fill: 'none', 'stroke-width': 2.5, 'stroke-dasharray': '5 4' }));
 }
@@ -360,12 +374,7 @@ export function buildBoardArt(len: BoardLen, strip: boolean, maxHeat: Heat, name
   // Glowing alleys (shortcuts) and steps down (slides).
   for (const sq of squares) {
     if ((sq.kind !== 'shortcut' && sq.kind !== 'slide') || !sq.delta) continue;
-    const a = squareXY(sq.index, len);
-    const b = squareXY(Math.max(1, Math.min(len - 1, sq.index + sq.delta)), len);
-    const mx = (a.x + b.x) / 2 + (a.x === b.x ? (a.x > 170 ? 40 : -40) : 0);
-    // Arc the alley over the rooftops (shortcuts) or under the street (steps down), clear of the signs.
-    const my = (a.y + b.y) / 2 + (sq.kind === 'shortcut' ? -1 : 1) * (a.y === b.y ? 60 : 30);
-    const d = `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
+    const d = alleyPath(sq.index, alleyEnd(sq, len), sq.kind, len);
     if (sq.kind === 'shortcut') {
       svg.append(
         svgEl('path', { d, fill: 'none', stroke: KIND.shortcut.ink, 'stroke-width': 9, opacity: 0.16, 'stroke-linecap': 'round' }),
@@ -425,41 +434,66 @@ export function pawnXY(i: number, len: BoardLen, seat: 0 | 1): Pt {
 // ---- small pictures ---------------------------------------------------------------------------
 
 /** The two partners' routes on a small map of the walk (results panel). */
-export function routeMap(len: BoardLen, trails: [number[], number[]], lit: boolean, names: [string, string]): SVGSVGElement {
+export function routeMap(len: BoardLen, trails: [number[], number[]], lit: boolean, names: [string, string], strip = true): SVGSVGElement {
   const H = boardHeight(len);
+  const board = buildBoard(len, strip);
+  const endOf = (t: number[]) => trailSquare(t[t.length - 1] ?? 0);
   const svg = svgEl('svg', {
     class: 'll-route-svg',
     viewBox: `0 0 ${BOARD_W} ${H}`,
     role: 'img',
-    'aria-label': `The routes you walked: ${names[0]} to square ${trails[0][trails[0].length - 1] ?? 0}, ${names[1]} to square ${trails[1][trails[1].length - 1] ?? 0}`,
+    'aria-label': `The routes you walked: ${names[0]} to square ${endOf(trails[0])}, ${names[1]} to square ${endOf(trails[1])}`,
   });
   svg.append(
     svgEl('rect', { x: 0, y: 0, width: BOARD_W, height: H, rx: 14, fill: NIGHT_TOP }),
-    svgEl('path', { d: lanePath(len), fill: 'none', stroke: '#2b2650', 'stroke-width': 18, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+    svgEl('path', { d: lanePath(len), fill: 'none', stroke: '#2b2650', 'stroke-width': 22, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
   );
-  const h = house();
-  if (lit) h.classList.add('lit');
-  svg.append(h);
+  const home = house();
+  if (lit) home.classList.add('lit');
+  svg.append(home);
   for (let i = 0; i <= len; i++) {
     const c = squareXY(i, len);
-    svg.append(svgEl('circle', { cx: c.x, cy: c.y, r: i === 0 || i === len ? 6 : 3.2, fill: '#5a5288' }));
+    svg.append(svgEl('circle', { cx: c.x, cy: c.y, r: i === 0 || i === len ? 6 : 2.6, fill: '#5a5288' }));
   }
   for (const seat of [0, 1] as const) {
     const t = trails[seat];
-    const off = seat === 0 ? -5 : 5;
-    const pts = t.map((i) => {
-      const c = squareXY(i, len);
-      return `${c.x + off},${c.y + off}`;
-    });
+    const off = seat === 0 ? -4.5 : 4.5;
     const color = seatColor(seat);
-    svg.append(
-      svgEl('polyline', { points: pts.join(' '), fill: 'none', stroke: color, 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: 0.9, 'stroke-dasharray': seat === 0 ? '' : '8 5' }),
-    );
-    for (const i of t) {
-      const c = squareXY(i, len);
-      svg.append(svgEl('circle', { cx: c.x + off, cy: c.y + off, r: 4.5, fill: color, stroke: '#0b0e26', 'stroke-width': 1.5 }));
+    // Walks follow the lane square by square; alleys and steps follow their arc; a swap is a dotted jump.
+    let walk = '';
+    let alley = '';
+    let swap = '';
+    const stops: number[] = [];
+    for (let k = 1; k < t.length; k++) {
+      const from = trailSquare(t[k - 1]!);
+      const to = trailSquare(t[k]!);
+      if (t[k]! >= 0) {
+        for (let i = from; i < to; i++) walk += ' ' + segment(i, len);
+        stops.push(to);
+      } else {
+        const sq = board[from];
+        if (sq && (sq.kind === 'shortcut' || sq.kind === 'slide') && alleyEnd(sq, len) === to) alley += ' ' + alleyPath(from, to, sq.kind, len);
+        else {
+          const a = squareXY(from, len);
+          const b = squareXY(to, len);
+          swap += ` M ${a.x} ${a.y} L ${b.x} ${b.y}`;
+        }
+        stops.push(to);
+      }
     }
-    const end = pawnXY(t[t.length - 1] ?? 0, len, seat);
+    const g = svgEl('g', { transform: `translate(${off} ${off})` });
+    const line = { fill: 'none', stroke: color, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    if (walk) g.append(svgEl('path', { ...line, d: walk.trim(), 'stroke-width': 3.6, opacity: 0.95 }));
+    if (alley) g.append(svgEl('path', { ...line, d: alley.trim(), 'stroke-width': 3, 'stroke-dasharray': '7 4', opacity: 0.95 }));
+    if (swap) g.append(svgEl('path', { ...line, d: swap.trim(), 'stroke-width': 3, 'stroke-dasharray': '0.5 6', opacity: 0.95 }));
+    for (const i of stops) {
+      const c = squareXY(i, len);
+      g.append(svgEl('circle', { cx: c.x, cy: c.y, r: 4.2, fill: color, stroke: '#0b0e26', 'stroke-width': 1.5 }));
+    }
+    svg.append(g);
+  }
+  for (const seat of [0, 1] as const) {
+    const end = pawnXY(endOf(trails[seat]), len, seat);
     const p = makePawn(seat, names[seat]);
     p.root.setAttribute('transform', `translate(${end.x} ${end.y}) scale(1.5)`);
     svg.append(p.root);

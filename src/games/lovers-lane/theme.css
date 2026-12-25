@@ -153,6 +153,9 @@ html[data-game="lovers-lane"] .ll .pk-body { overflow: hidden; gap: 0; padding-b
 html[data-game="lovers-lane"] .ll .pk-foot { gap: 8px; }
 html[data-game="lovers-lane"] .ll .btn.big { min-height: 54px; font-size: 1.08rem; }
 html[data-game="lovers-lane"] .ll .pk-foot > .btn.ghost.big { min-height: 48px; }
+/* Long button subtitles wrap inside the button instead of spilling under its border. */
+html[data-game="lovers-lane"] .ll .btn.big { height: auto; padding-top: 8px; padding-bottom: 8px; }
+html[data-game="lovers-lane"] .ll .big-sub { white-space: normal; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
 
 html[data-game="lovers-lane"] .ll-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 html[data-game="lovers-lane"] .ll-board {
@@ -468,6 +471,7 @@ html[data-game="lovers-lane"] .ll-die.spin { animation: ll-die .5s cubic-bezier(
   html[data-game="lovers-lane"] .ll .btn.big { min-height: 48px; font-size: 1rem; }
   html[data-game="lovers-lane"] .ll .pk-foot > .btn.ghost.big { min-height: 44px; }
   html[data-game="lovers-lane"] .ll .pk-foot .pk-row { flex-direction: column; gap: 8px; }
+  html[data-game="lovers-lane"] .ll .pk-foot .pk-row > * { flex: none; }
   html[data-game="lovers-lane"] .ll-die { width: 46px; height: 46px; }
   html[data-game="lovers-lane"] .ll-event { padding: 8px 10px; }
   html[data-game="lovers-lane"] .ll-event-glyph { width: 40px; height: 40px; font-size: 1.3rem; }

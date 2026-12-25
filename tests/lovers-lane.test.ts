@@ -51,6 +51,7 @@ import {
   publicView,
   squareZoneMaxHeat,
   summary,
+  trailSquare,
   type BoardLen,
   type LoversLaneAction,
   type LoversLaneSettings,
@@ -1111,11 +1112,33 @@ describe('timed cards wait for Start', () => {
     for (const seat of [0, 1] as const) {
       const t = pub.trail![seat];
       expect(t[0]).toBe(0);
-      expect(t[t.length - 1]).toBe(pub.pos[seat]);
+      expect(trailSquare(t[t.length - 1]!)).toBe(pub.pos[seat]);
+      // A walk only ever goes forward 1-6 squares; everything else is marked as a jump.
+      for (let i = 1; i < t.length; i++) {
+        if (t[i]! >= 0) {
+          const d = t[i]! - trailSquare(t[i - 1]!);
+          expect(d).toBeGreaterThanOrEqual(1);
+          expect(d).toBeLessThanOrEqual(6);
+        }
+      }
     }
-    const wt = pub.trail![pub.winner!]; expect(wt[wt.length - 1]).toBe(24);
+    const wt = pub.trail![pub.winner!];
+    expect(wt[wt.length - 1]).toBe(24);
     expect(parseView(JSON.parse(JSON.stringify(end)))).not.toBeNull();
     expect(jsonSize(pub)).toBeLessThanOrEqual(24 * 1024);
     r.stop();
+  });
+
+  it('marks alleys, steps and swaps as jumps in the route', () => {
+    let s = init(players, makeSettings({ boardLength: 40 }, { heat: 4 }), 1, T0);
+    s = withSeed(s, seedForDie(5));
+    s = must(s, 0, { t: 'roll' }); // 0 -> 5, alley to 9
+    expect(s.trail[0]).toEqual([0, 5, -10]);
+    s = must(s, 0, { t: 'done' });
+    s = { ...s, pos: [9, 10] };
+    s = withSeed(s, seedForDie(6));
+    s = must(s, 1, { t: 'roll' }); // 10 -> 16 swap with seat 0 at 9
+    expect(s.trail[1]).toEqual([0, 16, -10]);
+    expect(s.trail[0]).toEqual([0, 5, -10, -17]);
   });
 });

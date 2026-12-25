@@ -666,7 +666,7 @@ export function createUI(ctx: UICtx<LoversLaneAction, LoversLaneSettings>): Game
     const canSkip = local(actor) && (card !== null || isRest);
     const skip = canSkip
       ? skipButton(() => (ctx.sound('click'), act({ t: 'skip' }, actor)), {
-          sub: card?.chosenBy !== undefined ? `${pName} gets the token back` : `${pName} earns a Partner's choice token`,
+          sub: card?.chosenBy !== undefined ? `${pName} gets the token back` : `${pName} gets a token`,
         })
       : null;
     const canSpend = !!card && !isRest && local(partner) && pub.forfeits[partner] > 0 && card.chosenBy === undefined && !pub.started;

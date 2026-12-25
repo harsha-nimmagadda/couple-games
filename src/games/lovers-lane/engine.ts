@@ -240,7 +240,7 @@ export interface LoversLaneState {
   chooser: 0 | 1 | null;
   options: string[];
   mode: PlayMode;
-  /** Squares each partner stood on after each of their moves (from Start), for the end-of-night route. */
+  /** Each partner's route from Start for the end-of-night map: `n` walked to square n, `-(n + 1)` jumped there. */
   trail: [number[], number[]];
 }
 
@@ -453,7 +453,7 @@ export function parseView(x: unknown): LoversLaneView | null {
   if (p.trail !== null && p.trail !== undefined) {
     if (p.phase !== 'over' || !Array.isArray(p.trail) || p.trail.length !== 2) return null;
     const [a, b] = p.trail as unknown[];
-    if (!isIntArray(a, null, 0, p.boardLength) || !isIntArray(b, null, 0, p.boardLength)) return null;
+    if (!isIntArray(a, null, -p.boardLength - 1, p.boardLength) || !isIntArray(b, null, -p.boardLength - 1, p.boardLength)) return null;
     if ((a as number[]).length > TRAIL_MAX || (b as number[]).length > TRAIL_MAX) return null;
     trail = [[...(a as number[])], [...(b as number[])]];
   }
@@ -630,7 +630,7 @@ function resolveCardForSquare(
     moveSeq: lastMove.seq,
     started: false,
     usedIds,
-    trail: walked(s, pos),
+    trail: walked(s, lastMove),
   };
 }
 
@@ -666,13 +666,24 @@ function advanceTurn(s: LoversLaneState): LoversLaneState {
   };
 }
 
-/** Record where each partner stands after a move (both, since a Swap moves the partner too). */
-function walked(s: LoversLaneState, pos: readonly [number, number]): [number[], number[]] {
-  const out: [number[], number[]] = [s.trail[0], s.trail[1]];
-  for (const seat of [0, 1] as const) {
-    const t = s.trail[seat];
-    if (t[t.length - 1] !== pos[seat] && t.length < TRAIL_MAX) out[seat] = [...t, pos[seat]];
-  }
+/** Square of a route entry (see `trail`). */
+export const trailSquare = (v: number): number => (v < 0 ? -v - 1 : v);
+
+/**
+ * Add a roll to both routes. Entries: `n` = walked along the lane to square n; `-(n + 1)` = jumped to square n
+ * (glowing alley, steps down, or a swap). Ignores a move already recorded (Their pick re-uses the roll).
+ */
+function walked(s: LoversLaneState, mv: MoveInfo): [number[], number[]] {
+  if (mv.seq <= s.moveSeq) return s.trail;
+  const out: [number[], number[]] = [[...s.trail[0]], [...s.trail[1]]];
+  const push = (seat: 0 | 1, v: number) => {
+    if (out[seat].length < TRAIL_MAX) out[seat].push(v);
+  };
+  push(mv.actor, mv.landed);
+  if (mv.event === 'swap') {
+    push(mv.actor, -(mv.to + 1));
+    push(mv.actor === 0 ? 1 : 0, -(mv.landed + 1));
+  } else if (mv.to !== mv.landed) push(mv.actor, -(mv.to + 1));
   return out;
 }
 
@@ -745,7 +756,7 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
           moveSeq: seq,
           finaleChoices,
           winner: s.actor,
-          trail: walked(s, nextPos),
+          trail: walked(s, lastMove),
         };
       }
 
@@ -782,7 +793,7 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
           lastMove,
           moveSeq: seq,
           started: false,
-          trail: walked(s, nextPos),
+          trail: walked(s, lastMove),
         };
       }
 
@@ -801,7 +812,7 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
           lastMove,
           moveSeq: seq,
           started: false,
-          trail: walked(s, nextPos),
+          trail: walked(s, lastMove),
         };
       }
 
@@ -819,7 +830,7 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
           lastMove,
           moveSeq: seq,
           started: false,
-          trail: walked(s, nextPos),
+          trail: walked(s, lastMove),
         };
       }
 
@@ -837,7 +848,7 @@ export function apply(s: LoversLaneState, seat: Seat, a: LoversLaneAction, _now:
           lastMove,
           moveSeq: seq,
           started: false,
-          trail: walked(s, nextPos),
+          trail: walked(s, lastMove),
         };
       }
 

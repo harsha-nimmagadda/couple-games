@@ -17,6 +17,16 @@ export function rememberCouple(c: CoupleSetup): void {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** Dialog title: this is a race to Bed. */
+export function resultsTitle(rc: ResultsCtx<LoversLanePub>): string {
+  const p = rc.pub;
+  const name = (seat: 0 | 1) => rc.players[seat]?.name ?? couple?.partners[seat].name ?? `Partner ${seat + 1}`;
+  if (p.endReason === 'bed' && p.winner !== null) return `${name(p.winner)} reached Bed first`;
+  if (p.endReason === 'left') return 'The walk was cut short';
+  const lead = p.pos[0] === p.pos[1] ? null : p.pos[0] > p.pos[1] ? 0 : 1;
+  return lead === null ? 'Side by side, walk ended' : `Walk ended, ${name(lead)} ahead`;
+}
+
 export function renderResults(rc: ResultsCtx<LoversLanePub>): HTMLElement {
   const p = rc.pub;
   const name = (seat: 0 | 1) => rc.players[seat]?.name ?? couple?.partners[seat].name ?? `Partner ${seat + 1}`;
@@ -32,7 +42,7 @@ export function renderResults(rc: ResultsCtx<LoversLanePub>): HTMLElement {
   const root = h('div', { class: 'll-res' }, h('h3', { class: 'll-res-title', text: "Tonight's walk" }), h('p', { class: 'll-res-lead', text: lead }));
 
   const body = h('div', { class: 'll-res-body' });
-  if (p.trail) body.append(h('div', { class: 'll-res-map' }, routeMap(p.boardLength, p.trail, bed, names)));
+  if (p.trail) body.append(h('div', { class: 'll-res-map' }, routeMap(p.boardLength, p.trail, bed, names, p.stripEnabled)));
   else body.style.gridTemplateColumns = '1fr';
 
   const cards = h('div', { class: 'll-res-people' });
