@@ -110,6 +110,8 @@ html[data-game="secret-yes"] .toast { background: var(--sy-paper); border-width:
 html[data-game="secret-yes"] .curtain { background: var(--sy-cream); }
 html[data-game="secret-yes"] .curtain-card { background: var(--sy-paper); border: 1px solid var(--sy-line); border-radius: 18px; }
 html[data-game="secret-yes"] .curtain-big { font-size: 2rem; color: var(--sy-ink); }
+/* The shell tints the name with the (light) seat colour, unreadable on paper: wax red instead. */
+html[data-game="secret-yes"] .curtain-big b { color: var(--sy-wax) !important; font-weight: 400; font-style: italic; }
 html[data-game="secret-yes"] .turn-banner {
   --ink: var(--sy-wax);
   border-width: 1px; border-radius: 16px; background: var(--sy-paper); color: var(--sy-ink); font-size: clamp(1.8rem, 7vw, 2.5rem);
@@ -150,6 +152,7 @@ html[data-game="secret-yes"] .lobby-couple { background: rgba(255, 250, 242, .7)
 html[data-game="secret-yes"] .lobby-couple-sum { color: var(--sy-gold-ink); }
 html[data-game="secret-yes"] .roster-row.me { background: rgba(43, 34, 51, .05); }
 html[data-game="secret-yes"] .chat { background: var(--sy-paper); border-width: 1px; }
+html[data-game="secret-yes"] .msg-who { color: var(--sy-wax-dark) !important; } /* seat colours are too light on paper */
 html[data-game="secret-yes"] .chat.in-game { box-shadow: 0 16px 40px -12px rgba(43, 34, 51, .5); }
 html[data-game="secret-yes"] .spinner { border-color: rgba(179, 38, 59, .2); border-top-color: var(--sy-wax); }
 html[data-game="secret-yes"] .cu-heat { background: rgba(43, 34, 51, .05); }
