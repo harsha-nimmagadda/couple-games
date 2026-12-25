@@ -4,7 +4,7 @@ import { bigButton, note, PartyScreen } from '../../party/kit';
 import { h } from '../../ui/dom';
 import type { GameUI, Seat, UICtx } from '../types';
 import { Candle, clock, dropSvg } from './candle';
-import { CARD_BY_ID, ROUND_TYPES, type RoundType } from './cards';
+import { CARD_BY_ID, requestText, ROUND_TYPES, type RoundType } from './cards';
 import type { SlowBurnAction, SlowBurnPriv, SlowBurnPub, SlowBurnSettings, SlowBurnView } from './engine';
 import { rememberCouple } from './results';
 import { sounds } from './sounds';
@@ -204,10 +204,10 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
     ];
   }
 
-  function stage(withCandle: boolean, cardEl: HTMLElement, side: HTMLElement | null): HTMLElement {
+  function stage(withCandle: boolean, cardEl: HTMLElement, side: HTMLElement | null, extra = ''): HTMLElement {
     return h(
       'div',
-      { class: `sb-stage${withCandle ? '' : ' no-candle'}${side ? '' : ' no-side'}` },
+      { class: `sb-stage${withCandle ? '' : ' no-candle'}${side ? '' : ' no-side'}${extra ? ` ${extra}` : ''}` },
       withCandle ? h('div', { class: 'sb-stage-candle' }, candle.el) : null,
       h('div', { class: 'sb-stage-card' }, cardEl),
       side ? h('div', { class: 'sb-stage-side' }, side) : null,
@@ -266,7 +266,7 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
             ? card({
                 heat: pub.rewardCard.heat,
                 label: tied ? 'Shared request' : `Winner's request · ${W}`,
-                text: fill(raw.text, couple, pub.rewardActor),
+                text: requestText(fill(raw.text, couple, pub.rewardActor)),
                 sub: tied
                   ? `Willpower tied ${pub.scores[0]} to ${pub.scores[1]}: enjoy this one together.`
                   : `${W} held out best, ${pub.scores[pub.rewardActor]} drops to ${pub.scores[other(pub.rewardActor)]}.`,
@@ -321,10 +321,10 @@ export function createUI(ctx: UICtx<SlowBurnAction, SlowBurnSettings>): GameUI<S
       candle.sync('unlit', { secs: active.secs, label: 'Ready' });
       const info =
         active.stepsCount > 0
-          ? `${active.stepsCount} guided steps over ${clock(active.secs)}. ${R} resists.`
-          : `${clock(active.secs)} on the candle. ${R} resists.`;
+          ? `${active.stepsCount} guided steps over ${clock(active.secs)}. ${breakRule(active.deck, R)}`
+          : `${R} resists. ${breakRule(active.deck, R)}`;
       const heatSlot = h('div', { class: 'sb-heat-slot' }, heatBar(pub));
-      scr.setBody(stage(true, card({ heat: active.heat, label, text, token, sub: info }), h('p', { class: 'sb-rule', text: breakRule(active.deck, R) })), heatSlot);
+      scr.setBody(stage(true, card({ heat: active.heat, label, text, token, sub: info }), null, 'ready'), heatSlot);
       patch = (p) => heatSlot.replaceChildren(heatBar(p));
       return;
     }

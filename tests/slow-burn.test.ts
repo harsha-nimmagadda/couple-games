@@ -51,7 +51,8 @@ import {
   type SlowBurnSettings,
   type SlowBurnState,
 } from '../src/games/slow-burn/engine';
-import { holdouts, longestHold } from '../src/games/slow-burn/results';
+import { holdouts, longestHold, resultsTitle } from '../src/games/slow-burn/results';
+import { requestText } from '../src/games/slow-burn/cards';
 import { MatchRunner } from '../src/shell/runner';
 
 const T0 = 1_000_000;
@@ -1012,5 +1013,25 @@ describe('polish: skip rule, round log, quiet', () => {
     const choosing = summary(publicView(c));
     expect(choosing.toAct).toEqual([1]);
     expect(choosing.quiet).toBe(false);
+  });
+});
+
+describe('polish: results title and request wording', () => {
+  it('strips the "Winner\'s request:" lead-in from every reward card', () => {
+    for (const c of REWARD_CARDS) {
+      const t = requestText(c.text);
+      expect(t.startsWith("Winner's request"), c.id).toBe(false);
+      expect(t.charAt(0), c.id).toBe(t.charAt(0).toUpperCase());
+    }
+    expect(requestText("Winner's request: {b} kisses {a}.")).toBe('{b} kisses {a}.');
+  });
+
+  it('titles the results with the winner and score, or a tie', () => {
+    const pub = (scores: [number, number]) => ({ ...publicView(init(players, makeSettings(), 1, T0)), scores });
+    const ctx = (scores: [number, number], winners: number[]) => ({ pub: pub(scores), outcome: { winners }, players, localSeats: [0, 1] });
+    expect(resultsTitle(ctx([6, 4], [0]))).toBe('Alex wins 6–4');
+    expect(resultsTitle(ctx([2, 5], [1]))).toBe('Sam wins 5–2');
+    expect(resultsTitle(ctx([5, 5], [0, 1]))).toBe('A tie, 5–5');
+    expect(game.resultsTitle).toBe(resultsTitle);
   });
 });

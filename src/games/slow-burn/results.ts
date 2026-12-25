@@ -4,7 +4,7 @@ import { DEFAULT_COUPLE, type CoupleSetup } from '../../couple/setup';
 import { h } from '../../ui/dom';
 import type { ResultsCtx } from '../types';
 import { clock, dropSvg } from './candle';
-import { CARD_BY_ID, ROUND_TYPES } from './cards';
+import { CARD_BY_ID, requestText, ROUND_TYPES } from './cards';
 import type { RoundLog, SlowBurnPub } from './engine';
 
 /**
@@ -51,6 +51,18 @@ export function longestHold(log: readonly RoundLog[]): RoundLog | null {
   return best;
 }
 
+/** The results dialog title: "Alex wins 6–4" or "A tie, 5–5". */
+export function resultsTitle(rc: ResultsCtx<SlowBurnPub>): string {
+  const p = rc.pub;
+  const w = rc.outcome.winners;
+  const name = (s: number) => rc.players[s]?.name ?? (matchCouple ?? DEFAULT_COUPLE).partners[s === 1 ? 1 : 0].name;
+  if (w.length === 1) {
+    const s = w[0]!;
+    return `${name(s)} wins ${p.scores[s]}–${p.scores[s === 0 ? 1 : 0]}`;
+  }
+  return `A tie, ${Math.max(p.scores[0], p.scores[1])}–${Math.min(p.scores[0], p.scores[1])}`;
+}
+
 export function renderResults(rc: ResultsCtx<SlowBurnPub>): HTMLElement {
   const p = rc.pub;
   const couple = matchCouple ?? DEFAULT_COUPLE;
@@ -93,7 +105,7 @@ export function renderResults(rc: ResultsCtx<SlowBurnPub>): HTMLElement {
           'article',
           { class: 'sb-res-request' },
           h('span', { class: 'sb-res-request-lbl', text: tied ? 'Shared request' : `${name(p.rewardActor)}'s request` }),
-          h('p', { text: fill(raw.text, couple, p.rewardActor) }),
+          h('p', { text: requestText(fill(raw.text, couple, p.rewardActor)) }),
         )
       : null;
 

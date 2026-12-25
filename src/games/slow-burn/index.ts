@@ -21,7 +21,7 @@ import {
   type SlowBurnSettings,
   type SlowBurnState,
 } from './engine';
-import { renderResults } from './results';
+import { renderResults, resultsTitle } from './results';
 import { createUI } from './ui';
 import { meta } from './meta';
 
@@ -46,15 +46,15 @@ function renderHero(): HTMLElement {
     <rect x="111" y="74" width="2" height="12" rx="1" fill="#2a1a12"/>
     <g class="sb-hero-flame"><path d="M112 34c9 13 13 22 13 30a13 13 0 0 1-26 0c0-8 4-17 13-30z" fill="url(#sbh-flame)"/><ellipse cx="112" cy="66" rx="4.5" ry="8" fill="#fffbe9"/></g>
     <rect x="66" y="180" width="92" height="9" rx="4.5" fill="#3a2418"/>
-    <g transform="translate(196 44) rotate(4)">
-      <rect width="132" height="118" rx="12" fill="#f4e7d6" fill-opacity=".09" stroke="#f4e7d6" stroke-opacity=".32"/>
-      <text x="14" y="24" class="sb-hero-lbl">NO HANDS · TEASE</text>
-      <path d="M14 46h96M14 62h104M14 78h82M14 94h60" stroke="#f4e7d6" stroke-opacity=".38" stroke-width="4" stroke-linecap="round"/>
+    <g transform="translate(200 70) rotate(4)">
+      <rect width="128" height="96" rx="12" fill="#f4e7d6" fill-opacity=".09" stroke="#f4e7d6" stroke-opacity=".32"/>
+      <text x="14" y="22" class="sb-hero-lbl">NO HANDS · TEASE</text>
+      <path d="M14 42h96M14 58h100M14 74h70" stroke="#f4e7d6" stroke-opacity=".38" stroke-width="4" stroke-linecap="round"/>
     </g>
     <g class="sb-hero-drops" fill="#f4e7d6">
       <path d="M214 186c0 0-5 6-5 9a5 5 0 0 0 10 0c0-3-5-9-5-9z"/><path d="M230 186c0 0-5 6-5 9a5 5 0 0 0 10 0c0-3-5-9-5-9z"/><path d="M246 186c0 0-5 6-5 9a5 5 0 0 0 10 0c0-3-5-9-5-9z" fill-opacity=".35"/>
     </g>
-    <text x="340" y="196" text-anchor="end" class="sb-hero-title">Slow Burn</text>
+    <text x="338" y="46" text-anchor="end" class="sb-hero-title">Slow Burn</text>
   </svg>`;
   return el;
 }
@@ -140,6 +140,7 @@ const game: GameDef<SlowBurnState, SlowBurnAction, SlowBurnPub, SlowBurnPriv, Sl
   createUI,
   renderHero,
   renderResults,
+  resultsTitle,
 };
 
 export default game;
