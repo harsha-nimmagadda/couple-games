@@ -5,9 +5,9 @@ let uid = 0;
 /** Small brass ticket (with a perforated stub) as inline SVG markup. `cls` sets the root class. */
 export function ticketSvg(cls = 'tod-ticket-ico'): string {
   return `<svg class="${cls}" viewBox="0 0 48 28" aria-hidden="true" focusable="false">
-  <path d="M3 3h42v7a4 4 0 0 0 0 8v7H3v-7a4 4 0 0 0 0-8z" fill="var(--tod-brass)" stroke="var(--tod-brass-deep)" stroke-width="2"/>
-  <path d="M33 5v18" stroke="var(--tod-brass-deep)" stroke-width="1.6" stroke-dasharray="2 2.4"/>
-  <path d="M10 11h17M10 16h12" stroke="var(--tod-brass-deep)" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+  <path d="M3 3h42v7a4 4 0 0 0 0 8v7H3v-7a4 4 0 0 0 0-8z" style="fill:var(--tod-brass,#e0ad55);stroke:var(--tod-brass-deep,#6e4512)" stroke-width="2"/>
+  <path d="M33 5v18" style="stroke:var(--tod-brass-deep,#6e4512)" stroke-width="1.6" stroke-dasharray="2 2.4"/>
+  <path d="M10 11h17M10 16h12" style="stroke:var(--tod-brass-deep,#6e4512)" stroke-width="2" stroke-linecap="round" opacity=".7"/>
 </svg>`;
 }
 

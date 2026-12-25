@@ -217,13 +217,14 @@ html[data-game="truth-or-dare"] .tod-card-stub {
 }
 html[data-game="truth-or-dare"] .tod-card-stub .tod-ticket-ico { --tod-brass: #f6d595; }
 
-/* Timer: a candle-gold ring next to the card. */
-html[data-game="truth-or-dare"] .tod .cu-timer { width: 96px; height: 96px; margin: 2px auto 0; flex: none; }
+/* Timer: a small candle-gold ring on the nameplate, always in view above the card. */
+html[data-game="truth-or-dare"] .tod .cu-timer { width: 60px; height: 60px; margin: -2px 0 -2px auto; flex: none; }
 html[data-game="truth-or-dare"] .tod .cu-timer-bg { stroke: rgba(232, 180, 90, .16); }
 html[data-game="truth-or-dare"] .tod .cu-timer-ring { stroke: var(--tod-gold); }
 html[data-game="truth-or-dare"] .tod .cu-timer.low .cu-timer-ring { stroke: var(--tod-ember-hi); }
 html[data-game="truth-or-dare"] .tod .cu-timer.done .cu-timer-ring { stroke: #8fd9a8; }
-html[data-game="truth-or-dare"] .tod .cu-timer-text { font-family: var(--tod-sans); font-weight: 700; font-size: 1.35rem; }
+html[data-game="truth-or-dare"] .tod .cu-timer-bg, html[data-game="truth-or-dare"] .tod .cu-timer-ring { stroke-width: 12; }
+html[data-game="truth-or-dare"] .tod .cu-timer-text { font-family: var(--tod-sans); font-weight: 700; font-size: 1.05rem; }
 html[data-game="truth-or-dare"] .tod .cu-timer.low .cu-timer-text { color: var(--tod-ember-hi); }
 
 /* ---- heat strip: a glowing rail along the table edge --------------------------------------------------------- */
@@ -335,8 +336,7 @@ html[data-game="truth-or-dare"] .tod-over { padding: 4px 0 12px; }
 /* ---- desktop: a little more room for the card ----------------------------------------------------------------- */
 @media (min-width: 900px) and (min-height: 700px) {
   html[data-game="truth-or-dare"] .tod-card-face { padding: 22px 24px 18px; }
-  html[data-game="truth-or-dare"] .tod-table.play.timed { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  html[data-game="truth-or-dare"] .tod-table.play.timed .cu-timer { width: 112px; height: 112px; }
+  html[data-game="truth-or-dare"] .tod .cu-timer { width: 72px; height: 72px; }
 }
 
 /* ---- short landscape phones: the shell's grid puts this column on the left and the actions on the right ---------- */
@@ -349,12 +349,11 @@ html[data-game="truth-or-dare"] .tod-over { padding: 4px 0 12px; }
   html[data-game="truth-or-dare"] .tod-turn-text { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
   html[data-game="truth-or-dare"] .tod-turn-name { font-size: 1.08rem; }
   html[data-game="truth-or-dare"] .tod-turn-sub { font-size: .82rem; }
+  html[data-game="truth-or-dare"] .tod .cu-timer { width: 46px; height: 46px; margin: -2px 0 -2px auto; }
+  html[data-game="truth-or-dare"] .tod .cu-timer-text { font-size: .88rem; }
   html[data-game="truth-or-dare"] .tod-table { padding: 10px 14px 12px; gap: 14px; }
   html[data-game="truth-or-dare"] .tod-deck { height: clamp(104px, 34dvh, 150px); }
   html[data-game="truth-or-dare"] .tod-table.play { padding: 8px; }
-  html[data-game="truth-or-dare"] .tod-table.play.timed { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-  html[data-game="truth-or-dare"] .tod .cu-timer { width: 76px; height: 76px; margin: 0; }
-  html[data-game="truth-or-dare"] .tod .cu-timer-text { font-size: 1.1rem; }
   html[data-game="truth-or-dare"] .tod-card-face { padding: 10px 14px; gap: 6px; }
   html[data-game="truth-or-dare"] .tod-card-text { font-size: clamp(1.1rem, 3.4vw, 1.4rem); line-height: 1.28; }
   html[data-game="truth-or-dare"] .tod-card-sub { font-size: .8rem; }

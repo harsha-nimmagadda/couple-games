@@ -263,9 +263,12 @@ export function createUI(ctx: UICtx<ToDAction, ToDSettings>): GameUI<ToDPub, ToD
     const active = pub.card!;
     const isTruth = active.kind === 'truth';
     scr.setHeader(roundText, isTruth ? 'Truth' : 'Dare');
-    scr.setPrompt(turnPlate(pub, isTruth ? `Answer ${name(partner)} out loud` : active.chosenBy !== undefined ? `${name(partner)} picked this dare` : `${name(actor)}'s dare`));
+    // The clock rides on the nameplate so it is always in view, above the card, in portrait and landscape.
+    const plate = turnPlate(pub, isTruth ? `Answer ${name(partner)} out loud` : active.chosenBy !== undefined ? `${name(partner)} picked this dare` : `${name(actor)}'s dare`);
     timer.sync(pub.timer ? pub.timer.n : null, pub.timer?.limitMs ?? 0);
-    scr.setBody(h('div', { class: `tod-table play${pub.timer ? ' timed' : ''}` }, drawnCard(pub), timer.el), heatStrip, ticketRail);
+    plate.append(timer.el);
+    scr.setPrompt(plate);
+    scr.setBody(h('div', { class: 'tod-table play' }, drawnCard(pub)), heatStrip, ticketRail);
 
     const canSkip = ctx.localSeats.includes(actor);
     // On one phone the partner confirms; online whoever taps (it is housekeeping either partner may do).
