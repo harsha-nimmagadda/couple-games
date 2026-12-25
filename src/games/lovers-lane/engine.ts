@@ -944,18 +944,18 @@ export function leave(s: LoversLaneState, seat: Seat, _now: number): LoversLaneS
   return { ...s, gone, phase: 'over', endReason: 'left' };
 }
 
-/** Short words for the square kinds in the top bar status (kept short so it never truncates on phones). */
+/** Top bar status words: at most 16 characters so the phone title bar never cuts them off (the turn number is on the play screen). */
 const STATUS_WORD: Record<CardOrigin, string> = {
-  kiss: 'Kiss',
-  tease: 'Tease',
-  truth: 'Truth',
-  strip: 'Strip',
-  wild: 'Wild',
-  collision: 'Collision',
-  rest: 'Rest',
-  shortcut: 'Shortcut',
-  slide: 'Slide',
-  swap: 'Swap',
+  kiss: 'Kiss card',
+  tease: 'Tease card',
+  truth: 'Truth card',
+  strip: 'Strip card',
+  wild: 'Wild card',
+  collision: 'Collision!',
+  rest: 'Rest stop',
+  shortcut: 'Glowing alley',
+  slide: 'Steps down',
+  swap: 'Swap places',
 };
 
 export function summary(p: LoversLanePub): ViewSummary {
@@ -983,21 +983,21 @@ export function summary(p: LoversLanePub): ViewSummary {
 
   if (p.phase === 'roll') {
     toAct = [p.actor];
-    status = `Turn ${p.turn} · Roll`;
+    status = 'Roll the die';
   } else if (p.phase === 'choice') {
     toAct = [partner];
-    status = `Turn ${p.turn} · Their pick`;
+    status = 'Their pick';
   } else if (p.phase === 'choosing') {
     toAct = p.chooser !== null ? [p.chooser] : [];
-    status = `Turn ${p.turn} · Choosing`;
+    status = "Partner's choice";
   } else if (p.phase === 'finale') {
     toAct = p.winner !== null ? [p.winner] : [];
-    status = 'Bed · Finale';
+    status = 'Bed! Finale';
   } else {
     // Done / Answered / Start / Continue: housekeeping either partner may tap, so no "X's turn!" banner.
     toAct = live;
     quiet = true;
-    status = `Turn ${p.turn} · ${STATUS_WORD[p.origin ?? 'kiss']}`;
+    status = STATUS_WORD[p.origin ?? 'kiss'];
   }
 
   return { toAct, passTo: null, status, scores, outcome: null, quiet };

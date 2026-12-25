@@ -1076,7 +1076,18 @@ describe('timed cards wait for Start', () => {
     expect(s.phase).toBe('roll');
     expect(summary(publicView(s)).quiet).toBeFalsy();
     const st = summary(publicView(s)).status!;
-    expect(st.length).toBeLessThanOrEqual(18); // short enough not to truncate on a 360 px phone
+    expect(st.length).toBeLessThanOrEqual(16); // short enough not to truncate on a 360 px phone
+    for (let seed = 1; seed <= 30; seed++) {
+      let x = init(players, makeSettings({ boardLength: 24 }, { heat: 4 }), seed, T0);
+      for (let i = 0; i < 120 && x.phase !== 'over'; i++) {
+        expect(summary(publicView(x)).status!.length, summary(publicView(x)).status).toBeLessThanOrEqual(16);
+        const partner = x.actor === 0 ? 1 : 0;
+        if (x.phase === 'roll') x = must(x, x.actor, { t: 'roll' });
+        else if (x.phase === 'choice') x = must(x, partner, { t: 'chooseKind', kind: 'kiss' });
+        else if (x.phase === 'finale') x = must(x, x.winner!, { t: 'pickFinale', index: 0 });
+        else x = must(x, x.actor, { t: 'done' });
+      }
+    }
   });
 
   it('records each partner\'s route and reveals it only at the end', () => {
@@ -1102,7 +1113,7 @@ describe('timed cards wait for Start', () => {
       expect(t[0]).toBe(0);
       expect(t[t.length - 1]).toBe(pub.pos[seat]);
     }
-    expect(pub.trail![pub.winner!].at(-1)).toBe(24);
+    const wt = pub.trail![pub.winner!]; expect(wt[wt.length - 1]).toBe(24);
     expect(parseView(JSON.parse(JSON.stringify(end)))).not.toBeNull();
     expect(jsonSize(pub)).toBeLessThanOrEqual(24 * 1024);
     r.stop();
