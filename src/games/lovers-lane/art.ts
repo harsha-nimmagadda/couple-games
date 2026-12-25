@@ -363,7 +363,8 @@ export function buildBoardArt(len: BoardLen, strip: boolean, maxHeat: Heat, name
     const a = squareXY(sq.index, len);
     const b = squareXY(Math.max(1, Math.min(len - 1, sq.index + sq.delta)), len);
     const mx = (a.x + b.x) / 2 + (a.x === b.x ? (a.x > 170 ? 40 : -40) : 0);
-    const my = (a.y + b.y) / 2;
+    // Arc the alley over the rooftops (shortcuts) or under the street (steps down), clear of the signs.
+    const my = (a.y + b.y) / 2 + (sq.kind === 'shortcut' ? -1 : 1) * (a.y === b.y ? 60 : 30);
     const d = `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
     if (sq.kind === 'shortcut') {
       svg.append(
