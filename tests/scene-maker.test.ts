@@ -43,6 +43,9 @@ import {
   privateView,
   publicView,
   REEL_KEYS,
+  escalationFits,
+  refilterEscalation,
+  sceneCouple,
   summary,
   tick,
   type SceneAction,
@@ -215,6 +218,13 @@ describe('scene-maker limits, privacy, determinism, and date night', () => {
         s = must(s, 0, { t: 'ackMotive' }, T0 + 1000);
       }
 
+      // Both pages read: the clapperboard waits; the timer has not started.
+      expect(s.phase).toBe('slate');
+      expect(publicView(s).timer).toBeNull();
+      expect(publicView(s).motives).toBeNull();
+      expect(summary(publicView(s)).passTo).toBeNull();
+      expect(privateView(s, 0)).toEqual(priv0);
+      s = must(s, 1, { t: 'action' }, T0 + 2000);
       expect(s.phase).toBe('scene');
       expect(summary(publicView(s)).passTo).toBeNull();
       // Still redacted from public view during active scene
@@ -339,6 +349,9 @@ describe('scene-maker limits, privacy, determinism, and date night', () => {
     s = must(s, 0, { t: 'lock' });
     s = must(s, 0, { t: 'ackMotive' }, T0);
     s = must(s, 1, { t: 'ackMotive' }, T0);
+    expect(s.phase).toBe('slate');
+    expect(tick(s, T0 + 999_999)).toBeNull(); // no timer before the clapperboard
+    s = must(s, 0, { t: 'action' }, T0);
     expect(s.phase).toBe('scene');
     const totalMs = 10 * 60_000;
 
@@ -369,6 +382,7 @@ describe('scene-maker limits, privacy, determinism, and date night', () => {
     s = must(s, 0, { t: 'lock' });
     s = must(s, 0, { t: 'ackMotive' });
     s = must(s, 1, { t: 'ackMotive' });
+    s = must(s, 0, { t: 'action' });
 
     s = must(s, 0, { t: 'nextPrompt' });
     expect(s.escalationStep).toBe(1);
@@ -455,6 +469,8 @@ describe('scene-maker views, parsing, and runner', () => {
 
       expect(rScene.submit(0, { t: 'ackMotive' })).toBe(true);
       expect(rScene.submit(1, { t: 'ackMotive' })).toBe(true);
+      expect(rScene.submit(0, { t: 'nextPrompt' })).toBe(false); // not rolling yet
+      expect(rScene.submit(1, { t: 'action' })).toBe(true);
       expect(rScene.submit(0, { t: 'nextPrompt' })).toBe(true);
       expect(rScene.submit(1, { t: 'endScene' })).toBe(true);
       expect((rScene.view(null).pub as ScenePub).motives).not.toBeNull();
@@ -586,7 +602,7 @@ describe('scene-maker give/receive directions', () => {
             if (s.motives) {
               check(MOTIVE_BY_ID.get(s.motives[0]), 0, 'motive0');
               check(MOTIVE_BY_ID.get(s.motives[1]), 1, 'motive1');
-              s = must(must(s, 0, { t: 'ackMotive' }), 1, { t: 'ackMotive' });
+              s = must(must(must(s, 0, { t: 'ackMotive' }), 1, { t: 'ackMotive' }), 0, { t: 'action' });
               for (let i = 0; i < 6; i++) {
                 const n = apply(s, 0, { t: 'nextPrompt' }, T0);
                 if (!n) break;
@@ -674,7 +690,7 @@ describe('scene-maker physical access', () => {
             if (s.motives) {
               ok(MOTIVE_BY_ID.get(s.motives[0]), 0);
               ok(MOTIVE_BY_ID.get(s.motives[1]), 1);
-              s = must(must(s, 0, { t: 'ackMotive' }), 1, { t: 'ackMotive' });
+              s = must(must(must(s, 0, { t: 'ackMotive' }), 1, { t: 'ackMotive' }), 0, { t: 'action' });
               for (let i = 0; i < 8; i++) {
                 const n = apply(s, 0, { t: 'nextPrompt' }, T0);
                 if (!n) break;
@@ -708,5 +724,121 @@ describe('scene-maker physical access', () => {
       }
     }
     console.log(report.join('\n'));
+  });
+});
+
+describe('scene-maker escalation re-filtering and the clapperboard', () => {
+  /** A rolling scene at max heat 4 with a heat-4 escalation prompt on screen. */
+  function rollingWithHotPrompt(seed: number): SceneState {
+    let s = init(players, makeSettings({ mode: 'scene', sceneLength: 10 }, { heat: 4 }), seed, T0, 'online');
+    s = must(must(must(must(s, 0, { t: 'lock' }), 0, { t: 'ackMotive' }), 1, { t: 'ackMotive' }), 0, { t: 'action' });
+    for (let i = 0; i < 12; i++) {
+      s = must(s, 0, { t: 'nextPrompt' });
+      if (ESCALATION_BY_ID.get(s.escalationPrompt!)!.heat === 4) return s;
+    }
+    throw new Error('no heat-4 prompt drawn');
+  }
+
+  it('redraws the prompt already on screen when the scene heat is turned down', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      let s = rollingWithHotPrompt(seed);
+      const hot = s.escalationPrompt!;
+      s = must(s, 1, { t: 'heat', delta: -1 });
+      s = must(s, 1, { t: 'heat', delta: -1 });
+      expect(s.sceneHeat).toBe(2);
+      expect(publicView(s).sceneHeat).toBe(2);
+      expect(s.escalationPrompt).not.toBe(hot);
+      if (s.escalationPrompt) {
+        expect(ESCALATION_BY_ID.get(s.escalationPrompt)!.heat).toBeLessThanOrEqual(2);
+        expect(escalationFits(s.escalationPrompt, sceneCouple(s))).toBe(true);
+      }
+      // Later draws, manual and timed, stay at or under the new heat.
+      for (let i = 0; i < 6; i++) {
+        s = must(s, 0, { t: 'nextPrompt' });
+        expect(ESCALATION_BY_ID.get(s.escalationPrompt!)!.heat).toBeLessThanOrEqual(2);
+      }
+      const t = tick({ ...s, escalationStep: 0 }, T0 + 9 * 60_000);
+      expect(t).not.toBeNull();
+      expect(ESCALATION_BY_ID.get(t!.escalationPrompt!)!.heat).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('re-filters a drawn prompt on the next tick when the settings change under it', () => {
+    const s = rollingWithHotPrompt(11);
+    const hot = ESCALATION_BY_ID.get(s.escalationPrompt!)!;
+    // The couple's filters change mid-scene (heat lowered and the prompt's own tags or apart mode now excluded).
+    const changed: SceneState = {
+      ...s,
+      settings: { ...s.settings, couple: { ...s.settings.couple, heat: 2, limits: [...new Set([...s.settings.couple.limits, ...(hot.tags ?? []).filter((t) => t !== 'roleplay')])] } },
+    };
+    expect(escalationFits(s.escalationPrompt!, sceneCouple(changed))).toBe(false);
+    const t = tick(changed, T0 + 1000);
+    expect(t).not.toBeNull();
+    expect(t!.escalationPrompt).not.toBe(hot.id);
+    if (t!.escalationPrompt) expect(escalationFits(t!.escalationPrompt, sceneCouple(t!))).toBe(true);
+    expect(publicView(t!).sceneHeat).toBe(2);
+    // Already fitting: nothing changes.
+    expect(refilterEscalation(t!)).toBe(t!);
+  });
+
+  it('turning the heat down in the build phase respins reels that no longer fit, and motives are dealt at the new heat', () => {
+    for (const seed of [21, 22, 23, 24, 25]) {
+      let s = init(players, makeSettings({ mode: 'scene' }, { heat: 4 }), seed, T0, 'pass');
+      s = must(s, 0, { t: 'heat', delta: -1 });
+      s = must(s, 0, { t: 'heat', delta: -1 });
+      s = must(s, 1, { t: 'heat', delta: -1 });
+      expect(s.sceneHeat).toBe(1);
+      expect(apply(s, 0, { t: 'heat', delta: -1 }, T0)).toBeNull();
+      for (const k of REEL_KEYS) expect(REEL_BY_ID.get(s.reels![k])!.heat).toBe(1);
+      s = must(s, 0, { t: 'lock' });
+      expect(MOTIVE_BY_ID.get(s.motives![0])!.heat).toBe(1);
+      expect(MOTIVE_BY_ID.get(s.motives![1])!.heat).toBe(1);
+      expect(apply(s, 0, { t: 'heat', delta: 1 }, T0)).toBeNull(); // build, slate and scene only: not while pages are handed out
+    }
+  });
+
+  it('caps the heat dial at the couple max and rejects it outside the scene', () => {
+    let s = init(players, makeSettings({ mode: 'scene' }, { heat: 2 }), 5, T0, 'online');
+    expect(apply(s, 0, { t: 'heat', delta: 1 }, T0)).toBeNull();
+    s = must(s, 0, { t: 'lock' });
+    expect(apply(s, 0, { t: 'heat', delta: -1 }, T0)).toBeNull();
+    const d = init(players, makeSettings({ mode: 'datenight' }, { heat: 4 }), 5, T0, 'online');
+    expect(apply(d, 0, { t: 'heat', delta: -1 }, T0)).toBeNull();
+    expect(parseAction({ t: 'heat', delta: -1 })).toEqual({ t: 'heat', delta: -1 });
+    expect(parseAction({ t: 'heat', delta: 2 })).toBeNull();
+    expect(parseAction({ t: 'action' })).toEqual({ t: 'action' });
+  });
+
+  it('only the clapperboard starts the timer, and the slate keeps motives private', () => {
+    let s = init(players, makeSettings({ mode: 'scene', sceneLength: 10 }, { heat: 3 }), 9, T0, 'online');
+    s = must(must(must(s, 0, { t: 'lock' }), 0, { t: 'ackMotive' }), 1, { t: 'ackMotive' });
+    expect(s.phase).toBe('slate');
+    expect(apply(s, 0, { t: 'nextPrompt' }, T0)).toBeNull();
+    const view = JSON.parse(JSON.stringify({ pub: publicView(s), priv: privateView(s, 1) }));
+    expect(parseView(view)).toEqual(view);
+    view.pub.motives = [s.motives![0], s.motives![1]];
+    expect(parseView(view)).toBeNull();
+    const rolled = must(s, 1, { t: 'action' }, T0 + 5000);
+    expect(rolled.sceneStartedAt).toBe(T0 + 5000);
+    expect(publicView(rolled).timer).toEqual({ n: 1, limitMs: 600_000 });
+    expect(apply(rolled, 0, { t: 'action' }, T0)).toBeNull();
+  });
+
+  it('marks every shared step quiet so no turn banner fires', () => {
+    let s = init(players, makeSettings({ mode: 'scene' }, { heat: 3 }), 9, T0, 'online');
+    expect(summary(publicView(s)).quiet).toBe(true);
+    s = must(s, 0, { t: 'lock' });
+    expect(summary(publicView(s)).quiet).toBe(true);
+    s = must(must(s, 0, { t: 'ackMotive' }), 1, { t: 'ackMotive' });
+    expect(summary(publicView(s)).quiet).toBe(true);
+    s = must(s, 0, { t: 'action' });
+    expect(summary(publicView(s)).quiet).toBe(true);
+    s = must(s, 0, { t: 'endScene' });
+    expect(summary(publicView(s)).quiet).toBe(true);
+    const p = init(players, makeSettings({ mode: 'scene' }, { heat: 3 }), 9, T0, 'pass');
+    const pm = must(p, 0, { t: 'lock' });
+    expect(summary(publicView(pm)).lingerMs).toBeGreaterThan(0);
+    const d = init(players, makeSettings({ mode: 'datenight' }, { heat: 3 }), 9, T0, 'pass');
+    expect(summary(publicView(d)).quiet).toBe(true);
   });
 });

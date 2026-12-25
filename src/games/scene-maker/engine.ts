@@ -40,7 +40,11 @@ export function parseSettings(x: unknown): SceneSettings {
 export const REEL_KEYS: readonly ReelKey[] = ['setting', 'characters', 'mood', 'twist'];
 export const DATE_SLOT_KEYS: readonly DateSlotKey[] = ['warmup', 'dinner', 'activity', 'gettingClose', 'finale'];
 
-export type Phase = 'unavailable' | 'build' | 'motives' | 'scene' | 'reveal' | 'checklist' | 'over';
+/**
+ * build -> motives (script pages dealt in private) -> slate (both read: the clapperboard waits) -> scene (timer runs)
+ * -> reveal (both pages flip face-up) -> over. Date night: checklist -> over.
+ */
+export type Phase = 'unavailable' | 'build' | 'motives' | 'slate' | 'scene' | 'reveal' | 'checklist' | 'over';
 export type UnavailableReason = 'roleplay-limit' | 'filters';
 export type EndReason = 'ended' | 'timer' | 'left' | 'empty';
 
@@ -66,6 +70,8 @@ export interface SceneState {
   mode: GameMode;
   phase: Phase;
   unavailableReason: UnavailableReason | null;
+  /** Tonight's heat for the scene (1..couple.heat). Either partner can turn it down or back up at any time. */
+  sceneHeat: Heat;
 
   reels: ReelValues | null;
   motives: [string, string] | null;
@@ -93,6 +99,8 @@ export type SceneAction =
   | { t: 'rerollAll' }
   | { t: 'lock' }
   | { t: 'ackMotive' }
+  | { t: 'action' }
+  | { t: 'heat'; delta: 1 | -1 }
   | { t: 'nextPrompt' }
   | { t: 'dismissPrompt' }
   | { t: 'endScene' }
@@ -113,6 +121,7 @@ export function parseAction(x: unknown): SceneAction | null {
     case 'rerollAll':
     case 'lock':
     case 'ackMotive':
+    case 'action':
     case 'nextPrompt':
     case 'dismissPrompt':
     case 'endScene':
@@ -120,6 +129,8 @@ export function parseAction(x: unknown): SceneAction | null {
     case 'finishDate':
     case 'end':
       return { t: x.t };
+    case 'heat':
+      return x.delta === 1 || x.delta === -1 ? { t: 'heat', delta: x.delta } : null;
     case 'judge':
       return (x.target === 0 || x.target === 1) && typeof x.achieved === 'boolean'
         ? { t: 'judge', target: x.target, achieved: x.achieved }
@@ -141,6 +152,7 @@ export interface ScenePub {
   phase: Phase;
   sceneLength: SceneLength;
   maxHeat: Heat;
+  sceneHeat: Heat;
   unavailableReason: UnavailableReason | null;
   reels: ReelValues | null;
   motiveAck: [boolean, boolean];
@@ -170,6 +182,7 @@ export function publicView(s: SceneState): ScenePub {
     phase: s.phase,
     sceneLength: s.settings.sceneLength,
     maxHeat: s.settings.couple.heat,
+    sceneHeat: Math.min(s.sceneHeat, s.settings.couple.heat) as Heat,
     unavailableReason: s.unavailableReason,
     reels: s.reels ? { ...s.reels } : null,
     motiveAck: [s.motiveAck[0], s.motiveAck[1]],
@@ -188,11 +201,11 @@ export function publicView(s: SceneState): ScenePub {
 
 export function privateView(s: SceneState, seat: Seat): ScenePriv | null {
   if ((seat !== 0 && seat !== 1) || !s.motives) return null;
-  if (s.phase !== 'motives' && s.phase !== 'scene') return null;
+  if (s.phase !== 'motives' && s.phase !== 'slate' && s.phase !== 'scene') return null;
   return { motive: s.motives[seat] };
 }
 
-const PHASES: readonly Phase[] = ['unavailable', 'build', 'motives', 'scene', 'reveal', 'checklist', 'over'];
+const PHASES: readonly Phase[] = ['unavailable', 'build', 'motives', 'slate', 'scene', 'reveal', 'checklist', 'over'];
 const UNAVAILABLE_REASONS: readonly UnavailableReason[] = ['roleplay-limit', 'filters'];
 const END_REASONS: readonly EndReason[] = ['ended', 'timer', 'left', 'empty'];
 
@@ -237,7 +250,7 @@ export function parseView(x: unknown): SceneView | null {
   if (p.mode !== 'scene' && p.mode !== 'datenight') return null;
   if (!PHASES.includes(p.phase as Phase)) return null;
   if (p.sceneLength !== 10 && p.sceneLength !== 20 && p.sceneLength !== 30) return null;
-  if (!isInt(p.maxHeat, 1, 4)) return null;
+  if (!isInt(p.maxHeat, 1, 4) || !isInt(p.sceneHeat, 1, p.maxHeat)) return null;
   if (!(p.unavailableReason === null || UNAVAILABLE_REASONS.includes(p.unavailableReason as UnavailableReason))) return null;
 
   let reels: ReelValues | null = null;
@@ -262,7 +275,7 @@ export function parseView(x: unknown): SceneView | null {
   let motives: [string, string] | null = null;
   if (p.motives !== null) {
     // Motives must stay secret during build, motives, and scene phases.
-    if (p.phase === 'build' || p.phase === 'motives' || p.phase === 'scene') return null;
+    if (p.phase === 'build' || p.phase === 'motives' || p.phase === 'slate' || p.phase === 'scene') return null;
     if (!Array.isArray(p.motives) || p.motives.length !== 2) return null;
     if (!isStr(p.motives[0], 64) || !MOTIVE_BY_ID.has(p.motives[0])) return null;
     if (!isStr(p.motives[1], 64) || !MOTIVE_BY_ID.has(p.motives[1])) return null;
@@ -296,6 +309,7 @@ export function parseView(x: unknown): SceneView | null {
       phase: p.phase as Phase,
       sceneLength: p.sceneLength,
       maxHeat: p.maxHeat as Heat,
+      sceneHeat: p.sceneHeat as Heat,
       unavailableReason: p.unavailableReason as UnavailableReason | null,
       reels,
       motiveAck: [p.motiveAck[0]!, p.motiveAck[1]!],
@@ -351,6 +365,54 @@ function pickByHeatOrder<T extends Card>(
     if (picked) return picked;
   }
   return undefined;
+}
+
+/** The couple as the scene should be filtered right now: its own filters, with heat capped at tonight's scene heat. */
+export function sceneCouple(s: SceneState): CoupleSetup {
+  const couple = s.settings.couple;
+  return s.sceneHeat >= couple.heat ? couple : { ...couple, heat: s.sceneHeat };
+}
+
+/** True when escalation prompt `id` still passes the current filters (heat, limits, props, apart, body, access). */
+export function escalationFits(id: string, couple: CoupleSetup): boolean {
+  const c = ESCALATION_BY_ID.get(id);
+  return !!c && eligible([c], couple, 0).length === 1;
+}
+
+/**
+ * Re-check the escalation prompt already on screen against the current settings. A prompt drawn before the heat was
+ * turned down (or a limit was added) is replaced by the nearest prompt that fits, or cleared if none does.
+ */
+export function refilterEscalation(s: SceneState): SceneState {
+  if (!s.escalationPrompt) return s;
+  const couple = sceneCouple(s);
+  if (escalationFits(s.escalationPrompt, couple)) return s;
+  const rng = makeRng(s.rng);
+  const was = ESCALATION_BY_ID.get(s.escalationPrompt)?.heat ?? couple.heat;
+  const drawn = pickByHeatOrder(ESCALATIONS, couple, 0, Math.min(was, couple.heat) as Heat, s.usedEscalations, rng);
+  if (!drawn) return { ...s, rng: rng.state(), escalationPrompt: null, escalationDismissed: false };
+  return {
+    ...s,
+    rng: rng.state(),
+    escalationPrompt: drawn.id,
+    usedEscalations: s.usedEscalations.includes(drawn.id) ? s.usedEscalations : [...s.usedEscalations, drawn.id],
+  };
+}
+
+/** Build phase: any reel that no longer fits the current settings spins to one that does. */
+function refilterReels(s: SceneState): SceneState {
+  if (s.phase !== 'build' || !s.reels) return s;
+  const couple = sceneCouple(s);
+  const rng = makeRng(s.rng);
+  let reels: ReelValues | null = null;
+  for (const k of REEL_KEYS) {
+    const c = REEL_BY_ID.get(s.reels[k]);
+    if (c && eligible([c], couple, 0).length === 1) continue;
+    const picked = pickReelCard(k, couple, rng, s.reels[k]);
+    if (!picked) continue;
+    reels = { ...(reels ?? s.reels), [k]: picked.id };
+  }
+  return reels ? { ...s, rng: rng.state(), reels } : s;
 }
 
 function pickReelCard(
@@ -506,6 +568,7 @@ export function init(
     mode: settings.mode,
     phase: 'build',
     unavailableReason: null,
+    sceneHeat: settings.couple.heat,
     reels: null,
     motives: null,
     motiveAck: [false, false],
@@ -528,7 +591,7 @@ export function init(
 
 export function apply(s: SceneState, seat: Seat, a: SceneAction, now: number): SceneState | null {
   if ((seat !== 0 && seat !== 1) || s.gone[seat] || s.phase === 'over') return null;
-  const couple = s.settings.couple;
+  const couple = sceneCouple(s);
 
   switch (a.t) {
     case 'switchMode': {
@@ -597,21 +660,33 @@ export function apply(s: SceneState, seat: Seat, a: SceneAction, now: number): S
       }
       const nextAck: [boolean, boolean] = [s.motiveAck[0], s.motiveAck[1]];
       nextAck[seat] = true;
-      if (nextAck[0] && nextAck[1]) {
-        const durationMs = s.settings.sceneLength * 60_000;
-        return {
-          ...s,
-          motiveAck: nextAck,
-          phase: 'scene',
-          sceneStartedAt: now,
-          sceneEndsAt: now + durationMs,
-          timerN: s.timerN + 1,
-          escalationStep: 0,
-          escalationPrompt: null,
-          escalationDismissed: false,
-        };
-      }
+      // Both pages read: the clapperboard waits for "Action!" (the timer does not start by itself).
+      if (nextAck[0] && nextAck[1]) return { ...s, motiveAck: nextAck, phase: 'slate' };
       return { ...s, motiveAck: nextAck };
+    }
+
+    case 'action': {
+      if (s.phase !== 'slate') return null;
+      const durationMs = s.settings.sceneLength * 60_000;
+      return {
+        ...s,
+        phase: 'scene',
+        sceneStartedAt: now,
+        sceneEndsAt: now + durationMs,
+        timerN: s.timerN + 1,
+        escalationStep: 0,
+        escalationPrompt: null,
+        escalationDismissed: false,
+      };
+    }
+
+    case 'heat': {
+      if (s.phase !== 'build' && s.phase !== 'slate' && s.phase !== 'scene') return null;
+      const cur = Math.min(s.sceneHeat, s.settings.couple.heat);
+      const next = cur + a.delta;
+      if (next < 1 || next > s.settings.couple.heat) return null;
+      const moved: SceneState = { ...s, sceneHeat: next as Heat };
+      return refilterEscalation(refilterReels(moved));
     }
 
     case 'nextPrompt': {
@@ -638,7 +713,7 @@ export function apply(s: SceneState, seat: Seat, a: SceneAction, now: number): S
     }
 
     case 'endScene': {
-      if (s.phase !== 'scene') return null;
+      if (s.phase !== 'scene' && s.phase !== 'slate') return null;
       return { ...s, phase: 'reveal' };
     }
 
@@ -688,15 +763,19 @@ export function apply(s: SceneState, seat: Seat, a: SceneAction, now: number): S
   }
 }
 
-export function tick(s: SceneState, now: number): SceneState | null {
-  if (s.phase !== 'scene' || s.sceneStartedAt === null || s.sceneEndsAt === null) return null;
-  if (now >= s.sceneEndsAt) {
-    return { ...s, phase: 'reveal', endReason: 'timer' };
+export function tick(s0: SceneState, now: number): SceneState | null {
+  if (s0.phase !== 'scene' || s0.sceneStartedAt === null || s0.sceneEndsAt === null) return null;
+  if (now >= s0.sceneEndsAt) {
+    return { ...s0, phase: 'reveal', endReason: 'timer' };
   }
+  // A prompt on screen that no longer fits the settings is replaced (cheap: one card is checked).
+  const s = refilterEscalation(s0);
+  const sceneStartedAt = s0.sceneStartedAt;
+  const sceneEndsAt = s0.sceneEndsAt;
 
-  const totalMs = s.sceneEndsAt - s.sceneStartedAt;
-  if (totalMs <= 0) return null;
-  const elapsed = Math.max(0, now - s.sceneStartedAt);
+  const totalMs = sceneEndsAt - sceneStartedAt;
+  if (totalMs <= 0) return s === s0 ? null : s;
+  const elapsed = Math.max(0, now - sceneStartedAt);
   const maxHeat = s.settings.couple.heat;
 
   let targetStep = 0;
@@ -706,7 +785,7 @@ export function tick(s: SceneState, now: number): SceneState | null {
 
   if (targetStep > s.escalationStep) {
     const rng = makeRng(s.rng);
-    const drawn = pickByHeatOrder(ESCALATIONS, s.settings.couple, 0, targetStep as Heat, s.usedEscalations, rng);
+    const drawn = pickByHeatOrder(ESCALATIONS, sceneCouple(s), 0, targetStep as Heat, s.usedEscalations, rng);
     if (!drawn) {
       return { ...s, rng: rng.state(), escalationStep: targetStep };
     }
@@ -720,7 +799,7 @@ export function tick(s: SceneState, now: number): SceneState | null {
     };
   }
 
-  return null;
+  return s === s0 ? null : s;
 }
 
 export function leave(s: SceneState, seat: Seat, _now: number): SceneState | null {
@@ -757,12 +836,13 @@ export function summary(p: ScenePub): ViewSummary {
     return { toAct: [], passTo: null, status: 'Scene complete', scores, outcome };
   }
 
+  // Every live step is housekeeping either partner may do (reroll, Action!, Cut!, tick a step), so no turn banners.
   if (p.phase === 'unavailable') {
-    return { toAct: live, passTo: null, status: 'Mode unavailable', outcome: null };
+    return { toAct: live, passTo: null, status: 'Mode unavailable', outcome: null, quiet: true };
   }
 
   if (p.phase === 'build') {
-    return { toAct: live, passTo: null, status: 'Build your scene', outcome: null };
+    return { toAct: live, passTo: null, status: 'Build your scene', outcome: null, quiet: true };
   }
 
   if (p.phase === 'motives') {
@@ -772,20 +852,24 @@ export function summary(p: ScenePub): ViewSummary {
       return { toAct, passTo, status: 'Secret motives', outcome: null, lingerMs: LINGER_MS };
     }
     const toAct = live.filter((i) => !p.motiveAck[i]);
-    return { toAct, passTo: null, status: 'Secret motives', outcome: null };
+    return { toAct, passTo: null, status: 'Secret motives', outcome: null, quiet: true };
+  }
+
+  if (p.phase === 'slate') {
+    return { toAct: live, passTo: null, status: 'Ready on set', outcome: null, quiet: true };
   }
 
   if (p.phase === 'scene') {
-    return { toAct: live, passTo: null, status: `Scene · ${p.sceneLength} min`, outcome: null };
+    return { toAct: live, passTo: null, status: `Rolling · ${p.sceneLength} min`, outcome: null, quiet: true };
   }
 
   if (p.phase === 'reveal') {
-    return { toAct: live, passTo: null, status: 'Reveal motives', outcome: null };
+    return { toAct: live, passTo: null, status: 'Motives revealed', outcome: null, quiet: true };
   }
 
   // checklist
   const done = p.checked.filter(Boolean).length;
-  return { toAct: live, passTo: null, status: `Date night · ${done}/5`, outcome: null };
+  return { toAct: live, passTo: null, status: `Date night · ${done} of 5`, outcome: null, quiet: true };
 }
 
 export const engine: GameEngine<SceneState, SceneAction, ScenePub, ScenePriv, SceneSettings> = {
