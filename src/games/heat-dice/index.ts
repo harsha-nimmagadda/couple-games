@@ -38,8 +38,8 @@ const game: GameDef<HeatDiceState, HeatDiceAction, HeatDicePub, HeatDicePriv, He
         segmented<GameMode>(
           'Mode',
           [
-            { value: 'dice', text: '3 Dice', sub: 'Action · Where · Time' },
-            { value: 'wheel', text: 'Wheel', sub: '12 wild wedges' },
+            { value: 'dice', text: '3 Dice', sub: 'Do · Where · Time' },
+            { value: 'wheel', text: 'Wheel', sub: 'Brass wheel · 12 wild cards' },
           ],
           () => get().mode,
           (v) => set({ ...get(), couple: parseCouple(get().couple), mode: v }),

@@ -261,6 +261,7 @@ html[data-game="heat-dice"] .hd-meta-pick { padding: 2px 10px; border-radius: 99
 
 /* ---- timer ---- */
 html[data-game="heat-dice"] .hd-timer-wrap { display: flex; justify-content: center; }
+html[data-game="heat-dice"] .hd-timer-wrap:has(> .cu-timer[hidden]) { display: none; }
 html[data-game="heat-dice"] .hd .cu-timer { width: 112px; height: 112px; margin: 0 auto; }
 html[data-game="heat-dice"] .hd .cu-timer-ring { stroke: var(--hd-ember); }
 html[data-game="heat-dice"] .hd .cu-timer-bg { stroke: rgba(200, 150, 60, .18); }
