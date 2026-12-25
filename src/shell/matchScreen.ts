@@ -331,8 +331,11 @@ export class MatchScreen {
     const { localSeats } = this.opts;
     const iWon = outcome.winners.some((s) => localSeats.includes(s));
     const shared = this.passMode;
-    sfx.play(outcome.winners.length === 0 ? 'turn' : iWon || shared ? 'win' : 'lose');
-    if (iWon || shared) burstConfetti(this.el);
+    if (this.opts.game.quietEnd) sfx.play('claim');
+    else {
+      sfx.play(outcome.winners.length === 0 ? 'turn' : iWon || shared ? 'win' : 'lose');
+      if (iWon || shared) burstConfetti(this.el);
+    }
     this.resultsTimer = setTimeout(() => this.showResults(outcome, sum.scores), 1400);
   }
 

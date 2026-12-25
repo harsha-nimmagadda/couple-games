@@ -205,6 +205,8 @@ export interface GameDef<S = any, A = any, P = any, Q = any, St = any> {
    * a neutral "Tonight" (most Just Us games are co-op), and other games get the winners line.
    */
   resultsTitle?(ctx: ResultsCtx<P>): string;
+  /** Calm ending for gentle co-op games: no win fanfare or confetti at game end, just a soft chime. */
+  quietEnd?: boolean;
 }
 
 /** The always-loaded part of a game (src/games/<id>/meta.ts): enough for the home shelf and the lobby picker. */
