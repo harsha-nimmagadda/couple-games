@@ -3617,4 +3617,10 @@ export const CARDS: readonly SlowBurnCard[] = [
   ...REWARD_CARDS,
 ];
 
+/** Reward text without its "Winner's request:" lead-in (the card's own label says whose request it is, or that it is shared). */
+export function requestText(text: string): string {
+  const t = text.replace(/^Winner's request:\s*/, '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 export const CARD_BY_ID = new Map<string, SlowBurnCard>(CARDS.map((c) => [c.id, c]));

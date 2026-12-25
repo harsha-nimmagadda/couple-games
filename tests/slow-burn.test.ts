@@ -51,6 +51,8 @@ import {
   type SlowBurnSettings,
   type SlowBurnState,
 } from '../src/games/slow-burn/engine';
+import { holdouts, longestHold, resultsTitle } from '../src/games/slow-burn/results';
+import { requestText } from '../src/games/slow-burn/cards';
 import { MatchRunner } from '../src/shell/runner';
 
 const T0 = 1_000_000;
@@ -919,5 +921,117 @@ describe("Partner's choice tokens", () => {
       expect(picked).toBe(spent);
       r.stop();
     }
+  });
+});
+
+describe('polish: skip rule, round log, quiet', () => {
+  it('a resister who skips mid-round earns the teaser a token, not a willpower drop (skip is never a free escape)', () => {
+    let s = init(players, makeSettings({ ramp: false }), 21, T0);
+    expect(s.actor).toBe(0);
+    s = must(s, 0, { t: 'start' }, T0);
+    s = must(s, 1, { t: 'skip' }, T0 + 12_400); // seat 1 (resister) stops after 12 s
+    expect(s.scores).toEqual([0, 0]);
+    expect(s.forfeits).toEqual([1, 0]);
+    expect(s.skipped).toEqual([0, 1]);
+    expect(s.log).toHaveLength(1);
+    expect(s.log[0]).toMatchObject({ a: 0, o: 'skip', s: 12 });
+    // The teaser stopping instead gives the resister the token.
+    let t = init(players, makeSettings({ ramp: false }), 21, T0);
+    t = must(t, 0, { t: 'start' }, T0);
+    t = must(t, 0, { t: 'skip' }, T0 + 5_000);
+    expect(t.forfeits).toEqual([0, 1]);
+    expect(t.scores).toEqual([0, 0]);
+  });
+
+  it('logs held and broken rounds with how long the resister lasted', () => {
+    let s = init(players, makeSettings({ ramp: false, roundTypes: ['no-hands'] }), 4, T0);
+    const secs = s.card!.secs;
+    s = must(s, 0, { t: 'start' }, T0);
+    s = must(s, 1, { t: 'broke' }, T0 + 7_900);
+    expect(s.log).toEqual([{ d: 'no-hands', a: 0, o: 'broke', s: 7 }]);
+    s = must(s, 0, { t: 'next' }, T0 + 9_000);
+    const secs2 = s.card!.secs;
+    s = must(s, 1, { t: 'start' }, T0 + 10_000);
+    s = tick(s, T0 + 10_000 + secs2 * 1000)!;
+    expect(s.phase).toBe('resolved');
+    expect(s.log[1]).toEqual({ d: 'no-hands', a: 1, o: 'held', s: secs2 });
+    expect(secs).toBeGreaterThan(0);
+    // skipping before the timer starts logs 0 s
+    s = must(s, 0, { t: 'next' });
+    s = must(s, 0, { t: 'skip' });
+    expect(s.log[2]).toMatchObject({ o: 'skip', s: 0 });
+
+    const st = holdouts(s.log);
+    expect(st[1]).toEqual({ held: 0, broke: 1, made: 0, secs: 7 });
+    expect(st[0]).toEqual({ held: 1, broke: 0, made: 1, secs: secs2 });
+    expect(longestHold(s.log)).toEqual(secs2 > 7 ? s.log[1] : s.log[0]);
+  });
+
+  it('the log travels in the public view and parseView rejects a malformed one', () => {
+    let s = init(players, makeSettings(), 8, T0);
+    s = must(s, 0, { t: 'start' }, T0);
+    s = must(s, 1, { t: 'broke' }, T0 + 3_000);
+    const pub = publicView(s);
+    expect(pub.log).toHaveLength(1);
+    expect(parseView({ pub, priv: null })?.pub.log).toEqual(pub.log);
+    expect(parseView({ pub: { ...pub, log: [{ d: 'nope', a: 0, o: 'held', s: 1 }] }, priv: null })).toBeNull();
+    expect(parseView({ pub: { ...pub, log: [{ d: 'statue', a: 2, o: 'held', s: 1 }] }, priv: null })).toBeNull();
+    expect(parseView({ pub: { ...pub, log: [{ d: 'statue', a: 0, o: 'won', s: 1 }] }, priv: null })).toBeNull();
+    expect(parseView({ pub: { ...pub, log: [{ d: 'statue', a: 0, o: 'held', s: -1 }] }, priv: null })).toBeNull();
+    expect(parseView({ pub: { ...pub, log: 'x' }, priv: null })).toBeNull();
+    expect(parseView({ pub: { ...pub, log: new Array(17).fill(pub.log[0]) }, priv: null })).toBeNull();
+  });
+
+  it('a full 16-round public view with the log stays small', () => {
+    let s = init(players, makeSettings({ rounds: 16 }), 2, T0);
+    let now = T0;
+    while (s.phase !== 'reward' && s.phase !== 'over') {
+      if (s.phase === 'ready') s = must(s, 0, { t: 'start' }, (now += 1000));
+      else if (s.phase === 'active') s = must(s, s.actor === 0 ? 1 : 0, { t: 'broke' }, (now += 30_000));
+      else if (s.phase === 'resolved') s = must(s, 0, { t: 'next' }, (now += 1000));
+    }
+    expect(s.log).toHaveLength(16);
+    expect(jsonSize(publicView(s))).toBeLessThan(4096);
+  });
+
+  it('only a Partner\'s choice pick is a real turn; everything else is quiet (no turn banner)', () => {
+    let s = init(players, makeSettings(), 7, T0);
+    expect(summary(publicView(s)).quiet).toBe(true); // ready: either partner lights the candle
+    s = must(s, 0, { t: 'start' });
+    const active = summary(publicView(s));
+    expect(active.toAct).toEqual([1]);
+    expect(active.quiet).toBe(true); // the candle is burning: no banner over the card
+    s = must(s, 1, { t: 'broke' });
+    expect(summary(publicView(s)).quiet).toBe(true); // resolved: Next is for either partner
+    // a token pick is a real turn
+    let c = init(players, makeSettings(), 7, T0);
+    c = must(c, 0, { t: 'skip' });
+    c = must(c, 1, { t: 'start' });
+    c = must(c, 0, { t: 'broke' });
+    c = must(c, 0, { t: 'next' });
+    c = must(c, 1, { t: 'spend' });
+    const choosing = summary(publicView(c));
+    expect(choosing.toAct).toEqual([1]);
+    expect(choosing.quiet).toBe(false);
+  });
+});
+
+describe('polish: results title and request wording', () => {
+  it('strips the "Winner\'s request:" lead-in from every reward card', () => {
+    for (const c of REWARD_CARDS) {
+      const t = requestText(c.text);
+      expect(t.startsWith("Winner's request"), c.id).toBe(false);
+      expect(t.charAt(0), c.id).toBe(t.charAt(0).toUpperCase());
+    }
+    expect(requestText("Winner's request: {b} kisses {a}.")).toBe('{b} kisses {a}.');
+  });
+
+  it('titles the results with the winner and score, or a tie', () => {
+    const pub = (scores: [number, number]) => ({ ...publicView(init(players, makeSettings(), 1, T0)), scores });
+    const ctx = (scores: [number, number], winners: number[]) => ({ pub: pub(scores), outcome: { winners }, players, localSeats: [0, 1] });
+    expect(resultsTitle(ctx([6, 4], [0]))).toBe('Alex wins 6–4');
+    expect(resultsTitle(ctx([2, 5], [1]))).toBe('Sam wins 5–2');
+    expect(resultsTitle(ctx([5, 5], [0, 1]))).toBe('A tie, 5–5');
+    expect(game.resultsTitle).toBe(resultsTitle);
   });
 });

@@ -83,6 +83,14 @@ export interface ActiveCard {
   chosenBy?: 0 | 1;
 }
 
+/** One finished round, for the results panel: deck, teaser, outcome and how long the resister held (whole seconds). */
+export interface RoundLog {
+  d: RoundType;
+  a: 0 | 1;
+  o: RoundOutcome | 'skip';
+  s: number;
+}
+
 export interface RewardCard {
   id: string;
   heat: Heat;
@@ -117,6 +125,8 @@ export interface SlowBurnState {
   rewardActor: 0 | 1;
   gone: [boolean, boolean];
   endReason: EndReason | null;
+  /** Finished rounds, oldest first (at most `rounds` entries). */
+  log: RoundLog[];
 }
 
 export type SlowBurnAction =
@@ -176,6 +186,7 @@ export interface SlowBurnPub {
   rewardActor: 0 | 1;
   gone: [boolean, boolean];
   endReason: EndReason | null;
+  log: RoundLog[];
 }
 
 /** Online: the token spender's private list of cards on offer. */
@@ -203,6 +214,7 @@ export function publicView(s: SlowBurnState): SlowBurnPub {
     rewardActor: s.rewardActor,
     gone: [s.gone[0], s.gone[1]],
     endReason: s.endReason,
+    log: s.log.map((e) => ({ ...e })),
   };
 }
 
@@ -298,6 +310,16 @@ export function parseView(x: unknown): SlowBurnView | null {
   if (p.rewardActor !== 0 && p.rewardActor !== 1) return null;
   if (!Array.isArray(p.gone) || p.gone.length !== 2 || !p.gone.every((v) => typeof v === 'boolean')) return null;
   if (!(p.endReason === null || END_REASONS.includes(p.endReason as EndReason))) return null;
+  const logRaw = p.log === undefined ? [] : p.log;
+  if (!Array.isArray(logRaw) || logRaw.length > 16) return null;
+  const log: RoundLog[] = [];
+  for (const e of logRaw) {
+    if (!isObj(e) || !ROUND_TYPE_SET.has(e.d as string)) return null;
+    if (e.a !== 0 && e.a !== 1) return null;
+    if (e.o !== 'held' && e.o !== 'broke' && e.o !== 'skip') return null;
+    if (!isInt(e.s, 0, 3600)) return null;
+    log.push({ d: e.d as RoundType, a: e.a, o: e.o, s: e.s });
+  }
 
   return {
     pub: {
@@ -320,6 +342,7 @@ export function parseView(x: unknown): SlowBurnView | null {
       rewardActor: p.rewardActor,
       gone: [p.gone[0]!, p.gone[1]!],
       endReason: p.endReason as EndReason | null,
+      log,
     },
     priv,
   };
@@ -429,6 +452,17 @@ function clampHeat(h: number, maxHeat: Heat): Heat {
 export function stepForElapsed(elapsedMs: number, durationMs: number, stepsCount: number): number {
   if (stepsCount <= 1 || durationMs <= 0) return 0;
   return Math.min(stepsCount - 1, Math.max(0, Math.floor((elapsedMs * stepsCount) / durationMs)));
+}
+
+/** Whole seconds the resister has held this round (0 before the timer starts). */
+function heldSecs(s: SlowBurnState, now: number): number {
+  if (s.roundStartedAt === null) return 0;
+  return Math.max(0, Math.min(Math.round(s.durationMs / 1000), Math.floor((now - s.roundStartedAt) / 1000)));
+}
+
+function logRound(s: SlowBurnState, o: RoundLog['o'], secs: number): RoundLog[] {
+  if (!s.card) return s.log;
+  return [...s.log, { d: s.card.deck, a: s.actor, o, s: Math.max(0, Math.min(3600, secs)) }];
 }
 
 function finishMatch(s: SlowBurnState): SlowBurnState {
@@ -555,6 +589,7 @@ export function init(
       rewardActor: 0,
       gone: [false, false],
       endReason: 'empty',
+      log: [],
     };
   }
 
@@ -587,6 +622,7 @@ export function init(
     rewardActor: 0,
     gone: [false, false],
     endReason: null,
+    log: [],
   };
 }
 
@@ -618,6 +654,7 @@ export function apply(s: SlowBurnState, seat: Seat, a: SlowBurnAction, now: numb
         roundOutcome: 'broke',
         roundStartedAt: null,
         scores,
+        log: logRound(s, 'broke', heldSecs(s, now)),
       };
     }
 
@@ -633,7 +670,8 @@ export function apply(s: SlowBurnState, seat: Seat, a: SlowBurnAction, now: numb
       // Skipping earns the other partner a Partner's choice token (also the refund for a chosen card).
       const forfeits: [number, number] = [s.forfeits[0], s.forfeits[1]];
       forfeits[seat === 0 ? 1 : 0]++;
-      return advanceRound({ ...s, roundStartedAt: null, skipped, forfeits });
+      const log = logRound(s, 'skip', s.phase === 'active' ? heldSecs(s, now) : 0);
+      return advanceRound({ ...s, roundStartedAt: null, skipped, forfeits, log });
     }
 
     case 'done': {
@@ -712,6 +750,7 @@ export function tick(s: SlowBurnState, now: number): SlowBurnState | null {
       stepIndex: finalStep,
       roundStartedAt: null,
       scores,
+      log: logRound(s, 'held', Math.round(s.durationMs / 1000)),
     };
   }
   const nextStep = stepForElapsed(elapsed, s.durationMs, s.card.stepsCount);
@@ -786,6 +825,9 @@ export function summary(p: SlowBurnPub): ViewSummary {
     status,
     scores,
     outcome: null,
+    // Only a Partner's choice pick is a real turn. Start, Next, Done, heat and Skip are for either partner, and while the
+    // candle burns both are playing (the resister's "I broke!" is not a turn): no "X's turn!" banner over the card.
+    quiet: p.phase !== 'choosing',
   };
 }
 
