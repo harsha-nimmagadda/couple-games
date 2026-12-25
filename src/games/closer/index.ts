@@ -44,6 +44,7 @@ function decksSummary(decks: readonly DeckId[]): string {
 
 const game: GameDef<CloserState, CloserAction, CloserPub, CloserPriv, CloserSettings> = {
   ...meta,
+  quietEnd: true,
   settings: {
     defaults: DEFAULT_SETTINGS,
     parse: parseSettings,
