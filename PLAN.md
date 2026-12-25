@@ -194,10 +194,9 @@ paper-racing).
   - Code splitting: each game is `meta.ts` (always loaded) + `index.ts` (own chunk). Startup JS 1,724 kB -> 201 kB.
   - Reduced motion: the global rule in style.css zeroes every CSS animation/transition (including games' injected
     CSS); per-game polish must also gate JS-driven motion with `matchMedia('(prefers-reduced-motion: reduce)')`.
-- **In progress (started 2026-12-25, in parallel at the user's request):** Truth or Dare, Heat Dice, Lovers' Lane and
-  Slow Burn, each by a Claude agent in its own worktree (`../cpl-worktrees/pol-<id>`, branch `polish-<id>`) from the
-  brief `agy-logs/_polish.md`. The coordinator reviews each in the browser before merging. The Partner's-choice token
-  code stays per game for now (a shared Dare-games kit would have conflicted across the parallel branches).
+- **Method (2026-12-25, parallel at the user's request):** each game polished by a Claude agent in its own worktree
+  (`../cpl-worktrees/pol-<id>`, branch `polish-<id>`) from the brief `agy-logs/_polish.md`; the coordinator reviews
+  each in the browser (360x640, 740x360, desktop, one phone to results, online two tabs), sends fixes back, merges.
 - **Truth or Dare: done 2026-12-25** ("Velvet Booth"): theme, hero, deck UI, brass tickets with explainer, heat strip,
   "Tonight" results (engine keeps a capped `history`; final view carries `tonight`), synth sounds, `quiet` on card and
   choosing phases. Checked at 360x640, 740x360, desktop; one phone to results; online in two tabs (ticket options
@@ -209,6 +208,11 @@ paper-racing).
 - **Heat Dice: done 2026-12-25** ("Ember Dice"): glowing dice with icon+word faces, tumble then the sentence builds,
   brass wheel, explicit Start step (tokens only before Start; tests), timer ring on the turn plate, "Tonight's tray"
   results. Checked 360x640, 740x360, one phone, online two tabs (token options private).
+- **Lovers' Lane: done 2026-12-25** ("Night Walk"): illustrated lantern-lit board (static SVG), hopping lantern pawns,
+  board stays visible (portrait strip above the postcard, landscape/desktop column beside it), Start step for timed
+  cards (tokens only before Start; tests), "Their pick" as a teal diamond, "Tonight's walk" results with both routes
+  along the lane and a race `resultsTitle`. Checked 360x640, 740x360, one phone to results, online two tabs.
+- **Dare family done.** The token code is still per game (four copies); a shared Dare-games kit is optional follow-up.
 - **Shell:** `GameDef.resultsTitle?` added; games with `renderResults` default to "Tonight".
 - **Then:** Secret Yes, Know Me, Closer, Scene Maker.
 - **Step 2 per game:** shell fixes first, then one game at a time in the order in the doc. Claude only
