@@ -75,9 +75,12 @@ export function createUI(ctx: UICtx<KnowMeAction, KnowMeSettings>): GameUI<KnowM
   function podiums(pub: KnowMePub): HTMLElement {
     const over = pub.phase === 'over';
     const pod = (s: 0 | 1) => {
-      const role = over ? (pub.scores[s] > pub.scores[s === 0 ? 1 : 0] ? '★ Winner' : pub.scores[0] === pub.scores[1] ? 'Tied' : '') : s === pub.subject ? 'Answers' : 'Guesses';
+      const inSpot = pub.phase === 'forfeit' && pub.forfeit?.target === s;
+      const role = over
+        ? pub.scores[s] > pub.scores[s === 0 ? 1 : 0] ? '★ Winner' : pub.scores[0] === pub.scores[1] ? 'Tied' : ''
+        : pub.phase === 'forfeit' ? (inSpot ? 'Forfeit' : '') : s === pub.subject ? 'Answers' : 'Guesses';
       const acting =
-        (pub.phase === 'answer' && s === pub.subject) || (pub.phase === 'guess' && s === pub.guesser) || (pub.phase === 'judge' && s === pub.subject);
+        inSpot || (pub.phase === 'answer' && s === pub.subject) || (pub.phase === 'guess' && s === pub.guesser) || (pub.phase === 'judge' && s === pub.subject);
       let warn: string | null = null;
       if (pub.forfeitsMode === 'every3' && !over && s === pub.guesser && pub.phase !== 'forfeit') {
         const left = 3 - (pub.misses[s] % 3);
