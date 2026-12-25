@@ -1,3 +1,10 @@
+import '@fontsource/lora/400.css';
+import '@fontsource/lora/400-italic.css';
+import '@fontsource/lora/600.css';
+import '@fontsource/nunito-sans/400.css';
+import '@fontsource/nunito-sans/600.css';
+import '@fontsource/nunito-sans/800.css';
+import './theme.css';
 import { parseCouple } from '../../couple/setup';
 import { h } from '../../ui/dom';
 import { segmented, toggle } from '../../ui/widgets';
@@ -15,8 +22,18 @@ import {
   type CloserState,
   type LengthOpt,
 } from './engine';
+import { heroSvg } from './art';
+import { renderResults } from './results';
 import { createUI } from './ui';
 import { meta } from './meta';
+
+/** Start-screen art: an open journal in morning light with a sage ribbon. */
+function renderHero(): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'cl-hero';
+  el.innerHTML = heroSvg();
+  return el;
+}
 
 
 function decksSummary(decks: readonly DeckId[]): string {
@@ -27,10 +44,11 @@ function decksSummary(decks: readonly DeckId[]): string {
 
 const game: GameDef<CloserState, CloserAction, CloserPub, CloserPriv, CloserSettings> = {
   ...meta,
+  quietEnd: true,
   settings: {
     defaults: DEFAULT_SETTINGS,
     parse: parseSettings,
-    summary: (s) => `${s.length} cards · ${decksSummary(s.decks)}${s.eyeContactFinale ? ' · eye contact finale' : ''}`,
+    summary: (s) => `${s.length} pages · ${decksSummary(s.decks)}${s.eyeContactFinale ? ' · eye contact finale' : ''}`,
     form(get, set, disabled) {
       const cur = get();
       const selected = new Set(cur.decks);
@@ -75,7 +93,7 @@ const game: GameDef<CloserState, CloserAction, CloserPub, CloserPriv, CloserSett
         deckPicker,
         segmented<LengthOpt>(
           'Length',
-          LENGTH_OPTIONS.map((n) => ({ value: n, text: `${n} cards` })),
+          LENGTH_OPTIONS.map((n) => ({ value: n, text: `${n} pages` })),
           () => get().length,
           (v) => set({ ...get(), couple: parseCouple(get().couple), length: v }),
           { disabled },
@@ -91,6 +109,8 @@ const game: GameDef<CloserState, CloserAction, CloserPub, CloserPriv, CloserSett
   },
   engine,
   createUI,
+  renderHero,
+  renderResults,
 };
 
 export default game;

@@ -68,6 +68,18 @@ export interface ActiveForfeit {
   secs: number | null;
 }
 
+/** One forfeit of the night: who, which card (null if it was never drawn), and how it ended. */
+export interface ForfeitLogEntry {
+  t: 0 | 1;
+  id: string | null;
+  /** done = paid; skip = passed (no shame); owed = the night ended before it was played. */
+  o: 'done' | 'skip' | 'owed';
+}
+
+/** Cap on the forfeit log (24 rounds give at most ~10 forfeits; keep views small regardless). */
+const FORFEIT_LOG_MAX = 24;
+const TALLY_RE = /^[01]{0,24}$/;
+
 export interface KnowMeState {
   rng: number;
   settings: KnowMeSettings;
@@ -88,6 +100,9 @@ export interface KnowMeState {
   misses: [number, number];
   forfeitsDone: [number, number];
   forfeitsSkipped: [number, number];
+  /** Each partner's guesses in order, as guesser: '1' = right, '0' = miss (the podium bulbs). */
+  tally: [string, string];
+  forfeitLog: ForfeitLogEntry[];
   gone: [boolean, boolean];
   endReason: EndReason | null;
 }
@@ -219,6 +234,10 @@ export interface KnowMePub {
   scores: [number, number];
   misses: [number, number];
   forfeitsDone: [number, number];
+  /** Each partner's guesses in order ('1' right, '0' miss). */
+  tally: [string, string];
+  /** Tonight's forfeits (paid, passed, owed): only once the match is over, [] before. */
+  forfeitLog: ForfeitLogEntry[];
   gone: [boolean, boolean];
   endReason: EndReason | null;
 }
@@ -259,6 +278,8 @@ export function publicView(s: KnowMeState): KnowMePub {
     scores: [s.scores[0], s.scores[1]],
     misses: [s.misses[0], s.misses[1]],
     forfeitsDone: [s.forfeitsDone[0], s.forfeitsDone[1]],
+    tally: [s.tally[0], s.tally[1]],
+    forfeitLog: s.phase === 'over' ? s.forfeitLog.map((e) => ({ ...e })) : [],
     gone: [s.gone[0], s.gone[1]],
     endReason: s.endReason,
   };
@@ -349,6 +370,16 @@ export function parseView(x: unknown): KnowMeView | null {
   if (!isIntArray(p.scores, 2, 0, 100)) return null;
   if (!isIntArray(p.misses, 2, 0, 100)) return null;
   if (!isIntArray(p.forfeitsDone, 2, 0, 100)) return null;
+  if (!Array.isArray(p.tally) || p.tally.length !== 2 || !p.tally.every((t) => typeof t === 'string' && TALLY_RE.test(t))) return null;
+  if (!Array.isArray(p.forfeitLog) || p.forfeitLog.length > FORFEIT_LOG_MAX) return null;
+  if (phase !== 'over' && p.forfeitLog.length > 0) return null;
+  const forfeitLog: ForfeitLogEntry[] = [];
+  for (const e of p.forfeitLog) {
+    if (!isObj(e) || (e.t !== 0 && e.t !== 1)) return null;
+    if (!(e.id === null || (isStr(e.id, 64) && FORFEIT_BY_ID.has(e.id)))) return null;
+    if (e.o !== 'done' && e.o !== 'skip' && e.o !== 'owed') return null;
+    forfeitLog.push({ t: e.t, id: e.id as string | null, o: e.o });
+  }
   if (!Array.isArray(p.gone) || p.gone.length !== 2 || !p.gone.every((v) => typeof v === 'boolean')) return null;
   if (!(p.endReason === null || END_REASONS.includes(p.endReason as EndReason))) return null;
 
@@ -380,6 +411,8 @@ export function parseView(x: unknown): KnowMeView | null {
       scores: [p.scores[0]!, p.scores[1]!],
       misses: [p.misses[0]!, p.misses[1]!],
       forfeitsDone: [p.forfeitsDone[0]!, p.forfeitsDone[1]!],
+      tally: [p.tally[0] as string, p.tally[1] as string],
+      forfeitLog,
       gone: [p.gone[0]!, p.gone[1]!],
       endReason: p.endReason as EndReason | null,
     },
@@ -395,19 +428,7 @@ function startNextRound(s: KnowMeState): KnowMeState {
   const heat = scheduledHeat(nextRound, s.settings.rounds, s.settings.couple.heat, s.settings.ramp);
   const rng = makeRng(s.rng);
   const q = drawQuestion(s.settings.couple, nextSubject, heat, s.usedQuestionIds, rng);
-  if (!q) {
-    return {
-      ...s,
-      rng: rng.state(),
-      phase: 'over',
-      question: null,
-      subjectAnswer: null,
-      guesserAnswer: null,
-      correct: null,
-      forfeit: null,
-      endReason: 'empty',
-    };
-  }
+  if (!q) return deckRanOut({ ...s, rng: rng.state() });
   return {
     ...s,
     rng: rng.state(),
@@ -422,6 +443,19 @@ function startNextRound(s: KnowMeState): KnowMeState {
     forfeit: null,
     usedQuestionIds: [...s.usedQuestionIds, q.id],
   };
+}
+
+/**
+ * No question left for the couple's filters: the night ends early, but the end-of-match forfeit still happens (the
+ * loser draws one, both on a tie), exactly as if the last round had been played.
+ */
+function deckRanOut(s: KnowMeState): KnowMeState {
+  const base: KnowMeState = { ...s, question: null, subjectAnswer: null, guesserAnswer: null, correct: null, forfeit: null, endReason: 'empty' };
+  if (s.settings.forfeits === 'end') {
+    const queue = endMatchForfeits(s.scores, s.misses);
+    if (queue.length > 0) return startNextForfeitOrAdvance(base, queue);
+  }
+  return finishMatch(base, 'empty');
 }
 
 function finishMatch(s: KnowMeState, endReason: EndReason = 'rounds'): KnowMeState {
@@ -461,6 +495,7 @@ function startNextForfeitOrAdvance(s: KnowMeState, queue: (0 | 1)[]): KnowMeStat
     }
     return startNextForfeitOrAdvance({ ...s, rng: rng.state() }, rest);
   }
+  if (s.endReason === 'empty') return finishMatch(s, 'empty');
   if (s.round >= s.settings.rounds) {
     return finishMatch(s, 'rounds');
   }
@@ -472,6 +507,8 @@ function recordOutcome(s: KnowMeState, ok: boolean, guesserAnswer: AnswerValue |
   const scores: [number, number] = [s.scores[0], s.scores[1]];
   const misses: [number, number] = [s.misses[0], s.misses[1]];
   let forfeitQueue = s.forfeitQueue;
+  const tally: [string, string] = [s.tally[0], s.tally[1]];
+  tally[g] = (tally[g] + (ok ? '1' : '0')).slice(-24);
   if (ok) {
     scores[g]++;
   } else {
@@ -487,8 +524,13 @@ function recordOutcome(s: KnowMeState, ok: boolean, guesserAnswer: AnswerValue |
     correct: ok,
     scores,
     misses,
+    tally,
     forfeitQueue,
   };
+}
+
+function logForfeit(log: readonly ForfeitLogEntry[], e: ForfeitLogEntry): ForfeitLogEntry[] {
+  return log.length >= FORFEIT_LOG_MAX ? [...log] : [...log, e];
 }
 
 // ---- engine -----------------------------------------------------------------------------------
@@ -520,6 +562,8 @@ export function init(_players: PlayerInfo[], rawSettings: KnowMeSettings, seed: 
       misses: [0, 0],
       forfeitsDone: [0, 0],
       forfeitsSkipped: [0, 0],
+      tally: ['', ''],
+      forfeitLog: [],
       gone: [false, false],
       endReason: 'empty',
     };
@@ -545,6 +589,8 @@ export function init(_players: PlayerInfo[], rawSettings: KnowMeSettings, seed: 
     misses: [0, 0],
     forfeitsDone: [0, 0],
     forfeitsSkipped: [0, 0],
+    tally: ['', ''],
+    forfeitLog: [],
     gone: [false, false],
     endReason: null,
   };
@@ -579,9 +625,7 @@ export function apply(s: KnowMeState, seat: Seat, a: KnowMeAction, _now: number)
       if (s.phase === 'answer' && seat === s.subject) {
         const rng = makeRng(s.rng);
         const q = drawQuestion(s.settings.couple, s.subject, s.heat, s.usedQuestionIds, rng);
-        if (!q) {
-          return finishMatch({ ...s, rng: rng.state() }, 'empty');
-        }
+        if (!q) return deckRanOut({ ...s, rng: rng.state() });
         return {
           ...s,
           rng: rng.state(),
@@ -595,7 +639,8 @@ export function apply(s: KnowMeState, seat: Seat, a: KnowMeAction, _now: number)
       if (s.phase === 'forfeit' && s.forfeit && seat === s.forfeit.target) {
         const forfeitsSkipped: [number, number] = [s.forfeitsSkipped[0], s.forfeitsSkipped[1]];
         forfeitsSkipped[seat]++;
-        return startNextForfeitOrAdvance({ ...s, forfeitsSkipped }, s.forfeitQueue);
+        const forfeitLog = logForfeit(s.forfeitLog, { t: s.forfeit.target, id: s.forfeit.id, o: 'skip' });
+        return startNextForfeitOrAdvance({ ...s, forfeitsSkipped, forfeitLog }, s.forfeitQueue);
       }
       return null;
     }
@@ -621,7 +666,8 @@ export function apply(s: KnowMeState, seat: Seat, a: KnowMeAction, _now: number)
       if (s.phase !== 'forfeit' || !s.forfeit) return null;
       const forfeitsDone: [number, number] = [s.forfeitsDone[0], s.forfeitsDone[1]];
       forfeitsDone[s.forfeit.target]++;
-      return startNextForfeitOrAdvance({ ...s, forfeitsDone }, s.forfeitQueue);
+      const forfeitLog = logForfeit(s.forfeitLog, { t: s.forfeit.target, id: s.forfeit.id, o: 'done' });
+      return startNextForfeitOrAdvance({ ...s, forfeitsDone, forfeitLog }, s.forfeitQueue);
     }
   }
 }
@@ -631,10 +677,16 @@ export function leave(s: KnowMeState, seat: Seat, _now: number): KnowMeState | n
   const gone: [boolean, boolean] = [s.gone[0], s.gone[1]];
   gone[seat] = true;
   if (s.phase === 'over') return { ...s, gone };
+  // The night ends here: the forfeit on screen and any still queued are owed (shown on the results).
+  let forfeitLog = s.forfeitLog;
+  if (s.phase === 'forfeit' && s.forfeit) forfeitLog = logForfeit(forfeitLog, { t: s.forfeit.target, id: s.forfeit.id, o: 'owed' });
+  const queued = s.phase === 'reveal' && s.forfeitQueue.length === 0 && hasPendingForfeit(s) ? endMatchForfeits(s.scores, s.misses) : s.forfeitQueue;
+  for (const t of queued) forfeitLog = logForfeit(forfeitLog, { t, id: null, o: 'owed' });
   // Reveal any in-flight answer when ending due to disconnect so nothing remains hidden.
   return {
     ...s,
     gone,
+    forfeitLog,
     phase: 'over',
     forfeit: null,
     forfeitQueue: [],
@@ -669,7 +721,8 @@ export function summary(p: KnowMePub): ViewSummary {
       return { toAct: [p.subject], passTo: null, status, scores, outcome: null };
     case 'reveal':
     case 'forfeit':
-      return { toAct: live, passTo: null, status, scores, outcome: null };
+      // Next / Done are housekeeping either partner may tap: no "Your turn!" banner.
+      return { toAct: live, passTo: null, status, scores, outcome: null, quiet: true };
   }
 }
 

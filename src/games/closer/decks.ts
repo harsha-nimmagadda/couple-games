@@ -3,6 +3,13 @@ import type { Card } from '../../couple/content';
 export type DeckId = 'spark' | 'us' | 'deeper' | 'desire' | 'tiny-acts' | 'future';
 export type ArcStage = 'light' | 'deep' | 'warm';
 
+/** The one label a page shows: where it sits in the session's arc. */
+export const ARC_LABEL: Record<ArcStage, string> = {
+  light: 'Warm-up',
+  deep: 'Going deeper',
+  warm: 'Appreciation',
+};
+
 export interface CloserCard extends Card {
   deck: DeckId;
   arc: ArcStage;
