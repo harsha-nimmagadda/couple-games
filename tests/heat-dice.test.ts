@@ -40,6 +40,7 @@ import {
   publicView,
   scheduledHeat,
   summary,
+  TRAY_SIZE,
   type HeatDiceAction,
   type HeatDiceSettings,
   type HeatDiceState,
@@ -860,6 +861,8 @@ describe("heat-dice Partner's choice tokens", () => {
         const r = new MatchRunner(game, players, settings, { manual: true, now: () => T0, seed: 5, mode });
         let guard = 0;
         let spends = 0;
+        let starts = 0;
+        const rr = makeRng(99);
         while (!r.over && guard++ < 200) {
           const pub = r.view(null).pub as ReturnType<typeof publicView>;
           const partner = pub.actor === 0 ? 1 : 0;
@@ -868,9 +871,14 @@ describe("heat-dice Partner's choice tokens", () => {
           if (pub.phase === 'ready') {
             expect(r.submit(pub.actor, { t: 'roll' })).toBe(true);
           } else if (pub.phase === 'result') {
-            if (pub.forfeits[partner] > 0 && guard % 2 === 0) {
+            const roll = rr.int(6);
+            if (!pub.started && pub.forfeits[partner] > 0 && roll < 3) {
               expect(r.submit(partner, { t: 'spend' })).toBe(true);
               spends++;
+            } else if (!pub.started && (pub.dice?.secs ?? pub.wheelPick?.secs) && roll === 3) {
+              expect(r.submit(partner, { t: 'start' })).toBe(true);
+              starts++;
+              if (pub.forfeits[partner] > 0) expect(r.submit(partner, { t: 'spend' })).toBe(false);
             } else {
               expect(r.submit(pub.actor, guard % 3 === 0 ? { t: 'skip' } : { t: 'done' })).toBe(true);
             }
@@ -882,9 +890,144 @@ describe("heat-dice Partner's choice tokens", () => {
         }
         expect(r.over).toBe(true);
         expect(spends).toBeGreaterThan(0);
+        expect(starts).toBeGreaterThan(0);
         expect(r.summary().outcome).not.toBeNull();
         r.stop();
       }
     }
+  });
+});
+
+describe('heat-dice Start step (timer only runs after Start)', () => {
+  /** Seat 1 holds a token and seat 0's timed card is showing. */
+  function timedWithToken(gm: 'dice' | 'wheel', mode: 'online' | 'pass' = 'online'): HeatDiceState {
+    for (let seed = 1; seed < 400; seed++) {
+      let s = init(players, makeSettings({ mode: gm }), seed, T0, mode);
+      s = must(s, 0, { t: 'roll' });
+      s = must(s, 0, { t: 'skip' });
+      s = must(s, 1, { t: 'roll' });
+      s = must(s, 0, { t: 'done' });
+      s = must(s, 0, { t: 'roll' });
+      if ((s.dice?.secs ?? s.wheelPick?.secs) && s.forfeits[1] === 1) return s;
+    }
+    throw new Error('no timed card found');
+  }
+
+  for (const gm of ['dice', 'wheel'] as const) {
+    it(`${gm}: a fresh card shows no running timer until Start; either partner may start it once`, () => {
+      const s = timedWithToken(gm);
+      const pub = publicView(s);
+      expect(pub.started).toBe(false);
+      expect(pub.timer).toBeNull();
+      expect(summary(pub).quiet).toBe(true);
+      const a = must(s, 0, { t: 'start' });
+      const b = must(s, 1, { t: 'start' });
+      for (const t of [a, b]) {
+        const p = publicView(t);
+        expect(p.started).toBe(true);
+        expect(p.timer).not.toBeNull();
+        expect(p.timer!.n).toBe(s.timerN + 1);
+        expect(apply(t, 0, { t: 'start' }, T0)).toBeNull(); // only once
+        expect(parseView(JSON.parse(JSON.stringify({ pub: p, priv: null })))).not.toBeNull();
+      }
+    });
+
+    it(`${gm}: Partner's choice can be spent before Start, never after`, () => {
+      const s = timedWithToken(gm);
+      const started = must(s, 1, { t: 'start' });
+      expect(apply(started, 1, { t: 'spend' }, T0)).toBeNull();
+      // Before Start: spend, pick, and the picked card needs its own Start.
+      let t = must(s, 1, { t: 'spend' });
+      t = must(t, 1, { t: 'pickFor', id: t.options[0]! });
+      expect(t.started).toBe(false);
+      expect(publicView(t).timer).toBeNull();
+      const secs = t.dice?.secs ?? t.wheelPick?.secs ?? null;
+      if (secs) {
+        const go = must(t, 0, { t: 'start' });
+        expect(publicView(go).timer!.limitMs).toBe(secs * 1000);
+      } else {
+        expect(apply(t, 0, { t: 'start' }, T0)).toBeNull();
+      }
+      // Done and Skip still work with or without Start, and the next card is not started.
+      const next = must(started, 0, { t: 'done' });
+      expect(next.started).toBe(false);
+      expect(must(s, 0, { t: 'skip' }).started).toBe(false);
+    });
+  }
+
+  it('cannot start outside a showing card or on an untimed wheel card', () => {
+    const s = init(players, makeSettings({ mode: 'wheel' }), 2, T0);
+    expect(apply(s, 0, { t: 'start' }, T0)).toBeNull(); // ready phase
+    let found = false;
+    for (let seed = 1; seed < 300 && !found; seed++) {
+      const t = must(init(players, makeSettings({ mode: 'wheel' }), seed, T0), 0, { t: 'roll' });
+      if (t.wheelPick!.secs === null) {
+        found = true;
+        expect(apply(t, 0, { t: 'start' }, T0)).toBeNull();
+        expect(publicView(t).started).toBe(false);
+      }
+    }
+    expect(found).toBe(true);
+    expect(parseAction({ t: 'start' })).toEqual({ t: 'start' });
+  });
+
+  it('parseView rejects a timer without Start and Start outside a card', () => {
+    let s = init(players, makeSettings(), 5, T0);
+    s = must(must(s, 0, { t: 'roll' }), 0, { t: 'start' });
+    const pub = JSON.parse(JSON.stringify(publicView(s)));
+    expect(parseView({ pub, priv: null })).not.toBeNull();
+    expect(parseView({ pub: { ...pub, started: false }, priv: null })).toBeNull();
+    expect(parseView({ pub: { ...pub, started: 'yes' }, priv: null })).toBeNull();
+    const ready = JSON.parse(JSON.stringify(publicView(init(players, makeSettings(), 5, T0))));
+    expect(parseView({ pub: { ...ready, started: true }, priv: null })).toBeNull();
+  });
+
+  it('only the ready (roll) and choosing phases are real turns; a showing card is quiet', () => {
+    let s = init(players, makeSettings(), 8, T0);
+    expect(summary(publicView(s)).quiet).toBeFalsy();
+    expect(summary(publicView(s)).toAct).toEqual([0]);
+    s = must(s, 0, { t: 'roll' });
+    expect(summary(publicView(s)).quiet).toBe(true);
+  });
+});
+
+describe('heat-dice results tray', () => {
+  it('the final view carries the best done cards (hottest first, skips left out), and only at the end', () => {
+    for (const gm of ['dice', 'wheel'] as const) {
+      let s = init(players, makeSettings({ rounds: 10, mode: gm }, { heat: 4 }), 31, T0);
+      let n = 0;
+      while (s.phase !== 'over') {
+        expect(publicView(s).tray).toBeNull();
+        if (s.phase === 'ready') s = must(s, s.actor, { t: 'roll' });
+        else s = must(s, s.actor, n++ % 4 === 3 ? { t: 'skip' } : { t: 'done' });
+      }
+      expect(s.log).toHaveLength(10);
+      const pub = publicView(s);
+      expect(pub.tray).not.toBeNull();
+      expect(pub.tray!.length).toBe(Math.min(TRAY_SIZE, s.log.filter((e) => !e.x).length));
+      expect(pub.tray!.every((e) => !e.x)).toBe(true);
+      for (let i = 1; i < pub.tray!.length; i++) expect(pub.tray![i - 1]!.heat).toBeGreaterThanOrEqual(pub.tray![i]!.heat);
+      const parsed = parseView(JSON.parse(JSON.stringify({ pub, priv: null })));
+      expect(parsed?.pub.tray).toEqual(pub.tray);
+      expect(parseView({ pub: { ...JSON.parse(JSON.stringify(pub)), tray: [{ s: 0, id: 'nope', heat: 1 }] }, priv: null })).toBeNull();
+      expect(jsonSize(pub)).toBeLessThan(24_000);
+    }
+  });
+
+  it('records who chose a card and skipped cards in the log', () => {
+    let s = init(players, makeSettings({ mode: 'dice' }), 7, T0);
+    s = must(s, 0, { t: 'roll' });
+    s = must(s, 0, { t: 'skip' });
+    s = must(s, 1, { t: 'roll' });
+    s = must(s, 0, { t: 'done' });
+    s = must(s, 0, { t: 'roll' });
+    s = must(s, 1, { t: 'spend' });
+    s = must(s, 1, { t: 'pickFor', id: s.options[0]! });
+    s = must(s, 0, { t: 'done' });
+    expect(s.log.map((e) => [e.s, !!e.x, e.c])).toEqual([
+      [0, true, undefined],
+      [1, false, undefined],
+      [0, false, 1],
+    ]);
   });
 });
